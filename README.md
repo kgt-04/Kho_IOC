@@ -21,11 +21,13 @@ Dự án phục vụ triển khai, quản trị dữ liệu UAT, xây dựng pip
 │       ├── so-dong.tsv              # Thống kê số dòng đối chiếu (908 bảng)
 │       └── README.txt               # Hướng dẫn gốc từ máy xuất
 ├── docs/                            # Tài liệu dự án & đặc tả kỹ thuật
+│   ├── database_architecture.md     # Đặc tả chi tiết kiến trúc CSDL, 18 schemas & 908 bảng
 │   ├── context_promt.md             # Tổng quan bối cảnh & yêu cầu nghiệp vụ DE
 │   ├── de_roadmap.md                # Lộ trình kỹ thuật dữ liệu, DBT & Data Quality
 │   ├── runbook_uat_restore.md       # Sổ tay hướng dẫn khôi phục dữ liệu lên UAT
 │   └── original_prompt.txt          # Ghi chú yêu cầu gốc
 ├── scripts/                         # Bộ công cụ & kịch bản tự động hóa
+│   ├── dump_explorer.py             # CLI khám phá, đọc DDL, preview & trích xuất data từ dump
 │   ├── check_checksums.sh           # Script kiểm tra mã băm SHA256 các file backup
 │   ├── restore_uat_db.sh            # Script tự động hóa khôi phục CSDL
 │   └── post_restore_sanitize.sql    # Script SQL khử liên kết production và tắt SSO
