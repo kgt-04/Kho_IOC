@@ -22,8 +22,9 @@ echo "==> [2/5] Creating PostgreSQL roles from /backups/vai-tro.sql..."
 docker exec -i "$CONTAINER_NAME" psql -U "$PG_USER" -d postgres -f /backups/vai-tro.sql || true
 
 # 3. Set local dev passwords for key roles
-echo "==> [3/5] Setting local dev passwords for ioc_app, ioc_migrate, ioc_kho_ro..."
+echo "==> [3/5] Setting local dev passwords for postgres, ioc_app, ioc_migrate, ioc_kho_ro..."
 docker exec -i "$CONTAINER_NAME" psql -U "$PG_USER" -d postgres -c "
+ALTER ROLE postgres WITH PASSWORD '$DEV_ROLE_PASSWORD';
 ALTER ROLE ioc_app WITH PASSWORD '$DEV_ROLE_PASSWORD';
 ALTER ROLE ioc_migrate WITH PASSWORD '$DEV_ROLE_PASSWORD';
 ALTER ROLE ioc_kho_ro WITH PASSWORD '$DEV_ROLE_PASSWORD';
