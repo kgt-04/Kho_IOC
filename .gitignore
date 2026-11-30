@@ -1,0 +1,57 @@
+# ==============================================================================
+# Git Ignore - CMC IOC UAT Data Engineering Platform
+# ==============================================================================
+
+# OS & Filesystem Metadata
+*:Zone.Identifier
+*.Zone.Identifier
+*.identifier
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment variables & Sensitive credentials
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Large Database Dumps & Encrypted Key Archives
+# (Note: Keep schema scripts and checksums, ignore binary dumps & encrypted keys)
+*.dump
+*.tar
+*.tgz
+*.tar.gz
+backups/**/*.dump
+backups/**/*.tgz
+backups/**/khoa-giai-ma.tgz
+
+# Python / Virtualenv
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.pytest_cache/
+.coverage
+
+# DBT (Data Build Tool)
+target/
+dbt_packages/
+logs/
+
+# Node / Web Frontend
+node_modules/
+dist/
+.next/
+.cache/
+
+# IDE / Editor settings
+.idea/
+.vscode/
+*.swp
+*.swo

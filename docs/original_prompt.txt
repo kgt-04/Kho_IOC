@@ -1,0 +1,19 @@
+Dưới đây là context tôi cung cấp cho bạn.
+team đang dev và triển khai các domain với các mục đích cơ bản sau:
+
+- web đã có các biểu mục , button cho người dùng --> người dùng sẽ chọn (optional hoặc 1 cách nào đó) để nhập liệu
+(tôi nói thêm về nhập liệu: là việc người dùng đưa dữ liệu của họ vào, chúng ta sẽ lưu trữ)--> tiếp theo sau khi người dùng nhập, dữ liệu đó sẽ được lên dashboard
+-hiện tại chỉ được truy cập domain migarate tương tự ở UAT để xử lí
+- các đầu việc của DE-(mine):
+
++ hiện tại cần kéo được dữ liệu về (sau khi người dùng nhập liệu)
++ kết hợp thêm các nguồn dữ liệu khác (sql), việc này cần bàn thêm về xử lí 
++ sau khi có đầy đủ nguồn dữ liệu thì cần làm pipeline dbt đưa các dữ liệu đó và kho, phân tích được dữ liệu đó, chủ yếu là monitor dữ liệu đó là data quality cho nói
+
+vậy nên hiện tại tôi cần bạn làm
+1. trước tiên cứ dựng và cải tiến thêm từ web tra cứu API của tôi (chúng ta sẽ thêm nhập liệu để lên dash, phần này cần doublecheck nhiều đợi tôi approval)
+2. sau đó demo tải data lên rồi xây pipiline.
+
+Đây là tổng quan, hãy doublecheck với tôi
+
+
