@@ -1,0 +1,415 @@
+apiVersion: 1
+groups:
+- orgId: 1
+  name: Biến động và sức khỏe hệ thống
+  folder: Trạm quan trắc
+  interval: 1m
+  rules:
+  - uid: alert-station-lost
+    title: Trạm OFFLINE hoặc không có số đo mới quá 15 phút
+    condition: C
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: critical
+    annotations:
+      summary: Trạm {{ $labels.station }} mất dữ liệu
+      description: 'Trạm OFFLINE (2) hoặc ONLINE nhưng quá 15 phút không có số đo mới (1). Giá trị: {{ $values.B.Value }}.'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: pg-ds
+      model:
+        refId: A
+        rawQuery: true
+        editorMode: code
+        format: time_series
+        rawSql: SELECT now() AS time, code AS station, CASE WHEN connection_status<>'ONLINE' THEN 2 WHEN latest_measured_at IS NULL OR now()-latest_measured_at>interval '15 minutes' THEN 1 ELSE 0 END AS
+          value FROM stations
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+  - uid: alert-poller-down
+    title: Hệ thống ngừng lấy dữ liệu từ API quá 5 phút
+    condition: C
+    for: 2m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: critical
+    annotations:
+      summary: Poller không lấy được dữ liệu
+      description: 'Lần lấy thành công cuối cách đây {{ printf "%.0f" $values.B.Value }} giây. Kiểm tra: docker compose logs poller.'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: pg-ds
+      model:
+        refId: A
+        rawQuery: true
+        editorMode: code
+        format: time_series
+        rawSql: SELECT now() AS time, 'poller' AS station, COALESCE(EXTRACT(EPOCH FROM now()-last_success_at),999999) AS value FROM poller_heartbeat
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 300
+  - uid: alert-pm25-spike
+    title: PM2.5 tăng đột biến
+    condition: C
+    for: 0s
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+    annotations:
+      summary: PM2.5 tăng mạnh tại {{ $labels.station }}
+      description: 'Trạm {{ $labels.station }}: PM2.5 tăng {{ printf "%.1f" $values.B.Value }} µg/m³ (và ≥1,5 lần) so với 10-60 phút trước.'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: pg-ds
+      model:
+        refId: A
+        rawQuery: true
+        editorMode: code
+        format: time_series
+        rawSql: "WITH cur AS (SELECT station_code, value, measured_at FROM latest_measurements\n  WHERE param_code='PM2.5' AND value IS NOT NULL AND measured_at > now() - interval '30 minutes')\nSELECT\
+          \ now() AS time, c.station_code AS station, CASE WHEN c.value >= 1.5*pv.value THEN c.value - pv.value ELSE 0 END AS value\nFROM cur c JOIN LATERAL (SELECT m.value FROM measurements m\n  WHERE\
+          \ m.station_code=c.station_code AND m.param_code='PM2.5' AND m.value IS NOT NULL\n    AND m.measured_at <= c.measured_at - interval '10 minutes' AND m.measured_at > c.measured_at - interval '60\
+          \ minutes'\n  ORDER BY m.measured_at DESC LIMIT 1) pv ON true"
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 30
+  - uid: alert-pm10-spike
+    title: PM10 tăng đột biến
+    condition: C
+    for: 0s
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+    annotations:
+      summary: PM10 tăng mạnh tại {{ $labels.station }}
+      description: 'Trạm {{ $labels.station }}: PM10 tăng {{ printf "%.1f" $values.B.Value }} µg/m³ (và ≥1,5 lần) so với 10-60 phút trước.'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: pg-ds
+      model:
+        refId: A
+        rawQuery: true
+        editorMode: code
+        format: time_series
+        rawSql: "WITH cur AS (SELECT station_code, value, measured_at FROM latest_measurements\n  WHERE param_code='PM10' AND value IS NOT NULL AND measured_at > now() - interval '30 minutes')\nSELECT now()\
+          \ AS time, c.station_code AS station, CASE WHEN c.value >= 1.5*pv.value THEN c.value - pv.value ELSE 0 END AS value\nFROM cur c JOIN LATERAL (SELECT m.value FROM measurements m\n  WHERE m.station_code=c.station_code\
+          \ AND m.param_code='PM10' AND m.value IS NOT NULL\n    AND m.measured_at <= c.measured_at - interval '10 minutes' AND m.measured_at > c.measured_at - interval '60 minutes'\n  ORDER BY m.measured_at\
+          \ DESC LIMIT 1) pv ON true"
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 50
+  - uid: alert-temperature-swing
+    title: Nhiệt độ biến động mạnh
+    condition: C
+    for: 0s
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+    annotations:
+      summary: Nhiệt độ biến động mạnh tại {{ $labels.station }}
+      description: 'Trạm {{ $labels.station }}: nhiệt độ đổi {{ printf "%.1f" $values.B.Value }} so với 10-60 phút trước. (°C)'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: pg-ds
+      model:
+        refId: A
+        rawQuery: true
+        editorMode: code
+        format: time_series
+        rawSql: "WITH cur AS (SELECT station_code, value, measured_at FROM latest_measurements\n  WHERE param_code='TEMPERATURE' AND value IS NOT NULL AND measured_at > now() - interval '30 minutes')\n\
+          SELECT now() AS time, c.station_code AS station, abs(c.value - pv.value) AS value\nFROM cur c JOIN LATERAL (SELECT m.value FROM measurements m\n  WHERE m.station_code=c.station_code AND m.param_code='TEMPERATURE'\
+          \ AND m.value IS NOT NULL\n    AND m.measured_at <= c.measured_at - interval '10 minutes' AND m.measured_at > c.measured_at - interval '60 minutes'\n  ORDER BY m.measured_at DESC LIMIT 1) pv ON\
+          \ true"
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 5
+  - uid: alert-humidity-swing
+    title: Độ ẩm biến động mạnh
+    condition: C
+    for: 0s
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+    annotations:
+      summary: Độ ẩm biến động mạnh tại {{ $labels.station }}
+      description: 'Trạm {{ $labels.station }}: độ ẩm đổi {{ printf "%.1f" $values.B.Value }} so với 10-60 phút trước. (%RH)'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: pg-ds
+      model:
+        refId: A
+        rawQuery: true
+        editorMode: code
+        format: time_series
+        rawSql: "WITH cur AS (SELECT station_code, value, measured_at FROM latest_measurements\n  WHERE param_code='HUMIDITY' AND value IS NOT NULL AND measured_at > now() - interval '30 minutes')\nSELECT\
+          \ now() AS time, c.station_code AS station, abs(c.value - pv.value) AS value\nFROM cur c JOIN LATERAL (SELECT m.value FROM measurements m\n  WHERE m.station_code=c.station_code AND m.param_code='HUMIDITY'\
+          \ AND m.value IS NOT NULL\n    AND m.measured_at <= c.measured_at - interval '10 minutes' AND m.measured_at > c.measured_at - interval '60 minutes'\n  ORDER BY m.measured_at DESC LIMIT 1) pv ON\
+          \ true"
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 25
+  - uid: alert-pressure-swing
+    title: Áp suất biến động mạnh
+    condition: C
+    for: 0s
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+    annotations:
+      summary: Áp suất biến động mạnh tại {{ $labels.station }}
+      description: 'Trạm {{ $labels.station }}: áp suất đổi {{ printf "%.1f" $values.B.Value }} so với 10-60 phút trước. (hPa)'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: pg-ds
+      model:
+        refId: A
+        rawQuery: true
+        editorMode: code
+        format: time_series
+        rawSql: "WITH cur AS (SELECT station_code, value, measured_at FROM latest_measurements\n  WHERE param_code='PRESSURE' AND value IS NOT NULL AND measured_at > now() - interval '30 minutes')\nSELECT\
+          \ now() AS time, c.station_code AS station, abs(c.value - pv.value) AS value\nFROM cur c JOIN LATERAL (SELECT m.value FROM measurements m\n  WHERE m.station_code=c.station_code AND m.param_code='PRESSURE'\
+          \ AND m.value IS NOT NULL\n    AND m.measured_at <= c.measured_at - interval '10 minutes' AND m.measured_at > c.measured_at - interval '60 minutes'\n  ORDER BY m.measured_at DESC LIMIT 1) pv ON\
+          \ true"
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 3
+  - uid: alert-pm25-high
+    title: PM2.5 ở mức cao (ngưỡng tạm)
+    condition: C
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+    annotations:
+      summary: PM2.5 cao tại {{ $labels.station }}
+      description: 'Trạm {{ $labels.station }}: PM2.5 = {{ printf "%.1f" $values.B.Value }} µg/m³ (ngưỡng tạm 100, chờ chốt tiêu chuẩn).'
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: pg-ds
+      model:
+        refId: A
+        rawQuery: true
+        editorMode: code
+        format: time_series
+        rawSql: SELECT now() AS time, station_code AS station, value FROM latest_measurements WHERE param_code='PM2.5' AND value IS NOT NULL AND measured_at > now() - interval '30 minutes'
+    - refId: B
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+    - refId: C
+      datasourceUid: __expr__
+      relativeTimeRange:
+        from: 600
+        to: 0
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 100

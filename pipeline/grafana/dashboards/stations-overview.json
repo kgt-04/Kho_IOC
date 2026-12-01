@@ -1,0 +1,675 @@
+{
+ "uid": "stations-overview",
+ "title": "Trạm quan trắc - tổng quan",
+ "tags": [
+  "iot"
+ ],
+ "timezone": "Asia/Ho_Chi_Minh",
+ "schemaVersion": 39,
+ "version": 1,
+ "refresh": "30s",
+ "time": {
+  "from": "now-6h",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Số trạm đang ONLINE",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "pg-ds"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 0,
+    "y": 0
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "pg-ds"
+     },
+     "refId": "A",
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT count(*) FILTER (WHERE connection_status='ONLINE') AS online FROM stations"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "green",
+        "value": 1
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   }
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Trạm đo lần cuối lúc (giờ Việt Nam)",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "pg-ds"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 6,
+    "y": 0
+   },
+   "description": "Thời điểm gần nhất mà bất kỳ trạm nào có số đo, theo giờ Việt Nam. Trong ngoặc là đã trôi qua bao lâu.",
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "pg-ds"
+     },
+     "refId": "A",
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT CASE WHEN t IS NULL THEN 'Chưa có dữ liệu' ELSE to_char(t AT TIME ZONE 'Asia/Ho_Chi_Minh','HH24:MI DD/MM/YYYY') || ' (' || CASE WHEN m < 60 THEN m || ' phút trước' WHEN m < 2880 THEN (m/60) || ' giờ ' || (m%60) || ' phút trước' ELSE (m/1440) || ' ngày trước' END || ')' END AS gio_do FROM (SELECT max(latest_measured_at) AS t, floor(extract(epoch FROM now()-max(latest_measured_at))/60)::int AS m FROM stations) x"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "blue"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/^gio_do$/",
+     "values": false
+    }
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Hệ thống lấy dữ liệu lần cuối cách đây",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "pg-ds"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 12,
+    "y": 0
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "pg-ds"
+     },
+     "refId": "A",
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT COALESCE(EXTRACT(EPOCH FROM now()-last_success_at),999999) AS seconds FROM poller_heartbeat"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: giây",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 120
+       },
+       {
+        "color": "red",
+        "value": 300
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   }
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Số dòng dữ liệu lưu trong 24 giờ qua",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "pg-ds"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 18,
+    "y": 0
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "pg-ds"
+     },
+     "refId": "A",
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT count(*) AS rows FROM measurements WHERE measured_at > now() - interval '24 hours'"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   }
+  },
+  {
+   "id": 5,
+   "type": "geomap",
+   "title": "Bản đồ trạm (xanh: đang có dữ liệu, cam: dữ liệu cũ >15 phút, đỏ: OFFLINE)",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "pg-ds"
+   },
+   "gridPos": {
+    "h": 12,
+    "w": 24,
+    "x": 0,
+    "y": 10
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "pg-ds"
+     },
+     "refId": "A",
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT name, code, lat, lng, connection_status, CASE WHEN connection_status<>'ONLINE' THEN 2 WHEN latest_measured_at IS NULL OR now()-latest_measured_at>interval '15 minutes' THEN 1 ELSE 0 END AS state, to_char(latest_measured_at AT TIME ZONE 'Asia/Ho_Chi_Minh','HH24:MI DD/MM/YYYY') AS do_luc FROM stations WHERE lat IS NOT NULL"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 1
+       },
+       {
+        "color": "red",
+        "value": 2
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "view": {
+     "id": "fit",
+     "allLayers": true,
+     "lat": 21.76,
+     "lon": 104.82,
+     "zoom": 9,
+     "maxZoom": 18
+    },
+    "controls": {
+     "showZoom": true,
+     "mouseWheelZoom": true,
+     "showAttribution": true
+    },
+    "basemap": {
+     "type": "osm-standard",
+     "name": "Layer 0"
+    },
+    "tooltip": {
+     "mode": "details"
+    },
+    "layers": [
+     {
+      "type": "markers",
+      "name": "Trạm",
+      "tooltip": true,
+      "location": {
+       "mode": "coords",
+       "latitude": "lat",
+       "longitude": "lng"
+      },
+      "config": {
+       "showLegend": false,
+       "style": {
+        "size": {
+         "fixed": 12,
+         "min": 8,
+         "max": 16
+        },
+        "color": {
+         "field": "state",
+         "fixed": "green"
+        },
+        "opacity": 0.9,
+        "symbol": {
+         "mode": "fixed",
+         "fixed": "img/icons/marker/circle.svg"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": 12,
+   "type": "alertlist",
+   "title": "Cảnh báo đang bật (biến động mạnh, trạm mất dữ liệu, poller)",
+   "gridPos": {
+    "h": 6,
+    "w": 24,
+    "x": 0,
+    "y": 4
+   },
+   "options": {
+    "viewMode": "list",
+    "groupMode": "default",
+    "maxItems": 20,
+    "sortOrder": 1,
+    "dashboardAlerts": false,
+    "alertName": "",
+    "showInstances": true,
+    "stateFilter": {
+     "firing": true,
+     "pending": true,
+     "noData": false,
+     "normal": false,
+     "error": true
+    },
+    "folder": {
+     "title": "Trạm quan trắc"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "Bụi PM (µg/m³)",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "pg-ds"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 22
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "pg-ds"
+     },
+     "refId": "A",
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "time_series",
+     "rawSql": "SELECT measured_at AS time, station_code || ' ' || param_code AS metric, value FROM measurements WHERE station_code IN ($station) AND param_code IN ('PM1','PM2.5','PM10','PM100') AND $__timeFilter(measured_at) ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "noValue": "Không có số đo trong khoảng thời gian đã chọn. Thử chọn Last 6 hours / 24 hours, hoặc trạm đang OFFLINE.",
+     "custom": {
+      "lineWidth": 2,
+      "showPoints": "auto",
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Nhiệt độ (°C)",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "pg-ds"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 22
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "pg-ds"
+     },
+     "refId": "A",
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "time_series",
+     "rawSql": "SELECT measured_at AS time, station_code || ' ' || param_code AS metric, value FROM measurements WHERE station_code IN ($station) AND param_code IN ('TEMPERATURE') AND $__timeFilter(measured_at) ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "celsius",
+     "noValue": "Không có số đo trong khoảng thời gian đã chọn. Thử chọn Last 6 hours / 24 hours, hoặc trạm đang OFFLINE.",
+     "custom": {
+      "lineWidth": 2,
+      "showPoints": "auto",
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "Độ ẩm (%RH)",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "pg-ds"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 30
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "pg-ds"
+     },
+     "refId": "A",
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "time_series",
+     "rawSql": "SELECT measured_at AS time, station_code || ' ' || param_code AS metric, value FROM measurements WHERE station_code IN ($station) AND param_code IN ('HUMIDITY') AND $__timeFilter(measured_at) ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "humidity",
+     "noValue": "Không có số đo trong khoảng thời gian đã chọn. Thử chọn Last 6 hours / 24 hours, hoặc trạm đang OFFLINE.",
+     "custom": {
+      "lineWidth": 2,
+      "showPoints": "auto",
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "Áp suất (hPa)",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "pg-ds"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 30
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "pg-ds"
+     },
+     "refId": "A",
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "time_series",
+     "rawSql": "SELECT measured_at AS time, station_code || ' ' || param_code AS metric, value FROM measurements WHERE station_code IN ($station) AND param_code IN ('PRESSURE') AND $__timeFilter(measured_at) ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "pressurehpa",
+     "noValue": "Không có số đo trong khoảng thời gian đã chọn. Thử chọn Last 6 hours / 24 hours, hoặc trạm đang OFFLINE.",
+     "custom": {
+      "lineWidth": 2,
+      "showPoints": "auto",
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 10,
+   "type": "table",
+   "title": "Giá trị mới nhất",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "pg-ds"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 38
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "pg-ds"
+     },
+     "refId": "A",
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT station_code AS \"Trạm\", param_name AS \"Chỉ số\", value AS \"Giá trị\", unit AS \"Đơn vị\", to_char(measured_at AT TIME ZONE 'Asia/Ho_Chi_Minh','HH24:MI:SS DD/MM/YYYY') AS \"Đo lúc (giờ VN)\" FROM v_latest_measurements WHERE station_code IN ($station) ORDER BY 1, param_group, 2"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 11,
+   "type": "table",
+   "title": "Trạng thái trạm",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "pg-ds"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 38
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "pg-ds"
+     },
+     "refId": "A",
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT name AS \"Trạm\", connection_status AS \"Kết nối\", to_char(last_received_at AT TIME ZONE 'Asia/Ho_Chi_Minh','HH24:MI:SS DD/MM/YYYY') AS \"Nhận lần cuối (giờ VN)\", to_char(latest_measured_at AT TIME ZONE 'Asia/Ho_Chi_Minh','HH24:MI:SS DD/MM/YYYY') AS \"Đo lần cuối (giờ VN)\", address AS \"Địa chỉ\" FROM stations ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  }
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "station",
+    "label": "Trạm",
+    "type": "query",
+    "datasource": {
+     "type": "grafana-postgresql-datasource",
+     "uid": "pg-ds"
+    },
+    "refresh": 2,
+    "multi": true,
+    "includeAll": true,
+    "allValue": null,
+    "current": {
+     "selected": true,
+     "text": "All",
+     "value": "$__all"
+    },
+    "query": "SELECT code AS __value, name AS __text FROM stations ORDER BY 2",
+    "definition": "SELECT code AS __value, name AS __text FROM stations ORDER BY 2"
+   }
+  ]
+ }
+}
