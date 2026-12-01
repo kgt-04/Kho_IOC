@@ -1,0 +1,39 @@
+# Bí mật: KHÔNG commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dữ liệu thô / sinh ra khi chạy
+api-output/
+*.raw
+*.jsonl
+
+# Python / test / build
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+
+# File nặng, backup, dump, log, ảnh chụp tạm
+*.dump
+*.tar
+*.tgz
+*.tar.gz
+*.zip
+*.log
+*.mp4
+*.pdf
+*-ban-goc.docx
+*.bak
+
+# Volume Docker (nếu có mount ra thư mục)
+pgdata/
+grafana-data/
+
+# Metadata hệ điều hành
+.DS_Store
+*:Zone.Identifier
