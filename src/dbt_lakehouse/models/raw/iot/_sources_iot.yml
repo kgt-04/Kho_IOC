@@ -1,0 +1,13 @@
+version: 2
+
+# IoT trạm quan trắc (pha 10a): poller -> Redpanda topic iot.stations.raw -> Iceberg Kafka Connect sink
+# (connector iceberg-sink-iot-stations-raw) -> iceberg.raw.iot__stations_raw (append-only, mỗi lần lấy 1 dòng).
+# Cột: station_code · fetched_at (ISO-8601 UTC) · source · payload (chuỗi JSON gốc /stations/{code})
+#      · _kafka_topic/_kafka_partition/_kafka_offset/_kafka_timestamp
+sources:
+  - name: iot
+    database: iceberg
+    schema: raw
+    tables:
+      - name: iot__stations_raw
+        description: JSON gốc API đối tác trạm quan trắc, mỗi lần poller lấy chi tiết trạm là 1 dòng.

@@ -1,10 +1,10 @@
 # Phase 05 — Chuyển silver / dwh / mart sang dbt-trino (chạy song song đối chiếu)
 
 ## Context Links
-- Phase 04 · `src/dbt/models/{silver,gold}` · `docs/external-sources-guide.md` (4 model canonical)
+- Phase 04 · `legacy/dbt_postgres/models/{silver,gold}` · `docs/guides/external-sources-guide.md` (4 model canonical)
 
 ## Overview
-- **Ưu tiên:** Cao · **Trạng thái:** Chờ duyệt · **Ước lượng:** 2,5–3,5 ngày
+- **Ưu tiên:** Cao · **Trạng thái:** Xong phần port (01/12) — còn 2 test governance FAIL chờ quyết định, xem reports/phase-05-port-results.md · **Ước lượng:** 2,5–3,5 ngày
 - Chuyển ~35 model sang SQL Trino, tách gold thành `dwh` (dim/fct dùng chung) và `mart_<lĩnh_vực>` (bảng phục vụ BI); `dq_*` sang namespace `dq`.
 
 ## Key Insights
@@ -21,7 +21,7 @@
 
 ## Related Code Files
 - Tạo: `src/dbt_lakehouse/models/{silver,dwh,mart,dq}/**`, macro dialect `src/dbt_lakehouse/macros/compat/*.sql`
-- Không sửa: `src/dbt/` (giữ làm mốc tới pha 08)
+- Không sửa: `legacy/dbt_postgres/` (giữ làm mốc tới pha 08)
 
 ## Implementation Steps
 1. Viết macro tương thích (hash, ép kiểu, khoảng thời gian) để giảm sửa lặp.
@@ -31,7 +31,7 @@
 5. Chạy toàn bộ test (mốc hiện tại: 75 test).
 
 ## Todo List
-- [ ] Macro tương thích · [ ] silver + đối chiếu · [ ] dwh + đối chiếu · [ ] mart_* · [ ] dq · [ ] toàn bộ test đạt
+- [x] Macro tương thích · [x] silver + đối chiếu · [x] dwh + đối chiếu · [x] mart_* (16 bảng) · [x] dq · [ ] toàn bộ test đạt (37/39: 2 FAIL governance có nguyên nhân rõ)
 
 ## Success Criteria
 - Khớp mốc: 2.107 tờ khai, 717 biểu, 1.267.318 ô số liệu (gồm `demo`), kết quả 4 kiểm tra DQ giống hệt (89 / 19 / 4 / 0).

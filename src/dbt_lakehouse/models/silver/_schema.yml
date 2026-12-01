@@ -1,12 +1,181 @@
 version: 2
+
+# CANONICAL: 4 model là HỢP ĐỒNG giữa mọi nguồn (nội bộ + ngoài) và tầng dwh.
+# contract.enforced: dbt từ chối nếu tên cột/kiểu lệch. Thêm nguồn mới = viết adapter khớp hợp đồng này.
 models:
   - name: stg_report_form
     config: {contract: {enforced: true}}
     columns:
-      - {name: form_key, data_type: varchar, tests: [unique, not_null]}
-      - {name: kho, data_type: varchar}
-      - {name: ma_bieu, data_type: varchar}
-      - {name: ten_bieu, data_type: varchar}
-      - {name: sort_order, data_type: integer}
-      - {name: da_khoa, data_type: boolean}
-      - {name: created_at_utc, data_type: timestamp(6)}
+      - name: form_key
+        data_type: varchar
+        tests: [unique, not_null]
+      - name: kho
+        data_type: varchar
+      - name: form_id
+        data_type: uuid
+      - name: ma_bieu
+        data_type: varchar
+      - name: ma_hien_thi
+        data_type: varchar
+      - name: ten_bieu
+        data_type: varchar
+      - name: ma_phong
+        data_type: varchar
+      - name: ten_phong
+        data_type: varchar
+      - name: ma_nhom
+        data_type: varchar
+      - name: ten_nhom
+        data_type: varchar
+      - name: don_vi_tinh
+        data_type: varchar
+      - name: loai_bieu
+        data_type: varchar
+      - name: loai_ky
+        data_type: varchar
+      - name: ky_goc
+        data_type: varchar
+      - name: is_free
+        data_type: boolean
+      - name: sort_order
+        data_type: integer
+      - name: da_khoa
+        data_type: boolean
+      - name: da_ngung
+        data_type: boolean
+      - name: ten_bang_phang
+        data_type: varchar
+      - name: created_at_utc
+        data_type: timestamp(6)
+      - name: updated_at_utc
+        data_type: timestamp(6)
+  - name: stg_report_sheet
+    config: {contract: {enforced: true}}
+    columns:
+      - name: sheet_key
+        data_type: varchar
+        tests: [unique, not_null]
+      - name: form_key
+        data_type: varchar
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_report_form'), field: form_key}
+      - name: kho
+        data_type: varchar
+      - name: sheet_id
+        data_type: uuid
+      - name: form_id
+        data_type: uuid
+      - name: ky
+        data_type: varchar
+      - name: ngay_ky
+        data_type: date
+      - name: trang_thai
+        data_type: varchar
+      - name: current_version
+        data_type: integer
+      - name: submitted_version
+        data_type: integer
+      - name: approved_version
+        data_type: integer
+      - name: submitted_at_utc
+        data_type: timestamp(6)
+      - name: submitted_by
+        data_type: varchar
+      - name: submitted_to
+        data_type: varchar
+      - name: approved_at_utc
+        data_type: timestamp(6)
+      - name: approved_by
+        data_type: varchar
+      - name: returned_at_utc
+        data_type: timestamp(6)
+      - name: returned_by
+        data_type: varchar
+      - name: changed_at_utc
+        data_type: timestamp(6)
+      - name: changed_by
+        data_type: varchar
+      - name: nguon_tao
+        data_type: varchar
+      - name: created_at_utc
+        data_type: timestamp(6)
+      - name: updated_at_utc
+        data_type: timestamp(6)
+  - name: stg_bieu_danh_muc
+    config: {contract: {enforced: true}}
+    columns:
+      - name: kho
+        data_type: varchar
+      - name: ten_bang
+        data_type: varchar
+      - name: ma_bieu
+        data_type: varchar
+      - name: ten_bieu
+        data_type: varchar
+      - name: ma_phong
+        data_type: varchar
+      - name: loai_ky
+        data_type: varchar
+      - name: ky_goc
+        data_type: varchar
+  - name: stg_bieu_so_lieu
+    config: {contract: {enforced: true}}
+    columns:
+      - name: kho
+        data_type: varchar
+      - name: bang
+        data_type: varchar
+      - name: ky
+        data_type: varchar
+      - name: ma_dong
+        data_type: varchar
+      - name: thu_tu_dong
+        data_type: integer
+      - name: loai_dong
+        data_type: varchar
+      - name: cap
+        data_type: integer
+      - name: phien_ban
+        data_type: integer
+      - name: duyet_boi
+        data_type: varchar
+      - name: duyet_luc
+        data_type: timestamp(6)
+      - name: ngay_nhap_lieu
+        data_type: date
+      - name: ngay_so_lieu
+        data_type: date
+      - name: cot
+        data_type: varchar
+      - name: gia_tri_chu
+        data_type: varchar
+      - name: gia_tri_so
+        data_type: decimal(38,10)
+      - name: nhan_cot
+        data_type: varchar
+  - name: stg_nguoi_dung
+    columns:
+      - name: user_id
+        tests: [unique, not_null]
+  - name: stg_org_unit
+    columns:
+      - name: org_unit_id
+        tests: [unique, not_null]
+  - name: stg_user_org_unit
+    columns:
+      - name: user_id
+        tests:
+          - relationships:
+              arguments: {to: ref('stg_nguoi_dung'), field: user_id}
+              config: {severity: warn}
+      - name: org_unit_id
+        tests:
+          - relationships:
+              arguments: {to: ref('stg_org_unit'), field: org_unit_id}
+              config: {severity: warn}
+  - name: stg_audit_record
+    columns:
+      - name: audit_id
+        tests: [unique, not_null]

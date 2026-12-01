@@ -1,7 +1,7 @@
 # Phase 08 — Chuyển Metabase sang Trino & dọn DWH Postgres cũ
 
 ## Context Links
-- `scripts/dwh/provision-metabase.py` · `scripts/dwh/metabase_dashboards.py` · phase 05
+- `scripts/bi/provision-metabase.py` · `scripts/bi/metabase_dashboards.py` · phase 05
 
 ## Overview
 - **Ưu tiên:** Trung bình · **Trạng thái:** Chờ duyệt · **Ước lượng:** 1–1,5 ngày
@@ -19,8 +19,8 @@
 `Metabase → Trino (user bi, HTTPS) → iceberg.mart_*`
 
 ## Related Code Files
-- Sửa: `scripts/dwh/metabase_dashboards.py`, `provision-metabase.py` (kết nối Trino), `docs/*` (kiến trúc, vận hành)
-- Xóa (sau khi duyệt): `src/dbt/` bản Postgres, service `dbt` cũ, schema `raw/silver/gold/src_*` trong `ioc_dwh`
+- Sửa: `scripts/bi/metabase_dashboards.py`, `provision-metabase.py` (kết nối Trino), `docs/*` (kiến trúc, vận hành)
+- Xóa (sau khi duyệt): `legacy/dbt_postgres/` bản Postgres, service `dbt` cũ, schema `raw/silver/gold/src_*` trong `ioc_dwh`
 
 ## Implementation Steps
 1. Thêm kết nối Trino trong Metabase; chuyển SQL card; chạy lại script dựng dashboard.

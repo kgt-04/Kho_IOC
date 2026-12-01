@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: dim_don_vi
+    columns:
+      - name: org_unit_id
+        tests: [unique, not_null]
+  - name: dim_nguoi_dung
+    columns:
+      - name: user_id
+        tests: [unique, not_null]
+  - name: dim_bieu
+    columns:
+      - name: form_key
+        tests: [unique, not_null]
+  - name: dim_ky
+    columns:
+      - name: ky
+        tests: [unique, not_null]
+  - name: fct_trang_thai_bieu
+    columns:
+      - name: sheet_key
+        tests: [unique, not_null]
+      - name: form_key
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_bieu'), field: form_key}
+      - name: trang_thai
+        tests:
+          - accepted_values:
+              arguments:
+                values: [nhap, cho_duyet, da_duyet, tra_lai, chua_phat_sinh]
+  - name: fct_chi_tieu_tinh_uy
+    columns:
+      - name: fact_id
+        tests: [unique, not_null]
+  - name: fct_tai_san_cong
+    columns:
+      - name: ma_tai_san
+        tests: [unique, not_null]
+  - name: fct_nhiem_vu
+    columns:
+      - name: nhiem_vu_id
+        tests: [unique, not_null]
+  - name: fct_phan_anh
+    columns:
+      - name: phan_anh_id
+        tests: [unique, not_null]

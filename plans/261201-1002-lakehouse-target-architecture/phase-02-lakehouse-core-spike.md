@@ -1,10 +1,10 @@
 # Phase 02 — Spike lõi lakehouse (CỔNG GO/NO-GO)
 
 ## Context Links
-- [ADR-001](../../docs/adr/adr-001-lakehouse-target-architecture.md) D1, D2 · phase 01 · `src/dbt/` hiện tại
+- [ADR-001](../../docs/adr/adr-001-lakehouse-target-architecture.md) D1, D2 · phase 01 · `legacy/dbt_postgres/` hiện tại
 
 ## Overview
-- **Ưu tiên:** Cao · **Trạng thái:** Đang thực hiện · **Ước lượng:** 1 ngày
+- **Ưu tiên:** Cao · **Trạng thái:** Xong — GO (01/12), xem reports/spike-phase-02-results.md · **Ước lượng:** 1 ngày
 - Dựng tối thiểu gateway (giả lập WSO2) + SeaweedFS (S3) + Trino + Iceberg (catalog JDBC) và chứng minh các điểm rủi ro kỹ thuật **trước** khi chuyển đổi thật. **Dừng lại báo kết quả** cho người dùng.
 
 ## Key Insights
@@ -40,8 +40,8 @@ dbt-trino ──► Trino ;  Metabase (driver Starburst/Trino) ──► Trino
 
 ## Todo List
 - [x] Gateway + SeaweedFS + bucket · [ ] Trino + 2 catalog · [ ] HTTPS + access control
-- [ ] CTAS / time travel / optimize / checksum · [ ] pass-through unpivot
-- [ ] dbt-trino: contract, CTE đệ quy, giữ snapshot · [ ] Metabase→Trino · [ ] đo RAM + báo cáo
+- [x] CTAS / time travel / optimize / checksum · [x] pass-through unpivot
+- [x] dbt-trino: contract, CTE đệ quy, giữ snapshot · [x] Metabase→Trino · [x] đo RAM + báo cáo
 
 ## Success Criteria (go)
 - Bước 4–7 chạy được hoặc có cách thay thế rõ ràng; tổng RAM ≤ 9 GB khi chạy dbt; `checksum()` khớp giữa nguồn và Iceberg cho bảng thử.

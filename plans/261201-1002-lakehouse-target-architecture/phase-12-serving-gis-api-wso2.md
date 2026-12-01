@@ -47,3 +47,8 @@
 
 
 -> tôi muốn sau này nếu có nhiều cam, chúng ta show được gis ra, click vào sẽ ra được cam ở đó. 
+
+->> ngoài ra tôi đã phát triển code và xử lí API sensor ở trạm quan sát rồi, bạn có thể xem ở /home/thanh/UAT_cmc/src/iot_station --> có thể merge và pipeline hiện tại nếu cần 
+
+
+

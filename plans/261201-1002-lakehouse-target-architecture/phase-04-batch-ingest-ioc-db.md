@@ -1,7 +1,7 @@
 # Phase 04 — DB IOC → raw Iceberg (batch qua Trino)
 
 ## Context Links
-- Phase 02, 03 · `scripts/dwh/generate-dbt-raw-layer.py` · `scripts/dwh/create-source-reader.sql` · `docs/schema-*.md`
+- Phase 02, 03 · `scripts/tools/generate-dbt-raw-layer.py` · `infra/postgres/create-source-reader.sql` · `docs/reference/schema-*.md`
 
 ## Overview
 - **Ưu tiên:** Cao · **Trạng thái:** Chờ duyệt · **Ước lượng:** 1,5–2 ngày
@@ -20,8 +20,8 @@
 `src_ioc.<schema>.<bảng>` —(dbt-trino, select_except)→ `iceberg.raw.<schema>__<bảng>` —reconcile→ `gov.recon_result`
 
 ## Related Code Files
-- Sửa: `scripts/dwh/generate-dbt-raw-layer.py` (sinh model cho dbt-trino), macro `select_except`, `bieu_so_lieu_long`
-- Tạo: dự án dbt-trino `src/dbt_lakehouse/` (giữ `src/dbt/` chạy song song tới pha 08)
+- Sửa: `scripts/tools/generate-dbt-raw-layer.py` (sinh model cho dbt-trino), macro `select_except`, `bieu_so_lieu_long`
+- Tạo: dự án dbt-trino `src/dbt_lakehouse/` (giữ `legacy/dbt_postgres/` chạy song song tới pha 08)
 
 ## Implementation Steps
 1. Sinh lại 104 model raw cho dbt-trino (cùng danh sách bảng/cột loại trừ).

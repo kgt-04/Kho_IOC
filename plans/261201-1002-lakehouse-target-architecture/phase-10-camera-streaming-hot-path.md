@@ -1,10 +1,32 @@
 # Phase 10 — Camera: luồng thời gian thực (Redpanda → ClickHouse TTL) — máy 32 GB
 
+## ĐIỀU CHỈNH PHẠM VI (01/12/2026, theo chủ dự án) — thay phần dưới nếu mâu thuẫn
+
+### 10a. Ghép stack trạm quan trắc IoT (làm trên máy 16 GB)
+Nguồn: code của chủ dự án `src/iot_station` (= plans/261201-1038-camera-360-iot-pipeline): API đối tác → poller → Postgres + PostGIS + TimescaleDB → viewer Leaflet + Grafana (đã có alert).
+- Poller gọi API đối tác **qua gateway** (reverse proxy HTTP, nhật ký) — điều chỉnh A2.
+- Poller đẩy thêm JSON gốc vào **Redpanda** (topic `iot.stations.*`, có schema) — dùng chung bus với CDC (pha 09).
+- **Lưu nóng = TimescaleDB sẵn có** (retention N ngày + continuous aggregate) thay ClickHouse ở dev (đổi D6); ClickHouse giữ làm phương án khi quy mô lớn / máy 32 GB.
+- **Lưu lạnh + governance**: Redpanda → Iceberg `raw` → dbt silver/dwh → `mart_moi_truong` → Metabase; đối chiếu API ↔ bus ↔ Iceberg ↔ TimescaleDB.
+- Giữ alert Grafana hiện có; bổ sung cảnh báo pipeline (poller ngừng, lệch đối chiếu) nếu thiếu.
+- Đưa stack vào cấu trúc repo chung khi tái cấu trúc.
+
+**Trạng thái 10a (01/12/2026): ĐÃ CHẠY ĐẦU-CUỐI (bản nhanh)** — compose profile `iot` (ioc-iot-db/poller/viewer/grafana, dùng lại volume cũ),
+poller → gateway `/iot-partner/` → API; ghi kép Redpanda `iot.stations.raw` → Iceberg `raw.iot__stations_raw` → dbt
+`stg_iot_measurements` → `fct_iot_measurements` → `mart_moi_truong.{gia_tri_moi_nhat,theo_gio}` → Metabase dashboard 7;
+retention nóng 10 ngày; đối chiếu ghi `gov.recon_result` (layer `iot`). Test kỹ + việc còn mở: [reports/phase-10a-iot-results.md](reports/phase-10a-iot-results.md).
+
+### 10b. Camera RTSP (sau này, khi có camera thật)
+- Video **không đi qua Kafka**: media server (vd MediaMTX) nhận RTSP → phát lại WebRTC/HLS cho trình duyệt; xác thực + giới hạn truy cập qua gateway.
+- GIS: lớp điểm camera (PostGIS) trên bản đồ, bấm điểm mở luồng trực tiếp.
+- Kafka chỉ mang sự kiện/trạng thái camera (online/offline, sự kiện AI) → TimescaleDB/ClickHouse + Iceberg.
+- Có thể làm demo nhẹ trước: MediaMTX + vài luồng RTSP giả lập (ffmpeg) hiển thị trên viewer bản đồ.
+
 ## Context Links
 - [ADR-001](../../docs/adr/adr-001-lakehouse-target-architecture.md) D4, D6 · bản vẽ: "10k camera, lưu N ngày rồi xóa, lọc theo ngày lịch sử"
 
 ## Overview
-- **Ưu tiên:** Theo nhu cầu · **Trạng thái:** Chờ đặc tả camera + 32 GB · **Ước lượng:** 4–6 ngày
+- **Ưu tiên:** Theo nhu cầu · **Trạng thái:** 10a đã chạy bản nhanh (01/12, test kỹ hoãn); 10b chờ camera RTSP thật · **Ước lượng:** 4–6 ngày
 - Dashboard trạng thái 10k camera gần thời gian thực + lịch sử N ngày tự xóa.
 
 ## Key Insights

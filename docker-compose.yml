@@ -35,11 +35,13 @@ services:
       DWH_SRC_READER_PASSWORD: ${DWH_SRC_READER_PASSWORD:?Thiếu DWH_SRC_READER_PASSWORD trong .env}
       DWH_METABASE_PASSWORD: ${DWH_METABASE_PASSWORD:?Thiếu DWH_METABASE_PASSWORD trong .env}
       ICEBERG_CATALOG_PASSWORD: ${ICEBERG_CATALOG_PASSWORD:?Thiếu ICEBERG_CATALOG_PASSWORD trong .env}
+      DAGSTER_PG_PASSWORD: ${DAGSTER_PG_PASSWORD:?Thiếu DAGSTER_PG_PASSWORD trong .env}
     ports:
       - "127.0.0.1:${DWH_PORT:-5434}:5432"
     volumes:
       - dwh_pg_data:/var/lib/postgresql
-      - ./scripts/dwh/init-dwh.sh:/docker-entrypoint-initdb.d/10-init-dwh.sh:ro
+      - ./infra/postgres/init-dwh.sh:/docker-entrypoint-initdb.d/10-init-dwh.sh:ro
+      - ./infra/postgres/iceberg-jdbc-catalog-schema.sql:/lakehouse/iceberg-jdbc-catalog-schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U dwh -d ioc_dwh"]
       interval: 5s
@@ -49,28 +51,10 @@ services:
       postgres:
         condition: service_healthy
 
-  # dbt chạy theo yêu cầu: docker compose --profile tools run --rm dbt build
-  dbt:
-    profiles: ["tools"]
-    build: ./src/dbt
-    image: ioc-dbt:local
-    mem_limit: 768m
-    user: "${DBT_UID:-1000}:${DBT_GID:-1000}"
-    working_dir: /usr/app
-    environment:
-      DWH_HOST: dwh-postgres
-      DWH_PORT: "5432"
-      DWH_DB: ioc_dwh
-      DWH_USER: dwh
-      DWH_PASSWORD: ${DWH_PASSWORD:?Thiếu DWH_PASSWORD trong .env}
-      DBT_PROFILES_DIR: /usr/app
-    volumes:
-      - ./src/dbt:/usr/app
-    depends_on:
-      dwh-postgres:
-        condition: service_healthy
+  # (Đã gỡ 01/12/2026: service `dbt` của DWH Postgres cũ — mã tham chiếu ở legacy/dbt_postgres, sao lưu backups/dwh-legacy-20261201)
 
-  # Nạp file CSV/XLSX nguồn ngoài vào raw: docker compose --profile tools run --rm loader --source demo --dir /data/samples/demo
+  # Nạp file CSV/XLSX nguồn ngoài -> landing S3 + iceberg.raw.ext_*:
+  #   docker compose --profile tools --profile lakehouse run --rm loader --source demo --dir /data/samples/demo
   loader:
     profiles: ["tools"]
     build: ./src/data_loader
@@ -78,17 +62,20 @@ services:
     mem_limit: 256m
     user: "${DBT_UID:-1000}:${DBT_GID:-1000}"
     environment:
-      DWH_HOST: dwh-postgres
-      DWH_PORT: "5432"
-      DWH_DB: ioc_dwh
-      DWH_USER: dwh
-      DWH_PASSWORD: ${DWH_PASSWORD:?Thiếu DWH_PASSWORD trong .env}
+      TRINO_HOST: trino
+      TRINO_PORT: "8443"
+      TRINO_DBT_PASSWORD: ${TRINO_DBT_PASSWORD:?Thiếu TRINO_DBT_PASSWORD trong .env}
+      TRINO_CERT: /certs/trino-cert.pem
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Thiếu S3_ACCESS_KEY trong .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Thiếu S3_SECRET_KEY trong .env}
       DATA_DIR: /data
     volumes:
       - ./data:/data
+      - ./infra/trino/secrets/trino-cert.pem:/certs/trino-cert.pem:ro
     depends_on:
-      dwh-postgres:
-        condition: service_healthy
+      trino:
+        condition: service_started
 
   # BI: docker compose --profile bi up -d metabase  ->  http://localhost:3000
   # Metadata của Metabase lưu ở DB `metabase` trong dwh-postgres; dữ liệu phân tích đọc từ schema gold (bi_reader).
@@ -122,6 +109,8 @@ services:
   # ===========================================================================
 
   # Gateway giả lập WSO2: MỌI truy cập nguồn đi qua đây (TCP cho DB, HTTP cho API/file), có nhật ký.
+  # Mount CẢ THƯ MỤC infra/gateway -> /etc/nginx (không mount từng file: editor thay inode thì container
+  # không thấy). Sửa cấu hình xong chỉ cần:  docker exec ioc-gateway sh -c 'nginx -t && nginx -s reload'
   gateway:
     profiles: ["lakehouse"]
     image: nginx:1.30.6-alpine
@@ -129,7 +118,7 @@ services:
     restart: unless-stopped
     mem_limit: 64m
     volumes:
-      - ./infra/gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/gateway:/etc/nginx:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -169,11 +158,13 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Thiếu S3_ACCESS_KEY trong .env}
       S3_SECRET_KEY: ${S3_SECRET_KEY:?Thiếu S3_SECRET_KEY trong .env}
       DWH_SRC_READER_PASSWORD: ${DWH_SRC_READER_PASSWORD:?Thiếu DWH_SRC_READER_PASSWORD trong .env}
+      DWH_PASSWORD: ${DWH_PASSWORD:?Thiếu DWH_PASSWORD trong .env}  # catalog legacy_dwh tạm thời (pha 05–08)
+      CDC_READER_PASSWORD: ${CDC_READER_PASSWORD:-}  # catalog src_cdc_sandbox (pha 09); rỗng nếu chưa dựng CDC
     ports:
       - "127.0.0.1:${TRINO_PORT:-8443}:8443"
     volumes:
       - ./infra/trino/etc:/etc/trino:ro
-      - ./infra/trino/secrets:/etc/trino/secrets:ro
+      - ./infra/trino/secrets:/etc/trino-secrets:ro
       - trino_data:/data/trino
     depends_on:
       gateway:
@@ -203,7 +194,266 @@ services:
       trino:
         condition: service_started
 
+  # Điều phối (pha 07): lịch chạy, sensor thư mục inbox, asset check, cảnh báo, bảo trì Iceberg.
+  #   docker compose --profile lakehouse --profile orchestration up -d dagster  ->  http://localhost:3070
+  dagster:
+    profiles: ["orchestration"]
+    build: ./src/orchestration
+    image: ioc-dagster:local
+    container_name: ioc-dagster
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      DAGSTER_PG_PASSWORD: ${DAGSTER_PG_PASSWORD:?Thiếu DAGSTER_PG_PASSWORD trong .env}
+      DBT_PROJECT_DIR: /opt/dbt
+      DBT_PROFILES_DIR: /opt/dbt
+      TRINO_HOST: trino
+      TRINO_PORT: "8443"
+      TRINO_DBT_PASSWORD: ${TRINO_DBT_PASSWORD:?Thiếu TRINO_DBT_PASSWORD trong .env}
+      TRINO_CERT: /certs/trino-cert.pem
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Thiếu S3_ACCESS_KEY trong .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Thiếu S3_SECRET_KEY trong .env}
+      DATA_DIR: /data
+      LOADER_DIR: /opt/loader
+      PYTHONPATH: /opt/loader   # tiến trình chạy job của Dagster cần import mã loader
+      LAKEHOUSE_CRON: ${LAKEHOUSE_CRON:-0 2 * * *}
+      MAINTENANCE_CRON: ${MAINTENANCE_CRON:-30 3 * * *}
+      ICEBERG_RETENTION: ${ICEBERG_RETENTION:-7d}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+    ports:
+      - "127.0.0.1:${DAGSTER_PORT:-3070}:3070"
+    volumes:
+      - ./src/dbt_lakehouse:/opt/dbt
+      - ./src/data_loader:/opt/loader:ro
+      - ./data:/data
+      - ./infra/trino/secrets/trino-cert.pem:/certs/trino-cert.pem:ro
+    depends_on:
+      trino:
+        condition: service_started
+      dwh-postgres:
+        condition: service_healthy
+
+  # ===========================================================================
+  # CDC (pha 09, profile `cdc`): sandbox Postgres (WAL logic) -> gateway:5442 -> Debezium (Kafka Connect)
+  #   -> Redpanda -> Iceberg sink -> iceberg.raw.cdc_* (changelog) -> dbt merge -> iceberg.raw.cdc_state_*
+  #   docker compose --profile lakehouse --profile cdc up -d cdc-sandbox redpanda kafka-connect
+  #   Seed + đăng ký connector: scripts/tests/test-cdc.sh setup
+  # ===========================================================================
+
+  # Bản sao 4 bảng report_* của ioc_laocai (seed CHỈ ĐỌC từ nguồn). Nguồn thật vẫn giữ nguyên cấu hình.
+  cdc-sandbox:
+    profiles: ["cdc"]
+    image: postgres:18
+    container_name: ioc-cdc-sandbox
+    restart: unless-stopped
+    mem_limit: 256m
+    command: ["postgres", "-c", "wal_level=logical", "-c", "max_replication_slots=4", "-c", "max_wal_senders=4",
+              "-c", "shared_buffers=64MB", "-c", "max_slot_wal_keep_size=2GB"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${CDC_SANDBOX_PASSWORD:-}
+      POSTGRES_DB: ioc_cdc_sandbox
+    volumes:
+      - cdc_sandbox_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ioc_cdc_sandbox"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Bus sự kiện (Kafka API + Schema Registry tích hợp), 1 node, dùng chung với camera (pha 10).
+  redpanda:
+    profiles: ["cdc"]
+    image: redpandadata/redpanda:v26.2.7
+    container_name: ioc-redpanda
+    restart: unless-stopped
+    mem_limit: 768m
+    command:
+      - redpanda
+      - start
+      - --smp=1
+      - --memory=512M
+      - --reserve-memory=0M
+      - --overprovisioned
+      - --mode=dev-container
+      - --kafka-addr=internal://0.0.0.0:9092
+      - --advertise-kafka-addr=internal://redpanda:9092
+      - --schema-registry-addr=internal://0.0.0.0:8081
+      - --pandaproxy-addr=internal://0.0.0.0:8082
+      - --advertise-pandaproxy-addr=internal://redpanda:8082
+      - --rpc-addr=redpanda:33145
+      - --advertise-rpc-addr=redpanda:33145
+    volumes:
+      - redpanda_data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # Kafka Connect: Debezium Postgres source + Apache Iceberg sink (image tự gom: infra/cdc/kafka-connect).
+  # Bí mật chỉ qua biến môi trường; connector JSON tham chiếu ${env:...} (EnvVarConfigProvider).
+  kafka-connect:
+    profiles: ["cdc"]
+    build: ./infra/cdc/kafka-connect
+    image: ioc-kafka-connect:local
+    container_name: ioc-kafka-connect
+    restart: unless-stopped
+    mem_limit: 1280m
+    environment:
+      BOOTSTRAP_SERVERS: redpanda:9092
+      GROUP_ID: ioc-connect
+      CONFIG_STORAGE_TOPIC: _connect_configs
+      OFFSET_STORAGE_TOPIC: _connect_offsets
+      STATUS_STORAGE_TOPIC: _connect_status
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: "1"
+      OFFSET_FLUSH_INTERVAL_MS: "5000"   # entrypoint Debezium ghi đè CONNECT_OFFSET_*; sink idle chỉ gọi put() theo nhịp này -> trễ commit Iceberg
+      CONNECT_PRODUCER_COMPRESSION_TYPE: lz4
+      CONNECT_PRODUCER_MAX_REQUEST_SIZE: "16777216"   # report_form có dòng JSON ~1,5 MB
+      CONNECT_CONFIG_PROVIDERS: env
+      CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      HEAP_OPTS: "-Xms256m -Xmx768m"
+      CDC_REPL_PASSWORD: ${CDC_REPL_PASSWORD:-}
+      ICEBERG_CATALOG_PASSWORD: ${ICEBERG_CATALOG_PASSWORD:?Thiếu ICEBERG_CATALOG_PASSWORD trong .env}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Thiếu S3_ACCESS_KEY trong .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Thiếu S3_SECRET_KEY trong .env}
+    ports:
+      - "127.0.0.1:${CONNECT_PORT:-8083}:8083"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8083/connectors >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      redpanda:
+        condition: service_healthy
+
+  # ===========================================================================
+  # IoT TRẠM QUAN TRẮC (pha 10a, profile `iot`) — mã nguồn chủ dự án: src/iot_station/pipeline
+  #   API đối tác --(gateway:8080/iot-partner)--> poller --> TimescaleDB (lưu nóng N ngày) --> viewer + Grafana
+  #                                                  \--> Redpanda iot.stations.raw --> Iceberg raw (lưu lạnh) --> dbt
+  #   docker compose --profile iot up -d      (cần gateway [lakehouse] + redpanda [cdc] để đi đủ luồng)
+  # DB/Grafana dùng lại volume của stack cũ `station-pipeline` (external) -> không mất dữ liệu.
+  # ===========================================================================
+  iot-db:
+    profiles: ["iot"]
+    image: timescale/timescaledb-ha:pg16
+    container_name: ioc-iot-db
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      POSTGRES_USER: ${IOT_DB_USER:?Thiếu IOT_DB_USER trong .env}
+      POSTGRES_PASSWORD: ${IOT_DB_PASSWORD:?Thiếu IOT_DB_PASSWORD trong .env}
+      POSTGRES_DB: ${IOT_DB_NAME:?Thiếu IOT_DB_NAME trong .env}
+      READER_PASSWORD: ${IOT_READER_PASSWORD:?Thiếu IOT_READER_PASSWORD trong .env}
+    volumes:
+      - iot_pgdata:/home/postgres/pgdata/data
+      - ./src/iot_station/pipeline/db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./src/iot_station/pipeline/db/02-create-reader-role.sh:/docker-entrypoint-initdb.d/02-create-reader-role.sh:ro
+      - ./src/iot_station/pipeline/db/reader-role.sql:/opt/reader-role.sql:ro
+    ports:
+      - "127.0.0.1:${IOT_DB_PORT:-5440}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${IOT_DB_USER} -d ${IOT_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Một lần (idempotent): retention lưu nóng IOT_HOT_RETENTION_DAYS + chính sách continuous aggregate.
+  iot-db-policy:
+    profiles: ["iot"]
+    image: timescale/timescaledb-ha:pg16
+    container_name: ioc-iot-db-policy
+    restart: "no"
+    mem_limit: 128m
+    environment:
+      PGPASSWORD: ${IOT_DB_PASSWORD}
+    command: ["sh", "-c", "psql -h iot-db -U ${IOT_DB_USER} -d ${IOT_DB_NAME} -v days=${IOT_HOT_RETENTION_DAYS:-10} -f /sql/iot-hot-retention-policy.sql"]
+    volumes:
+      - ./infra/iot/iot-hot-retention-policy.sql:/sql/iot-hot-retention-policy.sql:ro
+    depends_on:
+      iot-db:
+        condition: service_healthy
+
+  iot-poller:
+    profiles: ["iot"]
+    build: ./src/iot_station/pipeline/poller
+    image: ioc-iot-poller:local
+    container_name: ioc-iot-poller
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      PARTNER_KEY: ${IOT_PARTNER_KEY:?Thiếu IOT_PARTNER_KEY trong .env}
+      API_BASE_URL: http://gateway:8080/iot-partner   # MỌI nguồn qua gateway (ADR-001 A2)
+      DATABASE_URL: postgresql://${IOT_DB_USER}:${IOT_DB_PASSWORD}@iot-db:5432/${IOT_DB_NAME}
+      POLL_INTERVAL_SEC: ${IOT_POLL_INTERVAL_SEC:-30}
+      KAFKA_BOOTSTRAP: ${IOT_KAFKA_BOOTSTRAP-redpanda:9092}
+      KAFKA_TOPIC: iot.stations.raw
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    depends_on:
+      iot-db:
+        condition: service_healthy
+
+  iot-viewer:
+    profiles: ["iot"]
+    build: ./src/iot_station/pipeline/viewer
+    image: ioc-iot-viewer:local
+    container_name: ioc-iot-viewer
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:   # role chỉ đọc
+      DATABASE_URL: postgresql://reader:${IOT_READER_PASSWORD}@iot-db:5432/${IOT_DB_NAME}
+    ports:
+      - "127.0.0.1:${IOT_VIEWER_PORT:-8800}:8000"
+    depends_on:
+      iot-db:
+        condition: service_healthy
+
+  iot-grafana:
+    profiles: ["iot"]
+    image: grafana/grafana-oss:11.4.0
+    container_name: ioc-iot-grafana
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${IOT_GRAFANA_ADMIN_PASSWORD:?Thiếu IOT_GRAFANA_ADMIN_PASSWORD trong .env}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"      # xem không cần đăng nhập (chỉ localhost)
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/stations-overview.json
+      DB_HOST: iot-db
+      DB_USER: reader                 # role chỉ đọc
+      DB_NAME: ${IOT_DB_NAME}
+      DB_PASSWORD: ${IOT_READER_PASSWORD}
+    volumes:
+      - iot_grafana_data:/var/lib/grafana
+      - ./src/iot_station/pipeline/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./src/iot_station/pipeline/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:${IOT_GRAFANA_PORT:-3300}:3000"
+    depends_on:
+      iot-db:
+        condition: service_healthy
+
 volumes:
+  # Dữ liệu trạm của stack cũ station-pipeline (~/camera_360/pipeline) — dùng lại, KHÔNG tạo mới.
+  iot_pgdata:
+    external: true
+    name: station-pipeline_pgdata
+  iot_grafana_data:
+    external: true
+    name: station-pipeline_grafana-data
+  cdc_sandbox_data:
+    name: ioc_cdc_sandbox_data
+  redpanda_data:
+    name: ioc_redpanda_data
   pg18_data:
     name: ioc_laocai_pg18_data
   dwh_pg_data:

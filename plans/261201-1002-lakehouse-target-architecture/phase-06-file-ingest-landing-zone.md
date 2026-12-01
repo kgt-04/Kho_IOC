@@ -1,7 +1,7 @@
 # Phase 06 — File (batch dir) → landing bất biến → raw Iceberg
 
 ## Context Links
-- `src/data_loader/` · `data/contracts/` · `scripts/dwh/test-external-source.sh` · `docs/external-sources-guide.md`
+- `src/data_loader/` · `data/contracts/` · `scripts/tests/test-external-source.sh` · `docs/guides/external-sources-guide.md`
 
 ## Overview
 - **Ưu tiên:** Trung bình · **Trạng thái:** Chờ duyệt · **Ước lượng:** 1–1,5 ngày
@@ -21,7 +21,7 @@
 
 ## Related Code Files
 - Sửa: `src/data_loader/load_files.py` (thêm upload MinIO + ghi Trino), Dockerfile (thêm `trino`, `minio`/`boto3`)
-- Sửa: `scripts/dwh/test-external-source.sh` (trỏ sang Trino/Iceberg)
+- Sửa: `scripts/tests/test-external-source.sh` (trỏ sang Trino/Iceberg)
 
 ## Implementation Steps
 1. Thêm upload landing + khử trùng sha256 + thư mục `_rejected`.

@@ -1,0 +1,20 @@
+cot,bang_nguon,hanh_dong,ly_do
+passwordhash,public.AspNetUsers,loai,Mat khau bam
+securitystamp,public.AspNetUsers,loai,Token bao mat
+concurrencystamp,public.AspNetUsers,loai,Token ky thuat
+cccd_protected,public.AspNetUsers,loai,CCCD da ma hoa
+phonenumber,public.AspNetUsers,loai,So dien thoai ca nhan
+email,public.AspNetUsers,loai,Email ca nhan
+normalizedemail,public.AspNetUsers,loai,Email ca nhan
+avatar_url,public.AspNetUsers,loai,Anh ca nhan
+cover_image_url,public.AspNetUsers,loai,Anh ca nhan
+search_text,public.AspNetUsers,loai,Chuoi tim kiem chua thong tin ca nhan
+refresh_hash,public.auth_session,loai,Token phien
+previous_refresh_hash,public.auth_session,loai,Token phien
+id_token_enc,public.auth_session,loai,Token dinh danh
+idp_sub,public.auth_session,loai,Dinh danh SSO
+idp_sid,public.auth_session,loai,Dinh danh SSO
+user_agent,public.auth_session,loai,Dau vet thiet bi
+ip_address,public.auth_session,loai,Dia chi IP
+snapshot,report_version (moi kho),loai,Ban chup nhi phan
+thong_tin_chung_nguoi_quan_ly,ioc_stc_bieu.tsc_tai_san,loai,Ten ca nhan

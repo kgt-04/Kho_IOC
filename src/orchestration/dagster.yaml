@@ -1,0 +1,19 @@
+# Cấu hình instance Dagster: metadata lưu ở DB `dagster` trong dwh-postgres; chạy tối đa 1 run cùng lúc (RAM dev 10 GB).
+storage:
+  postgres:
+    postgres_db:
+      hostname: dwh-postgres
+      port: 5432
+      db_name: dagster
+      username: dagster
+      password:
+        env: DAGSTER_PG_PASSWORD
+
+run_coordinator:
+  module: dagster.core.run_coordinator
+  class: QueuedRunCoordinator
+  config:
+    max_concurrent_runs: 1
+
+telemetry:
+  enabled: false

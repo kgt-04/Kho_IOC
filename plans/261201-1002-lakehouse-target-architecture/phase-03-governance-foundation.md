@@ -29,7 +29,7 @@ dbt test / asset check ─► dq.* + gov.run_log ─► dashboard "Governance" (
 
 ## Related Code Files
 - Tạo: `src/dbt_lakehouse/macros/governance/reconcile.sql`, `.../sample_compare.sql`, `src/dbt_lakehouse/models/gov/*`, `data/governance/pii-register.yml`, `data/governance/retention-policy.yml`, `scripts/dwh/iceberg-maintenance.sql`
-- Sửa: `scripts/dwh/metabase_dashboards.py` (+ dashboard Governance)
+- Sửa: `scripts/bi/metabase_dashboards.py` (+ dashboard Governance)
 
 ## Implementation Steps
 1. Thiết kế 4 bảng `gov.*` (schema cố định, có contract).

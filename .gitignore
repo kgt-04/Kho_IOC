@@ -68,5 +68,4 @@ infra/trino/secrets/
 
 docs/**/*.pdf
 docs/**/*.docx
-docs/**/*.md
 

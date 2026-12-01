@@ -1,17 +1,37 @@
 name: ioc_lakehouse
-version: "0.1.0"
+version: "0.3.0"
 config-version: 2
 profile: ioc_lakehouse
 
 model-paths: ["models"]
 macro-paths: ["macros"]
 test-paths: ["tests"]
+seed-paths: ["seeds"]
 clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Kho có schema biểu phẳng ioc_<kho>_bieu ở nguồn
+  kho_bieu: [stc, phuonglaocai, xatranyen, khcnbc, snnmt, ttcntt, syt]
+  # Engine báo cáo theo kho: 'public' chính là kho Sở Tài chính (stc)
+  kho_engines: [public, phuonglaocai, xatranyen, khcnbc, snnmt, syt]
+  # Nguồn ngoài (file/DB khác) có adapter ext_<nguon>__* và hợp đồng data/contracts/<nguon>.yml
+  ext_sources: [demo]
+
+# Governance (pha 03): tạo bảng gov.* trước mỗi lần chạy, ghi nhật ký mọi node sau khi chạy
+on-run-start:
+  - "{{ gov_setup() }}"
+on-run-end:
+  - "{{ log_run_results(results) }}"
+
+seeds:
+  ioc_lakehouse:
+    gov:
+      +schema: gov
 
 models:
   ioc_lakehouse:
     +materialized: table
-    # CREATE OR REPLACE: kỳ vọng giữ lịch sử snapshot Iceberg qua các lần chạy (kiểm chứng ở spike)
+    # CREATE OR REPLACE: giữ lịch sử snapshot Iceberg qua các lần chạy (đã kiểm chứng ở spike pha 02)
     +on_table_exists: replace
     raw:
       +schema: raw
@@ -19,3 +39,21 @@ models:
       +schema: silver
     dwh:
       +schema: dwh
+    dq:
+      +schema: dq
+    # Mart phục vụ BI (user Trino `bi` chỉ đọc mart_*). Dạng TABLE: view definer của Trino yêu cầu chủ view (dbt)
+    # có GRANT_SELECT trên bảng dwh — rules.json hiện không cấp, nên không dùng view.
+    mart:
+      +materialized: table
+      tien_do_bieu:
+        +schema: mart_tien_do_bieu
+      chat_luong_du_lieu:
+        +schema: mart_chat_luong_du_lieu
+      chi_tieu:
+        +schema: mart_chi_tieu
+      hoat_dong:
+        +schema: mart_hoat_dong
+      dieu_hanh:
+        +schema: mart_dieu_hanh
+      tai_san_cong:
+        +schema: mart_tai_san_cong

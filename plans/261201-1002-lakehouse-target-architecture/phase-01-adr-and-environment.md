@@ -1,7 +1,7 @@
 # Phase 01 — Chốt quyết định & chuẩn bị môi trường
 
 ## Context Links
-- [ADR-001](../../docs/adr/adr-001-lakehouse-target-architecture.md) · [plan.md](plan.md) · `docs/system-architecture.md` · `docker-compose.yml`
+- [ADR-001](../../docs/adr/adr-001-lakehouse-target-architecture.md) · [plan.md](plan.md) · `docs/architecture/system-architecture.md` · `docker-compose.yml`
 
 ## Overview
 - **Ưu tiên:** Cao · **Trạng thái:** Xong (01/12) — giữ WSL 10 GB theo ghi chú · **Ước lượng:** 0,5 ngày
@@ -23,7 +23,7 @@
 
 ## Related Code Files
 - Sửa: `.env.example` (biến MinIO/Trino), `docker-compose.yml` (chưa thêm service ở pha này)
-- Tạo: `docs/naming-conventions-lakehouse.md`
+- Tạo: `docs/guides/naming-conventions-lakehouse.md`
 - Chuyển: `adr-001` → `docs/adr/` sau khi duyệt
 
 ## Implementation Steps
@@ -34,7 +34,7 @@
 
 ## Todo List
 - [x] ~~Nâng WSL 12 GB~~ → giữ 10 GB, hạ quy mô dev (ADR A4)
-- [x] Viết quy ước đặt tên (docs/naming-conventions-lakehouse.md)
+- [x] Viết quy ước đặt tên (docs/guides/naming-conventions-lakehouse.md)
 - [x] Bảng phiên bản ghim
 - [x] ADR "Đã duyệt" (docs/adr/)
 

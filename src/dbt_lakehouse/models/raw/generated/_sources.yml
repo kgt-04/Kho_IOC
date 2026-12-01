@@ -1,0 +1,145 @@
+version: 2
+
+# SINH TỰ ĐỘNG bởi scripts/tools/generate-dbt-lakehouse-raw.py — đừng sửa tay.
+# Nguồn IOC qua catalog Trino src_ioc (đi qua gateway, role dwh_reader chỉ đọc).
+
+sources:
+  - name: src_ioc__public
+    database: src_ioc
+    schema: public
+    tables:
+      - name: aspnetusers
+      - name: aspnetroles
+      - name: aspnetuserroles
+      - name: org_unit
+      - name: org_position
+      - name: org_title
+      - name: user_org_unit
+      - name: platform_tenant
+      - name: ioc_permission_group
+      - name: ioc_site
+      - name: ioc_xa
+      - name: report_form
+      - name: report_form_acl
+      - name: report_form_phien_ban
+      - name: report_han_nop
+      - name: report_sheet
+      - name: report_row
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_version
+      - name: report_chuoi_duyet
+      - name: audit_record
+      - name: auth_session
+      - name: access_daily
+      - name: background_job_run
+      - name: dl_don_vi
+      - name: dl_chi_tieu
+      - name: dl_gia_tri
+      - name: dl_canh_bao
+      - name: dl_bo
+  - name: src_ioc__phuonglaocai
+    database: src_ioc
+    schema: phuonglaocai
+    tables:
+      - name: report_form
+      - name: report_sheet
+      - name: report_row
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_version
+  - name: src_ioc__xatranyen
+    database: src_ioc
+    schema: xatranyen
+    tables:
+      - name: report_form
+      - name: report_sheet
+      - name: report_row
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_version
+  - name: src_ioc__khcnbc
+    database: src_ioc
+    schema: khcnbc
+    tables:
+      - name: report_form
+      - name: report_sheet
+      - name: report_row
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_version
+  - name: src_ioc__snnmt
+    database: src_ioc
+    schema: snnmt
+    tables:
+      - name: report_form
+      - name: report_sheet
+      - name: report_row
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_version
+  - name: src_ioc__syt
+    database: src_ioc
+    schema: syt
+    tables:
+      - name: report_form
+      - name: report_sheet
+      - name: report_row
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_version
+  - name: src_ioc__tinh_uy
+    database: src_ioc
+    schema: tinh_uy
+    tables:
+      - name: don_vi
+      - name: fact_data_model
+      - name: tu_bao_cao
+      - name: tu_chi_tieu
+      - name: tu_chi_tieu_loai_ky
+      - name: tu_giao_chi_tieu
+      - name: tu_ke_hoach
+      - name: tu_ky
+      - name: tu_lien_ket_stc
+      - name: tu_nhom
+      - name: tu_so_lieu
+      - name: tu_van_ban
+      - name: tu_van_ban_chi_tieu
+  - name: src_ioc__skhcn
+    database: src_ioc
+    schema: skhcn
+    tables:
+      - name: chi_tieu
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: ke_hoach
+  - name: src_ioc__ioc_dean_xhcn
+    database: src_ioc
+    schema: ioc_dean_xhcn
+    tables:
+      - name: xh_tieu_chi
+      - name: xh_nhiem_vu
+      - name: xh_co_quan
+      - name: xh_ky
+      - name: xh_ke_hoach
+      - name: xh_bao_cao
+      - name: xh_moc
+  - name: src_ioc__ioc_dieu_hanh
+    database: src_ioc
+    schema: ioc_dieu_hanh
+    tables:
+      - name: danh_muc
+      - name: nhiem_vu
+      - name: phan_anh
+  - name: src_ioc__ioc_stc_bieu
+    database: src_ioc
+    schema: ioc_stc_bieu
+    tables:
+      - name: tsc_tai_san
+      - name: tsc_bien_dong
+      - name: tsc_kiem_ke
+      - name: tsc_hao_mon_khau_hao
+      - name: cd_cau
+      - name: cd_doan_tuyen
+      - name: cd_tuyen_duong

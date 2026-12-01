@@ -1,0 +1,11 @@
+version: 2
+
+# Bảng raw do loader file tạo (src/data_loader) trong iceberg.raw — mọi cột varchar (schema-on-read).
+sources:
+  - name: raw_ext
+    database: iceberg
+    schema: raw
+    tables:
+      - name: ext_demo__forms
+      - name: ext_demo__sheets
+      - name: ext_demo__values

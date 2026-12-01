@@ -1,0 +1,20 @@
+version: 2
+
+# IoT trạm quan trắc (pha 10a). Test kỹ (unique tổ hợp, freshness, accepted_range) HOÃN — xem reports/phase-10a-iot-results.md
+models:
+  - name: stg_iot_measurements
+    description: Số đo trạm quan trắc (parse JSON gốc), khử trùng theo (trạm, chỉ số, thời điểm đo).
+    columns:
+      - name: ma_tram
+        tests: [not_null]
+      - name: ma_chi_so
+        tests: [not_null]
+      - name: thoi_diem_do
+        tests: [not_null]
+  - name: fct_iot_measurements
+    description: Sự kiện số đo trạm quan trắc, hạt (trạm, chỉ số, thời điểm đo); `gio` = giờ UTC (đối chiếu TimescaleDB).
+    columns:
+      - name: ma_tram
+        tests: [not_null]
+      - name: gio
+        tests: [not_null]

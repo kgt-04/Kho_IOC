@@ -4,7 +4,7 @@
 - [ADR-001](../../docs/adr/adr-001-lakehouse-target-architecture.md) D4, D5 · phase 04 (khung raw có `_op`)
 
 ## Overview
-- **Ưu tiên:** Trung bình · **Trạng thái:** Chờ duyệt **D-CDC** · **Ước lượng:** 3–5 ngày
+- **Ưu tiên:** Trung bình · **Trạng thái:** Đang làm — MVP chạy được 01/12/2026 (8/9 kịch bản ĐẠT; recon sau restart Redpanda hoãn) · [kết quả](reports/phase-09-cdc-results.md) · **Ước lượng:** 3–5 ngày
 - Chứng minh CDC end-to-end để khi nối DB sống chỉ cần đổi cấu hình nguồn. Thử trên **Postgres sandbox riêng**, không đụng container nguồn.
 
 ## Key Insights
@@ -22,7 +22,11 @@
 `sandbox PG (WAL)` → Debezium → Redpanda (topic/bảng, schema registry) → Iceberg sink → `raw.cdc_*` (changelog) → dbt merge → `raw.*` (hiện tại) → silver…
 
 ## Related Code Files
-- Tạo: `infra/cdc/` (connector JSON), `scripts/dwh/cdc-change-generator.py`, `scripts/dwh/test-cdc.sh`; service `redpanda`, `kafka-connect`, `cdc-sandbox` trong compose (profile `cdc`)
+- Đã tạo: `infra/cdc/kafka-connect/{Dockerfile,iceberg-sink-plugin-pom.xml}`, `infra/cdc/connectors/{debezium-source-cdc-sandbox,iceberg-sink-raw-cdc}.json`,
+  `infra/trino/etc/catalog/src_cdc_sandbox.properties`, `scripts/tools/{cdc-sandbox-seed-from-source.sh,cdc-change-generator.py}`, `scripts/tests/test-cdc.sh`,
+  `src/dbt_lakehouse/macros/cdc-current-state-from-changelog.sql`, `src/dbt_lakehouse/models/raw/cdc/*` (tắt mặc định, `--vars '{cdc_enabled: true}'`)
+- Đã sửa: `docker-compose.yml` (service `cdc-sandbox`, `redpanda`, `kafka-connect` profile `cdc`; env Trino), `infra/gateway/nginx.conf` (stream :5442),
+  `infra/trino/etc/rules.json` (src_cdc_sandbox chỉ đọc cho admin/dbt), `.env.example`
 
 ## Implementation Steps
 1. Dựng sandbox, sao chép bảng thử từ nguồn (chỉ đọc nguồn).
@@ -34,7 +38,11 @@
 7. Tài liệu chuyển sang DB sống (yêu cầu với DBA).
 
 ## Todo List
-- [ ] Sandbox · [ ] Redpanda + Connect · [ ] snapshot + recon · [ ] bộ sinh thay đổi · [ ] merge + recon · [ ] kịch bản lỗi · [ ] runbook DB sống
+- [x] Sandbox (4 bảng đầy đủ, qua gateway :5442) · [x] Redpanda + Connect (Debezium 3.7.1 + Iceberg sink 1.12.0) · [x] snapshot + recon
+- [x] bộ sinh thay đổi · [x] merge + recon (insert/update/delete/add-column/big-txn ĐẠT) · [x] đo độ trễ (2–21 s, trung vị ~9 s)
+- [x] restart/kill -9 Kafka Connect (ĐẠT) · [~] restart Redpanda (count khớp; recon checksum **hoãn**: `scripts/tests/test-cdc.sh recon`)
+- [x] runbook DB sống (báo cáo §8) · [ ] chạy lại trọn bộ `scripts/tests/test-cdc.sh all` · [ ] optimize/expire `raw.cdc_*` trong lịch pha 07
+- [ ] thêm cột có DEFAULT (cần incremental snapshot Debezium)
 
 ## Success Criteria
 - Sau mọi kịch bản: raw khớp sandbox 100% (số dòng, checksum, mẫu); xóa được phản ánh; thêm cột không làm gãy pipeline; độ trễ đo được và ghi lại.

@@ -1,20 +1,136 @@
 {
   "catalogs": [
-    {"user": "admin", "allow": "all"},
-    {"user": "dbt", "catalog": "(iceberg|src_ioc|system)", "allow": "all"},
-    {"user": "bi", "catalog": "(iceberg|system)", "allow": "read-only"},
-    {"allow": "none"}
+    {
+      "user": "(admin|dbt)",
+      "catalog": "src_cdc_sandbox",
+      "allow": "read-only"
+    },
+    {
+      "user": "admin",
+      "allow": "all"
+    },
+    {
+      "user": "dbt",
+      "catalog": "(iceberg|src_ioc|system)",
+      "allow": "all"
+    },
+    {
+      "user": "bi",
+      "catalog": "(iceberg|system)",
+      "allow": "read-only"
+    },
+    {
+      "allow": "none"
+    }
   ],
   "schemas": [
-    {"user": "(admin|dbt)", "owner": true},
-    {"user": "bi", "catalog": "iceberg", "schema": "(mart_.*|information_schema)", "owner": false},
-    {"user": "bi", "catalog": "system", "owner": false}
+    {
+      "user": "(admin|dbt)",
+      "owner": true
+    },
+    {
+      "user": "bi",
+      "catalog": "iceberg",
+      "schema": "(mart_.*|information_schema)",
+      "owner": false
+    },
+    {
+      "user": "bi",
+      "catalog": "system",
+      "owner": false
+    }
   ],
   "tables": [
-    {"user": "admin", "privileges": ["SELECT", "INSERT", "DELETE", "UPDATE", "OWNERSHIP", "GRANT_SELECT"]},
-    {"user": "dbt", "catalog": "src_ioc", "privileges": ["SELECT"]},
-    {"user": "dbt", "catalog": "(iceberg|system)", "privileges": ["SELECT", "INSERT", "DELETE", "UPDATE", "OWNERSHIP"]},
-    {"user": "bi", "catalog": "iceberg", "schema": "(mart_.*|information_schema)", "privileges": ["SELECT"]},
-    {"user": "bi", "catalog": "system", "privileges": ["SELECT"]}
+    {
+      "user": "admin",
+      "catalog": "src_cdc_sandbox",
+      "privileges": [
+        "SELECT"
+      ]
+    },
+    {
+      "user": "admin",
+      "privileges": [
+        "SELECT",
+        "INSERT",
+        "DELETE",
+        "UPDATE",
+        "OWNERSHIP",
+        "GRANT_SELECT"
+      ]
+    },
+    {
+      "user": "dbt",
+      "catalog": "src_ioc",
+      "privileges": [
+        "SELECT"
+      ]
+    },
+    {
+      "user": "dbt",
+      "catalog": "src_cdc_sandbox",
+      "privileges": [
+        "SELECT"
+      ]
+    },
+    {
+      "user": "dbt",
+      "catalog": "(iceberg|system)",
+      "privileges": [
+        "SELECT",
+        "INSERT",
+        "DELETE",
+        "UPDATE",
+        "OWNERSHIP"
+      ]
+    },
+    {
+      "user": "bi",
+      "catalog": "iceberg",
+      "schema": "(mart_.*|information_schema)",
+      "privileges": [
+        "SELECT"
+      ]
+    },
+    {
+      "user": "bi",
+      "catalog": "system",
+      "privileges": [
+        "SELECT"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "catalog": "system",
+      "schema": "builtin",
+      "privileges": [
+        "EXECUTE"
+      ]
+    },
+    {
+      "user": "(admin|dbt)",
+      "catalog": "src_ioc",
+      "schema": "system",
+      "function": "query",
+      "privileges": [
+        "EXECUTE"
+      ]
+    },
+    {
+      "user": "(admin|dbt)",
+      "catalog": "(iceberg|system)",
+      "privileges": [
+        "EXECUTE"
+      ]
+    }
+  ],
+  "procedures": [
+    {
+      "user": "(admin|dbt)",
+      "privileges": [
+        "EXECUTE"
+      ]
+    }
   ]
 }

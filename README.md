@@ -1,92 +1,143 @@
-# CMC IOC UAT - Nền Tảng Dữ Liệu & Pipeline Kỹ Thuật (Data Engineering)
+# Nền tảng dữ liệu Lakehouse IOC Lào Cai — v1
 
-Dự án phục vụ triển khai, quản trị dữ liệu UAT, xây dựng pipeline tích hợp và kiểm soát chất lượng dữ liệu (Data Quality) cho Hệ thống IOC Lào Cai.
+Nền tảng tích hợp, chuẩn hóa và phục vụ dữ liệu cho Hệ thống IOC Lào Cai (môi trường UAT/dev).
+Mọi nguồn đi qua gateway (giả lập WSO2), dữ liệu lưu dạng Iceberg trên S3 (SeaweedFS), biến đổi bằng
+dbt chạy trên Trino, điều phối bằng Dagster, phục vụ BI bằng Metabase. Có thêm luồng CDC (Debezium →
+Redpanda → Iceberg) và luồng IoT trạm quan trắc gần thời gian thực.
 
----
+Quyết định kiến trúc: [ADR-001](docs/adr/adr-001-lakehouse-target-architecture.md) ·
+Kiến trúc chi tiết: [system-architecture.md](docs/architecture/system-architecture.md) ·
+Kế hoạch các pha: [plans/261201-1002-lakehouse-target-architecture](plans/261201-1002-lakehouse-target-architecture/plan.md)
 
-## 1. Cấu Trúc Thư Mục Chuẩn Product
+## 1. Kiến trúc tóm tắt
+
+```
+Nguồn ──► gateway nginx (giả lập WSO2, có nhật ký; TCP cho DB, HTTP cho API)
+  ├─ DB IOC ioc_laocai (Postgres 18) ── Trino catalog src_ioc (role dwh_reader, chỉ đọc theo cột) ──┐
+  ├─ File CSV/XLSX ── loader (hợp đồng cột) ── landing S3 bất biến (sha256) ────────────────────────┤
+  ├─ CDC: cdc-sandbox ── Debezium (Kafka Connect) ── Redpanda ── Iceberg sink ─────────────────────┤
+  └─ API trạm IoT ── iot-poller ── TimescaleDB (lưu nóng) + Redpanda ── Iceberg (lưu lạnh) ───────┤
+                                                                                                    ▼
+ SeaweedFS (S3) + Iceberg (catalog JDBC trong dwh-postgres) ── dbt-trino:
+   raw → silver (canonical) → dwh (dim/fct) → dq → mart_*      + governance (gov.*: đối chiếu, run log)
+                                                                                                    ▼
+ Trino (HTTPS, phân quyền file) ──► Metabase · DBeaver        Dagster: lịch, sensor, asset check, bảo trì
+```
+
+## 2. Cấu trúc thư mục
 
 ```
 .
-├── .env.example                     # Mẫu biến môi trường cấu hình kết nối & an toàn UAT
-├── .gitignore                       # Cấu hình bỏ qua tệp rác, binary dump và khóa bí mật
-├── README.md                        # Tài liệu tổng quan dự án
-├── backups/                         # Kho lưu trữ gói sao lưu CSDL & volume UAT
-│   └── ioc-uat-20261126/            # Gói dump xuất ngày 26/11/2026
-│       ├── SHA256SUMS               # Checksum kiểm tra toàn vẹn
-│       ├── ioc_laocai.dump          # Dump CSDL PostgreSQL (pg_dump -Fc)
-│       ├── vai-tro.sql              # Script tạo các vai trò (roles) CSDL
-│       ├── tep.tgz                  # Kho tệp đính kèm (volume ioc-api-tep)
-│       ├── khoa-giai-ma.tgz         # Khóa Data Protection giải mã dữ liệu
-│       ├── so-dong.tsv              # Thống kê số dòng đối chiếu (908 bảng)
-│       └── README.txt               # Hướng dẫn gốc từ máy xuất
-├── docs/                            # Tài liệu dự án & đặc tả kỹ thuật
-│   ├── database_architecture.md     # Đặc tả chi tiết kiến trúc CSDL, 18 schemas & 908 bảng
-│   ├── context_promt.md             # Tổng quan bối cảnh & yêu cầu nghiệp vụ DE
-│   ├── de_roadmap.md                # Lộ trình kỹ thuật dữ liệu, DBT & Data Quality
-│   ├── dwh-pipeline-guide.md        # Hướng dẫn DWH raw/silver/gold (dbt + Postgres), vận hành & DQ
-│   ├── external-sources-guide.md    # Thêm nguồn CSV/Excel/DB khác: hợp đồng dữ liệu, adapter, kiểm thử
-│   ├── schema-public-chi-tiet.md    # Chi tiết schema public
-│   ├── schema-cac-nhom-chi-tiet.md  # Chi tiết 17 schema còn lại
-│   ├── runbook_uat_restore.md       # Sổ tay hướng dẫn khôi phục dữ liệu lên UAT
-│   └── original_prompt.txt          # Ghi chú yêu cầu gốc
-├── scripts/                         # Bộ công cụ & kịch bản tự động hóa
-│   ├── dump_explorer.py             # CLI khám phá, đọc DDL, preview & trích xuất data từ dump
-│   ├── check_checksums.sh           # Script kiểm tra mã băm SHA256 các file backup
-│   ├── restore_uat_db.sh            # Script tự động hóa khôi phục CSDL
-│   └── post_restore_sanitize.sql    # Script SQL khử liên kết production và tắt SSO
-└── src/                             # Mã nguồn ứng dụng & pipeline
-    ├── data_loader/                 # Module kéo & thu thập dữ liệu nhập liệu từ Web
-    │   └── README.md
-    └── dbt/                         # Dự án DBT biến đổi & kiểm tra chất lượng dữ liệu
-        └── README.md
+├── docker-compose.yml        # toàn bộ dịch vụ, chia theo profile
+├── .env.example              # mẫu biến môi trường (bản thật: .env, không commit)
+├── infra/                    # cấu hình hạ tầng theo dịch vụ
+│   ├── gateway/              # nginx.conf (mount CẢ THƯ MỤC vào /etc/nginx -> chỉ cần reload)
+│   ├── trino/                # etc/ (catalog, phân quyền), secrets/ (sinh tự động, không commit)
+│   ├── seaweedfs/            # entrypoint S3
+│   ├── postgres/             # init-dwh.sh, create-source-reader.sql, iceberg-jdbc-catalog-schema.sql
+│   ├── cdc/                  # kafka-connect/ (image Debezium + Iceberg sink), connectors/*.json
+│   └── iot/                  # chính sách lưu nóng TimescaleDB
+├── src/
+│   ├── dbt_lakehouse/        # dự án dbt-trino: models/{raw,silver,dwh,dq,mart}, macros, tests, seeds
+│   ├── data_loader/          # loader file CSV/XLSX -> landing S3 + iceberg.raw.ext_*
+│   ├── orchestration/        # Dagster (dbt asset, sensor inbox, bảo trì Iceberg)
+│   └── iot_station/          # pipeline IoT trạm quan trắc (poller, viewer, grafana, db) — trước là src/cam_306
+├── scripts/
+│   ├── setup/                # generate-trino-secrets.py
+│   ├── bi/                   # provision-metabase.py, metabase_dashboards.py
+│   ├── tests/                # test-external-source.sh, test-cdc.sh, iot-recon-timescale-kafka-iceberg.py
+│   ├── tools/                # generate-dbt-*.py, generate-sample-files.py, dump_explorer.py, check_checksums.sh, cdc-*
+│   └── ops/                  # restore_uat_db.sh, restore_docker_db.sh, post_restore_sanitize.sql, decommission-legacy-dwh.sh
+├── docs/
+│   ├── architecture/         # system-architecture.md, diagrams/
+│   ├── adr/                  # quyết định kiến trúc
+│   ├── guides/               # naming-conventions-lakehouse, external-sources-guide, runbook_uat_restore
+│   ├── reference/            # schema nguồn, database_architecture, ref_*.sql
+│   └── archive/              # tài liệu thời DWH Postgres cũ, ghi chú yêu cầu gốc
+├── legacy/dbt_postgres/      # dự án dbt-postgres cũ (đã gỡ khỏi vận hành, chỉ để tham chiếu)
+├── data/                     # contracts/, samples/, inbox/ (nguồn ngoài thật, không commit)
+├── backups/                  # gói dump UAT + sao lưu DWH cũ
+└── plans/                    # kế hoạch & báo cáo từng pha
 ```
 
----
+## 3. Khởi động
 
-## 2. Bắt Đầu Nhanh (Quick Start)
+Chuẩn bị (một lần):
 
-### 2.1. Kiểm tra tính toàn vẹn gói sao lưu
-Trước khi triển khai hoặc nạp dữ liệu vào CSDL, hãy chạy script kiểm tra SHA256:
 ```bash
-./scripts/check_checksums.sh
+cp .env.example .env                          # điền mật khẩu thật
+set -a; . ./.env; set +a
+python3 scripts/setup/generate-trino-secrets.py   # cert + password.db cho Trino
 ```
 
-### 2.2. Khôi phục dữ liệu lên PostgreSQL UAT (PostgreSQL 18+)
-Chi tiết đầy đủ các bước thực hiện xem tại [runbook_uat_restore.md](file:///home/thanh/UAT_cmc/docs/runbook_uat_restore.md).
+Luôn nạp `.env` trước khi gọi `docker compose` (`set -a; . ./.env; set +a`). Các profile:
 
-Chạy script tự động:
+| Profile | Dịch vụ | Lệnh bật |
+|---|---|---|
+| (mặc định) | `postgres` (nguồn ioc_laocai), `dwh-postgres` (catalog Iceberg, metadata Metabase/Dagster) | `docker compose up -d postgres dwh-postgres` |
+| `lakehouse` | `gateway`, `seaweedfs`, `trino` | `docker compose --profile lakehouse up -d` |
+| `orchestration` | `dagster` | `docker compose --profile lakehouse --profile orchestration up -d dagster` |
+| `bi` | `metabase` | `docker compose --profile bi up -d metabase` |
+| `cdc` | `cdc-sandbox`, `redpanda`, `kafka-connect` | `docker compose --profile lakehouse --profile cdc up -d` rồi `scripts/tests/test-cdc.sh setup` |
+| `iot` | `iot-db`, `iot-db-policy`, `iot-poller`, `iot-viewer`, `iot-grafana` | `docker compose --profile iot up -d` (cần gateway + redpanda) |
+| `tools` | `dbt-trino`, `loader` (chạy theo lệnh) | xem mục 4 |
+
+Cổng (chỉ 127.0.0.1, trừ nguồn):
+
+| Dịch vụ | Container | Cổng |
+|---|---|---|
+| Postgres nguồn | ioc-laocai-pg18 | 5433 |
+| dwh-postgres | ioc-dwh-pg | 5434 |
+| SeaweedFS S3 | ioc-seaweedfs | 8333 |
+| Trino (HTTPS) | ioc-trino | 8443 |
+| Metabase | ioc-metabase | 3000 |
+| Dagster | ioc-dagster | 3070 |
+| Kafka Connect REST | ioc-kafka-connect | 8083 |
+| TimescaleDB IoT | ioc-iot-db | 5440 |
+| IoT viewer | ioc-iot-viewer | 8800 |
+| Grafana IoT | ioc-iot-grafana | 3300 |
+
+## 4. Lệnh vận hành chính
+
 ```bash
-# Thiết lập biến kết nối (nếu khác localhost)
-export PG_HOST="localhost"
-export PG_PORT="5433"
-export PG_USER="postgres"
+set -a; . ./.env; set +a
+dbt() { docker compose --profile tools --profile lakehouse run --rm -T dbt-trino "$@"; }
+dbt run --select path:models/mart          # dựng lại mart
+dbt test                                    # kiểm thử dữ liệu + governance
+dbt build                                   # toàn pipeline (Dagster chạy lịch 02:00)
 
-./scripts/restore_uat_db.sh
+# Nạp file nguồn ngoài
+docker compose --profile tools --profile lakehouse run --rm loader --source demo --dir /data/samples/demo
+
+# BI: tạo/cập nhật dashboard Metabase
+python3 scripts/bi/provision-metabase.py
+
+# Kiểm thử
+bash scripts/tests/test-external-source.sh --no-dbt
+bash scripts/tests/test-cdc.sh recon
+python3 scripts/tests/iot-recon-timescale-kafka-iceberg.py
+
+# Gateway: sửa infra/gateway/nginx.conf rồi nạp lại (không cần tạo lại container)
+docker exec ioc-gateway sh -c 'nginx -t && nginx -s reload'
+
+# Sinh lại tầng raw dbt khi nguồn thêm bảng
+python3 scripts/tools/generate-dbt-lakehouse-raw.py
 ```
 
----
+Khôi phục dump UAT: `./scripts/tools/check_checksums.sh` rồi `./scripts/ops/restore_uat_db.sh`
+(chi tiết: [runbook_uat_restore.md](docs/guides/runbook_uat_restore.md)).
 
-## 3. Quy Tắc An Toàn Dữ Liệu UAT
+## 5. Quy tắc an toàn
 
-> [!WARNING]
-> Môi trường UAT tuyệt đối không được ghi hoặc đồng bộ dữ liệu sang môi trường Production (máy thật).
-> - Đảm bảo cấu hình biến môi trường API: `OrgSync__Enabled=false`.
-> - Luôn chạy script [post_restore_sanitize.sql](file:///home/thanh/UAT_cmc/scripts/post_restore_sanitize.sql) sau khi nạp dump để tắt SSO thật và rà soát nguồn liên kết ngoài.
-> - Không commit các tệp `*.dump`, `*.tgz` hoặc khóa bí mật lên Git repository.
+- UAT tuyệt đối không ghi/đồng bộ sang Production; luôn chạy `scripts/ops/post_restore_sanitize.sql` sau khi nạp dump.
+- Nguồn chỉ đọc qua gateway với role tối thiểu (`infra/postgres/create-source-reader.sql`).
+- Không commit `.env`, `infra/trino/secrets/`, `*.dump`, `*.tgz`, dữ liệu `data/inbox/`.
 
----
+## 6. Tài liệu
 
-## 4. Kế Hoạch Nhiệm Vụ Data Engineering (DE)
-
-1. **Web Tra cứu & Nhập liệu**:
-   - Dựng và hoàn thiện giao diện nhập liệu từ người dùng.
-   - Lưu trữ dữ liệu thô vào tầng Staging và đồng bộ tức thời lên Dashboard.
-2. **Tích hợp & Pipeline DBT**:
-   - Kết hợp nguồn dữ liệu nhập liệu với CSDL lõi PostgreSQL (các bảng báo cáo, biểu mẫu, đơn vị).
-   - Thiết kế các mô hình `staging`, `intermediate`, `marts`.
-3. **Data Quality & Monitoring**:
-   - Xây dựng bộ test kiểm tra tính hợp lệ dữ liệu tự động.
-   - Giám sát luồng dữ liệu định kỳ.
-
-Chi tiết xem tại [de_roadmap.md](file:///home/thanh/UAT_cmc/docs/de_roadmap.md) và [context_promt.md](file:///home/thanh/UAT_cmc/docs/context_promt.md).
+- Kiến trúc: [docs/architecture/system-architecture.md](docs/architecture/system-architecture.md)
+- Quy ước đặt tên lakehouse: [docs/guides/naming-conventions-lakehouse.md](docs/guides/naming-conventions-lakehouse.md)
+- Thêm nguồn ngoài: [docs/guides/external-sources-guide.md](docs/guides/external-sources-guide.md)
+- Schema nguồn: [docs/reference/](docs/reference/)
+- Pipeline IoT: [src/iot_station/docs/](src/iot_station/docs/)
+- Tài liệu cũ (DWH Postgres): [docs/archive/](docs/archive/)
