@@ -19,6 +19,196 @@ services:
       timeout: 5s
       retries: 12
 
+  # ---------------------------------------------------------------------------
+  # Data Warehouse (raw -> silver -> gold). Nguồn: service `postgres` ở trên (chỉ đọc).
+  # ---------------------------------------------------------------------------
+  dwh-postgres:
+    image: postgres:18
+    container_name: ioc-dwh-pg
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      POSTGRES_USER: dwh
+      POSTGRES_PASSWORD: ${DWH_PASSWORD:?Thiếu DWH_PASSWORD trong .env}
+      POSTGRES_DB: ioc_dwh
+      DWH_BI_PASSWORD: ${DWH_BI_PASSWORD:?Thiếu DWH_BI_PASSWORD trong .env}
+      DWH_SRC_READER_PASSWORD: ${DWH_SRC_READER_PASSWORD:?Thiếu DWH_SRC_READER_PASSWORD trong .env}
+      DWH_METABASE_PASSWORD: ${DWH_METABASE_PASSWORD:?Thiếu DWH_METABASE_PASSWORD trong .env}
+      ICEBERG_CATALOG_PASSWORD: ${ICEBERG_CATALOG_PASSWORD:?Thiếu ICEBERG_CATALOG_PASSWORD trong .env}
+    ports:
+      - "127.0.0.1:${DWH_PORT:-5434}:5432"
+    volumes:
+      - dwh_pg_data:/var/lib/postgresql
+      - ./scripts/dwh/init-dwh.sh:/docker-entrypoint-initdb.d/10-init-dwh.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dwh -d ioc_dwh"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # dbt chạy theo yêu cầu: docker compose --profile tools run --rm dbt build
+  dbt:
+    profiles: ["tools"]
+    build: ./src/dbt
+    image: ioc-dbt:local
+    mem_limit: 768m
+    user: "${DBT_UID:-1000}:${DBT_GID:-1000}"
+    working_dir: /usr/app
+    environment:
+      DWH_HOST: dwh-postgres
+      DWH_PORT: "5432"
+      DWH_DB: ioc_dwh
+      DWH_USER: dwh
+      DWH_PASSWORD: ${DWH_PASSWORD:?Thiếu DWH_PASSWORD trong .env}
+      DBT_PROFILES_DIR: /usr/app
+    volumes:
+      - ./src/dbt:/usr/app
+    depends_on:
+      dwh-postgres:
+        condition: service_healthy
+
+  # Nạp file CSV/XLSX nguồn ngoài vào raw: docker compose --profile tools run --rm loader --source demo --dir /data/samples/demo
+  loader:
+    profiles: ["tools"]
+    build: ./src/data_loader
+    image: ioc-loader:local
+    mem_limit: 256m
+    user: "${DBT_UID:-1000}:${DBT_GID:-1000}"
+    environment:
+      DWH_HOST: dwh-postgres
+      DWH_PORT: "5432"
+      DWH_DB: ioc_dwh
+      DWH_USER: dwh
+      DWH_PASSWORD: ${DWH_PASSWORD:?Thiếu DWH_PASSWORD trong .env}
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data
+    depends_on:
+      dwh-postgres:
+        condition: service_healthy
+
+  # BI: docker compose --profile bi up -d metabase  ->  http://localhost:3000
+  # Metadata của Metabase lưu ở DB `metabase` trong dwh-postgres; dữ liệu phân tích đọc từ schema gold (bi_reader).
+  metabase:
+    profiles: ["bi"]
+    image: metabase/metabase:v0.58.37
+    container_name: ioc-metabase
+    restart: unless-stopped
+    mem_limit: 1536m
+    environment:
+      JAVA_OPTS: "-Xmx768m"
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: dwh-postgres
+      MB_DB_PORT: "5432"
+      MB_DB_DBNAME: metabase
+      MB_DB_USER: metabase
+      MB_DB_PASS: ${DWH_METABASE_PASSWORD:?Thiếu DWH_METABASE_PASSWORD trong .env}
+      MB_ANONYMOUS_TRACKING_ENABLED: "false"
+      MB_CHECK_FOR_UPDATES: "false"
+      MB_SITE_LOCALE: en
+    ports:
+      - "127.0.0.1:${METABASE_PORT:-3000}:3000"
+    depends_on:
+      dwh-postgres:
+        condition: service_healthy
+
+  # ===========================================================================
+  # LAKEHOUSE (pha 02+, profile `lakehouse`): gateway giả lập WSO2 + SeaweedFS (S3) + Trino (Iceberg)
+  #   docker compose --profile lakehouse up -d
+  # Quy mô dev (WSL 10 GB): giới hạn RAM bằng mem_limit; scale bằng cách nâng heap/thêm node.
+  # ===========================================================================
+
+  # Gateway giả lập WSO2: MỌI truy cập nguồn đi qua đây (TCP cho DB, HTTP cho API/file), có nhật ký.
+  gateway:
+    profiles: ["lakehouse"]
+    image: nginx:1.30.6-alpine
+    container_name: ioc-gateway
+    restart: unless-stopped
+    mem_limit: 64m
+    volumes:
+      - ./infra/gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Object storage S3 (thay MinIO đã archive): master + volume + filer + S3 trong 1 container ở dev.
+  seaweedfs:
+    profiles: ["lakehouse"]
+    image: chrislusf/seaweedfs:4.53
+    container_name: ioc-seaweedfs
+    restart: unless-stopped
+    mem_limit: 512m
+    entrypoint: ["/bin/sh", "/seaweedfs-entrypoint.sh"]
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Thiếu S3_ACCESS_KEY trong .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Thiếu S3_SECRET_KEY trong .env}
+    ports:
+      - "127.0.0.1:${S3_PORT:-8333}:8333"
+    volumes:
+      - seaweedfs_data:/data
+      - ./infra/seaweedfs/entrypoint.sh:/seaweedfs-entrypoint.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # Engine SQL: đọc nguồn qua gateway (catalog src_ioc), đọc/ghi Iceberg (catalog iceberg), phục vụ BI.
+  trino:
+    profiles: ["lakehouse"]
+    image: trinodb/trino:483
+    container_name: ioc-trino
+    restart: unless-stopped
+    mem_limit: 1536m
+    environment:
+      TRINO_SHARED_SECRET: ${TRINO_SHARED_SECRET:?Thiếu TRINO_SHARED_SECRET trong .env}
+      ICEBERG_CATALOG_PASSWORD: ${ICEBERG_CATALOG_PASSWORD:?Thiếu ICEBERG_CATALOG_PASSWORD trong .env}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Thiếu S3_ACCESS_KEY trong .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Thiếu S3_SECRET_KEY trong .env}
+      DWH_SRC_READER_PASSWORD: ${DWH_SRC_READER_PASSWORD:?Thiếu DWH_SRC_READER_PASSWORD trong .env}
+    ports:
+      - "127.0.0.1:${TRINO_PORT:-8443}:8443"
+    volumes:
+      - ./infra/trino/etc:/etc/trino:ro
+      - ./infra/trino/secrets:/etc/trino/secrets:ro
+      - trino_data:/data/trino
+    depends_on:
+      gateway:
+        condition: service_started
+      seaweedfs:
+        condition: service_healthy
+      dwh-postgres:
+        condition: service_healthy
+
+  # dbt trên Trino (spike pha 02; thành dự án chính ở pha 04): docker compose --profile tools run --rm dbt-trino debug
+  dbt-trino:
+    profiles: ["tools"]
+    build: ./src/dbt_lakehouse
+    image: ioc-dbt-trino:local
+    mem_limit: 768m
+    user: "${DBT_UID:-1000}:${DBT_GID:-1000}"
+    working_dir: /usr/app
+    environment:
+      TRINO_HOST: trino
+      TRINO_PORT: "8443"
+      TRINO_DBT_PASSWORD: ${TRINO_DBT_PASSWORD:?Thiếu TRINO_DBT_PASSWORD trong .env}
+      DBT_PROFILES_DIR: /usr/app
+    volumes:
+      - ./src/dbt_lakehouse:/usr/app
+      - ./infra/trino/secrets/trino-cert.pem:/certs/trino-cert.pem:ro
+    depends_on:
+      trino:
+        condition: service_started
+
 volumes:
   pg18_data:
     name: ioc_laocai_pg18_data
+  dwh_pg_data:
+    name: ioc_dwh_pg_data
+  seaweedfs_data:
+    name: ioc_seaweedfs_data
+  trino_data:
+    name: ioc_trino_data

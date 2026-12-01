@@ -1,0 +1,20 @@
+{
+  "catalogs": [
+    {"user": "admin", "allow": "all"},
+    {"user": "dbt", "catalog": "(iceberg|src_ioc|system)", "allow": "all"},
+    {"user": "bi", "catalog": "(iceberg|system)", "allow": "read-only"},
+    {"allow": "none"}
+  ],
+  "schemas": [
+    {"user": "(admin|dbt)", "owner": true},
+    {"user": "bi", "catalog": "iceberg", "schema": "(mart_.*|information_schema)", "owner": false},
+    {"user": "bi", "catalog": "system", "owner": false}
+  ],
+  "tables": [
+    {"user": "admin", "privileges": ["SELECT", "INSERT", "DELETE", "UPDATE", "OWNERSHIP", "GRANT_SELECT"]},
+    {"user": "dbt", "catalog": "src_ioc", "privileges": ["SELECT"]},
+    {"user": "dbt", "catalog": "(iceberg|system)", "privileges": ["SELECT", "INSERT", "DELETE", "UPDATE", "OWNERSHIP"]},
+    {"user": "bi", "catalog": "iceberg", "schema": "(mart_.*|information_schema)", "privileges": ["SELECT"]},
+    {"user": "bi", "catalog": "system", "privileges": ["SELECT"]}
+  ]
+}

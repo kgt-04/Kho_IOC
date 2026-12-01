@@ -55,3 +55,18 @@ dist/
 .vscode/
 *.swp
 *.swo
+
+# Dữ liệu nguồn ngoài thật (không commit); mẫu thử nghiệm nằm ở data/samples
+data/inbox/*
+!data/inbox/.gitkeep
+
+# Bí mật Trino sinh tự động (cert, password.db)
+infra/trino/secrets/
+
+
+# các file docs và md, và các tài liệu khác, không commit
+
+docs/**/*.pdf
+docs/**/*.docx
+docs/**/*.md
+

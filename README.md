@@ -24,6 +24,10 @@ Dự án phục vụ triển khai, quản trị dữ liệu UAT, xây dựng pip
 │   ├── database_architecture.md     # Đặc tả chi tiết kiến trúc CSDL, 18 schemas & 908 bảng
 │   ├── context_promt.md             # Tổng quan bối cảnh & yêu cầu nghiệp vụ DE
 │   ├── de_roadmap.md                # Lộ trình kỹ thuật dữ liệu, DBT & Data Quality
+│   ├── dwh-pipeline-guide.md        # Hướng dẫn DWH raw/silver/gold (dbt + Postgres), vận hành & DQ
+│   ├── external-sources-guide.md    # Thêm nguồn CSV/Excel/DB khác: hợp đồng dữ liệu, adapter, kiểm thử
+│   ├── schema-public-chi-tiet.md    # Chi tiết schema public
+│   ├── schema-cac-nhom-chi-tiet.md  # Chi tiết 17 schema còn lại
 │   ├── runbook_uat_restore.md       # Sổ tay hướng dẫn khôi phục dữ liệu lên UAT
 │   └── original_prompt.txt          # Ghi chú yêu cầu gốc
 ├── scripts/                         # Bộ công cụ & kịch bản tự động hóa
@@ -55,7 +59,7 @@ Chạy script tự động:
 ```bash
 # Thiết lập biến kết nối (nếu khác localhost)
 export PG_HOST="localhost"
-export PG_PORT="5432"
+export PG_PORT="5433"
 export PG_USER="postgres"
 
 ./scripts/restore_uat_db.sh

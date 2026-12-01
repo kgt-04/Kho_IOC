@@ -1,0 +1,181 @@
+version: 2
+
+# CANONICAL: 4 model dưới đây là HỢP ĐỒNG giữa mọi nguồn (nội bộ + ngoài) và tầng gold.
+# contract.enforced = dbt từ chối build nếu tên cột/kiểu lệch. Thêm nguồn mới = viết adapter khớp hợp đồng này.
+models:
+  - name: stg_report_form
+    config: {contract: {enforced: true}}
+    columns:
+      - name: form_key
+        data_type: text
+        tests: [unique, not_null]
+      - name: kho
+        data_type: text
+      - name: form_id
+        data_type: uuid
+      - name: ma_bieu
+        data_type: text
+      - name: ma_hien_thi
+        data_type: text
+      - name: ten_bieu
+        data_type: text
+      - name: ma_phong
+        data_type: text
+      - name: ten_phong
+        data_type: text
+      - name: ma_nhom
+        data_type: text
+      - name: ten_nhom
+        data_type: text
+      - name: don_vi_tinh
+        data_type: text
+      - name: loai_bieu
+        data_type: text
+      - name: loai_ky
+        data_type: text
+      - name: ky_goc
+        data_type: text
+      - name: is_free
+        data_type: boolean
+      - name: sort_order
+        data_type: integer
+      - name: da_khoa
+        data_type: boolean
+      - name: da_ngung
+        data_type: boolean
+      - name: ten_bang_phang
+        data_type: text
+      - name: created_at_utc
+        data_type: timestamp
+      - name: updated_at_utc
+        data_type: timestamp
+  - name: stg_report_sheet
+    config: {contract: {enforced: true}}
+    columns:
+      - name: sheet_key
+        data_type: text
+        tests: [unique, not_null]
+      - name: form_key
+        data_type: text
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_report_form'), field: form_key}
+      - name: kho
+        data_type: text
+      - name: sheet_id
+        data_type: uuid
+      - name: form_id
+        data_type: uuid
+      - name: ky
+        data_type: text
+      - name: ngay_ky
+        data_type: date
+      - name: trang_thai
+        data_type: text
+      - name: current_version
+        data_type: integer
+      - name: submitted_version
+        data_type: integer
+      - name: approved_version
+        data_type: integer
+      - name: submitted_at_utc
+        data_type: timestamp
+      - name: submitted_by
+        data_type: text
+      - name: submitted_to
+        data_type: text
+      - name: approved_at_utc
+        data_type: timestamp
+      - name: approved_by
+        data_type: text
+      - name: returned_at_utc
+        data_type: timestamp
+      - name: returned_by
+        data_type: text
+      - name: changed_at_utc
+        data_type: timestamp
+      - name: changed_by
+        data_type: text
+      - name: nguon_tao
+        data_type: text
+      - name: created_at_utc
+        data_type: timestamp
+      - name: updated_at_utc
+        data_type: timestamp
+  - name: stg_bieu_danh_muc
+    config: {contract: {enforced: true}}
+    columns:
+      - name: kho
+        data_type: text
+      - name: ten_bang
+        data_type: text
+      - name: ma_bieu
+        data_type: text
+      - name: ten_bieu
+        data_type: text
+      - name: ma_phong
+        data_type: text
+      - name: loai_ky
+        data_type: text
+      - name: ky_goc
+        data_type: text
+  - name: stg_bieu_so_lieu
+    config: {contract: {enforced: true}}
+    columns:
+      - name: kho
+        data_type: text
+      - name: bang
+        data_type: text
+      - name: ky
+        data_type: text
+      - name: ma_dong
+        data_type: text
+      - name: thu_tu_dong
+        data_type: integer
+      - name: loai_dong
+        data_type: text
+      - name: cap
+        data_type: integer
+      - name: phien_ban
+        data_type: integer
+      - name: duyet_boi
+        data_type: text
+      - name: duyet_luc
+        data_type: timestamp
+      - name: ngay_nhap_lieu
+        data_type: date
+      - name: ngay_so_lieu
+        data_type: date
+      - name: cot
+        data_type: text
+      - name: gia_tri_chu
+        data_type: text
+      - name: gia_tri_so
+        data_type: numeric
+      - name: nhan_cot
+        data_type: text
+  - name: stg_nguoi_dung
+    columns:
+      - name: user_id
+        tests: [unique, not_null]
+  - name: stg_org_unit
+    columns:
+      - name: org_unit_id
+        tests: [unique, not_null]
+  - name: stg_user_org_unit
+    columns:
+      - name: user_id
+        tests:
+          - relationships:
+              arguments: {to: ref('stg_nguoi_dung'), field: user_id}
+              config: {severity: warn}
+      - name: org_unit_id
+        tests:
+          - relationships:
+              arguments: {to: ref('stg_org_unit'), field: org_unit_id}
+              config: {severity: warn}
+  - name: stg_audit_record
+    columns:
+      - name: audit_id
+        tests: [unique, not_null]

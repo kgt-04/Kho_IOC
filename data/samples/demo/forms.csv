@@ -1,0 +1,3 @@
+form_code,form_name,department_code,department_name,period_type
+DM-01-1,Test report A - monthly summary,DM,Demo Department,day
+DM-01-2,Test report B - project progress,DM,Demo Department,day

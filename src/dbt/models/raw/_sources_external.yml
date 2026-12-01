@@ -1,0 +1,11 @@
+version: 2
+
+# Bảng raw do loader file tạo (src/data_loader). KHÔNG sinh tự động; thêm nguồn ngoài mới ở đây.
+sources:
+  - name: raw_ext
+    schema: raw
+    description: "Nguồn ngoài (CSV/XLSX) đã nạp schema-on-read, mọi cột text + _source_file/_row_number/_loaded_at"
+    tables:
+      - name: ext_demo__forms
+      - name: ext_demo__sheets
+      - name: ext_demo__values

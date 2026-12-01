@@ -1,0 +1,18 @@
+# Hợp đồng dữ liệu nguồn "demo" (bộ file thử nghiệm). Cố định TẠI BIÊN: tên cột + kiểu.
+# - required: bắt buộc có, không rỗng, đúng kiểu -> sai là TỪ CHỐI file.
+# - optional: nếu có thì phải đúng kiểu nếu không rỗng.
+# - cột thừa ngoài hợp đồng: cho phép (vào raw, bị bỏ qua ở silver).
+source: demo
+entities:
+  forms:
+    file: forms.csv
+    required: {form_code: text, form_name: text, department_code: text, department_name: text, period_type: text}
+  sheets:
+    file: sheets.csv
+    required: {form_code: text, period: date, status: text}
+    optional: {submitted_by: text, submitted_at: timestamp, approved_by: text, approved_at: timestamp}
+  values:
+    file: values.xlsx
+    sheet: values
+    required: {form_code: text, period: date, row_no: int, column_key: text, value: text}
+    optional: {row_label: text, column_label: text}

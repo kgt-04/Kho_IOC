@@ -1,0 +1,15 @@
+ioc_lakehouse:
+  target: dev
+  outputs:
+    dev:
+      type: trino
+      method: ldap            # basic auth (user/mật khẩu) qua HTTPS
+      user: dbt
+      password: "{{ env_var('TRINO_DBT_PASSWORD') }}"
+      host: "{{ env_var('TRINO_HOST', 'localhost') }}"
+      port: "{{ env_var('TRINO_PORT', '8443') | as_number }}"
+      http_scheme: https
+      cert: /certs/trino-cert.pem   # kiểm tra TLS bằng chứng chỉ tự ký của Trino
+      database: iceberg             # catalog mặc định
+      schema: raw
+      threads: 2

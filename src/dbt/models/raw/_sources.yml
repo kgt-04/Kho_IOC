@@ -1,0 +1,207 @@
+version: 2
+
+# SINH TỰ ĐỘNG bởi scripts/dwh/generate-dbt-raw-layer.py — đừng sửa tay.
+# Foreign table (postgres_fdw) tạo bởi: dbt run-operation import_foreign_schemas
+
+sources:
+  - name: src_public
+    schema: src_public
+    description: "Foreign tables -> ioc_laocai.public (chỉ đọc)"
+    quoting: {identifier: true}
+    tables:
+      - name: "AspNetUsers"
+      - name: "AspNetRoles"
+      - name: "AspNetUserRoles"
+      - name: "org_unit"
+      - name: "org_position"
+      - name: "org_title"
+      - name: "user_org_unit"
+      - name: "platform_tenant"
+      - name: "ioc_permission_group"
+      - name: "ioc_site"
+      - name: "ioc_xa"
+      - name: "report_form"
+      - name: "report_form_acl"
+      - name: "report_form_phien_ban"
+      - name: "report_han_nop"
+      - name: "report_sheet"
+      - name: "report_row"
+      - name: "report_cell"
+      - name: "report_cell_change"
+      - name: "report_version"
+      - name: "report_chuoi_duyet"
+      - name: "audit_record"
+      - name: "auth_session"
+      - name: "access_daily"
+      - name: "background_job_run"
+      - name: "dl_don_vi"
+      - name: "dl_chi_tieu"
+      - name: "dl_gia_tri"
+      - name: "dl_canh_bao"
+      - name: "dl_bo"
+  - name: src_phuonglaocai
+    schema: src_phuonglaocai
+    description: "Foreign tables -> ioc_laocai.phuonglaocai (chỉ đọc)"
+    quoting: {identifier: true}
+    tables:
+      - name: "report_form"
+      - name: "report_sheet"
+      - name: "report_row"
+      - name: "report_cell"
+      - name: "report_cell_change"
+      - name: "report_version"
+  - name: src_xatranyen
+    schema: src_xatranyen
+    description: "Foreign tables -> ioc_laocai.xatranyen (chỉ đọc)"
+    quoting: {identifier: true}
+    tables:
+      - name: "report_form"
+      - name: "report_sheet"
+      - name: "report_row"
+      - name: "report_cell"
+      - name: "report_cell_change"
+      - name: "report_version"
+  - name: src_khcnbc
+    schema: src_khcnbc
+    description: "Foreign tables -> ioc_laocai.khcnbc (chỉ đọc)"
+    quoting: {identifier: true}
+    tables:
+      - name: "report_form"
+      - name: "report_sheet"
+      - name: "report_row"
+      - name: "report_cell"
+      - name: "report_cell_change"
+      - name: "report_version"
+  - name: src_snnmt
+    schema: src_snnmt
+    description: "Foreign tables -> ioc_laocai.snnmt (chỉ đọc)"
+    quoting: {identifier: true}
+    tables:
+      - name: "report_form"
+      - name: "report_sheet"
+      - name: "report_row"
+      - name: "report_cell"
+      - name: "report_cell_change"
+      - name: "report_version"
+  - name: src_syt
+    schema: src_syt
+    description: "Foreign tables -> ioc_laocai.syt (chỉ đọc)"
+    quoting: {identifier: true}
+    tables:
+      - name: "report_form"
+      - name: "report_sheet"
+      - name: "report_row"
+      - name: "report_cell"
+      - name: "report_cell_change"
+      - name: "report_version"
+  - name: src_tinh_uy
+    schema: src_tinh_uy
+    description: "Foreign tables -> ioc_laocai.tinh_uy (chỉ đọc)"
+    quoting: {identifier: true}
+    tables:
+      - name: "don_vi"
+      - name: "fact_data_model"
+      - name: "tu_bao_cao"
+      - name: "tu_chi_tieu"
+      - name: "tu_chi_tieu_loai_ky"
+      - name: "tu_giao_chi_tieu"
+      - name: "tu_ke_hoach"
+      - name: "tu_ky"
+      - name: "tu_lien_ket_stc"
+      - name: "tu_nhom"
+      - name: "tu_so_lieu"
+      - name: "tu_van_ban"
+      - name: "tu_van_ban_chi_tieu"
+  - name: src_skhcn
+    schema: src_skhcn
+    description: "Foreign tables -> ioc_laocai.skhcn (chỉ đọc)"
+    quoting: {identifier: true}
+    tables:
+      - name: "chi_tieu"
+      - name: "nhom"
+      - name: "phan_cong"
+      - name: "so_lieu"
+      - name: "ke_hoach"
+  - name: src_ioc_dean_xhcn
+    schema: src_ioc_dean_xhcn
+    description: "Foreign tables -> ioc_laocai.ioc_dean_xhcn (chỉ đọc)"
+    quoting: {identifier: true}
+    tables:
+      - name: "xh_tieu_chi"
+      - name: "xh_nhiem_vu"
+      - name: "xh_co_quan"
+      - name: "xh_ky"
+      - name: "xh_ke_hoach"
+      - name: "xh_bao_cao"
+      - name: "xh_moc"
+  - name: src_ioc_dieu_hanh
+    schema: src_ioc_dieu_hanh
+    description: "Foreign tables -> ioc_laocai.ioc_dieu_hanh (chỉ đọc)"
+    quoting: {identifier: true}
+    tables:
+      - name: "danh_muc"
+      - name: "nhiem_vu"
+      - name: "phan_anh"
+  - name: src_ioc_stc_bieu
+    schema: src_ioc_stc_bieu
+    description: "Biểu phẳng ĐÃ DUYỆT (nhập cả schema)"
+    meta: {import_all: true}
+    quoting: {identifier: true}
+    tables:
+      - name: "tsc_tai_san"
+      - name: "tsc_bien_dong"
+      - name: "tsc_kiem_ke"
+      - name: "tsc_hao_mon_khau_hao"
+      - name: "cd_cau"
+      - name: "cd_doan_tuyen"
+      - name: "cd_tuyen_duong"
+      - name: "_bieu"
+      - name: "_cot"
+  - name: src_ioc_phuonglaocai_bieu
+    schema: src_ioc_phuonglaocai_bieu
+    description: "Biểu phẳng ĐÃ DUYỆT (nhập cả schema)"
+    meta: {import_all: true}
+    quoting: {identifier: true}
+    tables:
+      - name: "_bieu"
+      - name: "_cot"
+  - name: src_ioc_xatranyen_bieu
+    schema: src_ioc_xatranyen_bieu
+    description: "Biểu phẳng ĐÃ DUYỆT (nhập cả schema)"
+    meta: {import_all: true}
+    quoting: {identifier: true}
+    tables:
+      - name: "_bieu"
+      - name: "_cot"
+  - name: src_ioc_khcnbc_bieu
+    schema: src_ioc_khcnbc_bieu
+    description: "Biểu phẳng ĐÃ DUYỆT (nhập cả schema)"
+    meta: {import_all: true}
+    quoting: {identifier: true}
+    tables:
+      - name: "_bieu"
+      - name: "_cot"
+  - name: src_ioc_snnmt_bieu
+    schema: src_ioc_snnmt_bieu
+    description: "Biểu phẳng ĐÃ DUYỆT (nhập cả schema)"
+    meta: {import_all: true}
+    quoting: {identifier: true}
+    tables:
+      - name: "_bieu"
+      - name: "_cot"
+  - name: src_ioc_ttcntt_bieu
+    schema: src_ioc_ttcntt_bieu
+    description: "Biểu phẳng ĐÃ DUYỆT (nhập cả schema)"
+    meta: {import_all: true}
+    quoting: {identifier: true}
+    tables:
+      - name: "_bieu"
+      - name: "_cot"
+  - name: src_ioc_syt_bieu
+    schema: src_ioc_syt_bieu
+    description: "Biểu phẳng ĐÃ DUYỆT (nhập cả schema)"
+    meta: {import_all: true}
+    quoting: {identifier: true}
+    tables:
+      - name: "_bieu"
+      - name: "_cot"

@@ -1,0 +1,29 @@
+name: ioc_dwh
+version: "1.0.0"
+config-version: 2
+profile: ioc_dwh
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Engine báo cáo theo kho: 'public' chính là kho Sở Tài chính (stc)
+  kho_engines: [public, phuonglaocai, xatranyen, khcnbc, snnmt, syt]
+  # Kho có schema biểu phẳng ioc_<kho>_bieu
+  kho_bieu: [stc, phuonglaocai, xatranyen, khcnbc, snnmt, ttcntt, syt]
+  # Nguồn ngoài (file/DB khác) đã có adapter ext_<nguon>__* và hợp đồng ở data/contracts/<nguon>.yml
+  ext_sources: [demo]
+
+models:
+  ioc_dwh:
+    raw:
+      +schema: raw
+      +materialized: table
+    silver:
+      +schema: silver
+      +materialized: table
+    gold:
+      +schema: gold
+      +materialized: table

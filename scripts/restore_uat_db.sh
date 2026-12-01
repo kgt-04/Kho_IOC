@@ -7,7 +7,7 @@ set -euo pipefail
 
 BACKUP_DIR="${1:-backups/ioc-uat-20261126}"
 PG_HOST="${PG_HOST:-localhost}"
-PG_PORT="${PG_PORT:-5432}"
+PG_PORT="${PG_PORT:-5433}"
 PG_USER="${PG_USER:-postgres}"
 PG_DB="${PG_DB:-postgres}"
 

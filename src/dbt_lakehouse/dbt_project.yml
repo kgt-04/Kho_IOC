@@ -1,0 +1,21 @@
+name: ioc_lakehouse
+version: "0.1.0"
+config-version: 2
+profile: ioc_lakehouse
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  ioc_lakehouse:
+    +materialized: table
+    # CREATE OR REPLACE: kỳ vọng giữ lịch sử snapshot Iceberg qua các lần chạy (kiểm chứng ở spike)
+    +on_table_exists: replace
+    raw:
+      +schema: raw
+    silver:
+      +schema: silver
+    dwh:
+      +schema: dwh

@@ -1,0 +1,21 @@
+-- Tài sản công (Kho dữ liệu số Lào Cai). Không có tên người quản lý (loại ở raw).
+select ma_tai_san,
+       thong_tin_chung_ten_tai_san            as ten_tai_san,
+       thong_tin_chung_ma_loai_tai_san        as ma_loai,
+       thong_tin_chung_ten_loai_tai_san       as ten_loai,
+       thong_tin_chung_ma_nhom_tai_san        as ma_nhom,
+       thong_tin_chung_ten_nhom_tai_san       as ten_nhom,
+       thong_tin_chung_ma_don_vi              as ma_don_vi,
+       thong_tin_chung_ten_don_vi             as ten_don_vi,
+       thong_tin_chung_nguon_hinh_thanh       as nguon_hinh_thanh,
+       thong_tin_chung_so_luong               as so_luong,
+       thong_tin_chung_trang_thai_id          as trang_thai_id,
+       thong_tin_chung_ngay_ghi_tang          as ngay_ghi_tang,
+       gia_tri_nguyen_gia                     as nguyen_gia,
+       gia_tri_gia_tri_con_lai                as gia_tri_con_lai,
+       gia_tri_gia_tri_hao_mon_luy_ke         as hao_mon_luy_ke,
+       gia_tri_gia_tri_khau_hao_luy_ke        as khau_hao_luy_ke,
+       dat_nha_cong_trinh_dien_tich           as dien_tich,
+       dat_nha_cong_trinh_nam_xay_dung        as nam_xay_dung,
+       nap_luc
+from {{ ref('raw_ioc_stc_bieu__tsc_tai_san') }}

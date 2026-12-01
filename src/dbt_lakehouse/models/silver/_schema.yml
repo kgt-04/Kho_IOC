@@ -1,0 +1,12 @@
+version: 2
+models:
+  - name: stg_report_form
+    config: {contract: {enforced: true}}
+    columns:
+      - {name: form_key, data_type: varchar, tests: [unique, not_null]}
+      - {name: kho, data_type: varchar}
+      - {name: ma_bieu, data_type: varchar}
+      - {name: ten_bieu, data_type: varchar}
+      - {name: sort_order, data_type: integer}
+      - {name: da_khoa, data_type: boolean}
+      - {name: created_at_utc, data_type: timestamp(6)}

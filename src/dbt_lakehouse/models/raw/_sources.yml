@@ -1,0 +1,9 @@
+version: 2
+# Nguồn IOC đọc qua catalog Trino `src_ioc` (đi qua gateway, role dwh_reader chỉ đọc)
+sources:
+  - name: src_ioc_public
+    database: src_ioc
+    schema: public
+    tables:
+      - name: report_form
+      - name: org_unit

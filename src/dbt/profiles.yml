@@ -1,0 +1,13 @@
+ioc_dwh:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('DWH_HOST', 'localhost') }}"
+      port: "{{ env_var('DWH_PORT', '5434') | as_number }}"
+      dbname: "{{ env_var('DWH_DB', 'ioc_dwh') }}"
+      user: "{{ env_var('DWH_USER', 'dwh') }}"
+      password: "{{ env_var('DWH_PASSWORD') }}"
+      schema: public
+      threads: 2
+      connect_timeout: 10

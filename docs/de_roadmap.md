@@ -4,6 +4,17 @@ Tài liệu này định hình kiến trúc và kế hoạch triển khai tầng
 
 ---
 
+> **Cập nhật 30/11/2026:** kiến trúc thực tế đã triển khai là PostgreSQL warehouse + dbt (raw → silver → gold),
+> xem [dwh-pipeline-guide.md](dwh-pipeline-guide.md). Phần dưới là lộ trình gốc, giữ để đối chiếu.
+
+| Pha | Trạng thái |
+|---|---|
+| Pha 1 — Ingest | **Xong** (dbt đọc nguồn qua `postgres_fdw`, role chỉ đọc; 104 model raw, đối soát 12/12 bảng) |
+| Pha 2 — dbt silver/gold | **Xong bản đầu** (14 silver, 18 gold). Còn: `fct_nop_dung_han`, silver cho `report_cell`/`report_row`, incremental |
+| Pha 3 — Data Quality | **Bản đầu** (4 kiểm tra DQ + test khóa/quan hệ). Còn: freshness, cảnh báo, orchestration |
+
+---
+
 ## 1. Kiến trúc tổng thể (Architecture)
 
 ```
