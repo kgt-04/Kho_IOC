@@ -51,7 +51,7 @@ Nguồn ──► gateway nginx (giả lập WSO2, có nhật ký; TCP cho DB, H
 ├── docs/
 │   ├── architecture/         # system-architecture.md, diagrams/
 │   ├── adr/                  # quyết định kiến trúc
-│   ├── guides/               # naming-conventions-lakehouse, external-sources-guide, runbook_uat_restore
+│   ├── guides/               # data-flow-guide (LUỒNG DỮ LIỆU), naming-conventions-lakehouse, external-sources-guide, runbook_uat_restore
 │   ├── reference/            # schema nguồn, database_architecture, ref_*.sql
 │   └── archive/              # tài liệu thời DWH Postgres cũ, ghi chú yêu cầu gốc
 ├── legacy/dbt_postgres/      # dự án dbt-postgres cũ (đã gỡ khỏi vận hành, chỉ để tham chiếu)
@@ -136,6 +136,7 @@ Khôi phục dump UAT: `./scripts/tools/check_checksums.sh` rồi `./scripts/ops
 ## 6. Tài liệu
 
 - Kiến trúc: [docs/architecture/system-architecture.md](docs/architecture/system-architecture.md)
+- **Luồng dữ liệu chi tiết (đọc đầu tiên): [docs/guides/data-flow-guide.md](docs/guides/data-flow-guide.md)** · sơ đồ [luong-du-lieu-v1.png](docs/architecture/diagrams/luong-du-lieu-v1.png)
 - Quy ước đặt tên lakehouse: [docs/guides/naming-conventions-lakehouse.md](docs/guides/naming-conventions-lakehouse.md)
 - Thêm nguồn ngoài: [docs/guides/external-sources-guide.md](docs/guides/external-sources-guide.md)
 - Schema nguồn: [docs/reference/](docs/reference/)

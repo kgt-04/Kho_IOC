@@ -1,0 +1,55 @@
+// Luồng dữ liệu v1 — mỗi mũi tên là một bước xử lý có đánh số, tra cứu ở docs/guides/data-flow-guide.md
+digraph flow {
+  graph [rankdir=LR, fontname="DejaVu Sans", fontsize=20, labelloc=t, pad=0.4, nodesep=0.35, ranksep=0.7, splines=spline,
+         label="Luồng dữ liệu v1 — dữ liệu đi đâu và được xử lý thế nào (số = bước trong doc)"];
+  node  [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.15,0.08", color="#37474F"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#455A64", penwidth=1.3, arrowsize=0.7];
+
+  subgraph cluster_src { label="① NGUỒN"; style="rounded,filled"; fillcolor="#ECEFF1"; color="#90A4AE"; fontname="DejaVu Sans Bold";
+    db   [label="DB nghiệp vụ IOC\nPostgres ioc_laocai\n(người dùng nhập biểu)", fillcolor="#BBDEFB"];
+    file [label="File CSV / XLSX\nthả vào data/inbox/<nguồn>/", fillcolor="#FFF9C4"];
+    api  [label="API trạm quan trắc\n(đối tác, REST)", fillcolor="#FFE0B2"];
+    sbx  [label="Postgres sandbox\n(thử CDC, wal_level=logical)", fillcolor="#BBDEFB", style="rounded,filled,dashed"];
+  }
+  gw [label="② GATEWAY nginx\n(giả lập WSO2)\nMỌI nguồn đi qua đây\ncó nhật ký truy cập", shape=box, fillcolor="#FFCC80", penwidth=2];
+
+  subgraph cluster_ing { label="③ VẬN CHUYỂN"; style="rounded,filled"; fillcolor="#FFF3E0"; color="#FFB74D"; fontname="DejaVu Sans Bold";
+    trino_read [label="Trino đọc nguồn\n(role dwh_reader, chỉ đọc,\nchặn cột nhạy cảm)", fillcolor="#FFE0B2"];
+    loader     [label="loader (Python)\nkiểm tra HỢP ĐỒNG cột\nsai → từ chối", fillcolor="#FFE0B2"];
+    poller     [label="poller IoT\nghi DB + đẩy Kafka", fillcolor="#FFE0B2"];
+    deb        [label="Debezium (CDC)\nđọc WAL", fillcolor="#FFE0B2", style="rounded,filled,dashed"];
+    kafka      [label="Redpanda (Kafka)\ntopic iot.stations.raw\nraw.cdc_public__*", fillcolor="#FFCC80"];
+    sink       [label="Iceberg sink\n(Kafka Connect)", fillcolor="#FFE0B2"];
+  }
+
+  subgraph cluster_lake { label="④ LAKEHOUSE — SeaweedFS (S3) + Iceberg, dbt-trino chạy SQL trên Trino"; style="rounded,filled"; fillcolor="#E8F5E9"; color="#66BB6A"; fontname="DejaVu Sans Bold";
+    landing [label="landing/ (S3)\nfile gốc BẤT BIẾN\n<nguồn>/<thực thể>/ngày/<sha256>_tên", fillcolor="#DCEDC8"];
+    raw     [label="RAW\nbản sao nguyên dạng\n+ _loaded_at _run_id _op\nđã BỎ cột nhạy cảm", fillcolor="#C8E6C9"];
+    silver  [label="SILVER\nlàm sạch, đổi tên, ép kiểu\nhợp nhất 6 kho\n4 model CANONICAL + contract", fillcolor="#A5D6A7"];
+    dwh     [label="DWH\ndim_* · fct_*\n(mô hình dùng chung)", fillcolor="#81C784"];
+    dq      [label="DQ\ndq_* kiểm tra\nchất lượng dữ liệu", fillcolor="#FFAB91"];
+    mart    [label="MART  mart_<lĩnh vực>\n16+ bảng phục vụ BI", fillcolor="#66BB6A"];
+    gov     [label="GOV (governance)\nrecon_result · run_log\ningest_log · sổ PII", fillcolor="#FFF59D"];
+  }
+
+  subgraph cluster_hot { label="HOT PATH IoT"; style="rounded,filled"; fillcolor="#E1F5FE"; color="#4FC3F7"; fontname="DejaVu Sans Bold";
+    ts [label="TimescaleDB + PostGIS\ngiữ N ngày (retention)\nViewer bản đồ · Grafana + alert", fillcolor="#B3E5FC"];
+  }
+
+  dag [label="⑤ DAGSTER\nlịch 02:00 · sensor inbox\nasset check · bảo trì 03:30", fillcolor="#E1BEE7"];
+  bi  [label="⑥ KHAI THÁC\nMetabase (7 dashboard)\nDBeaver · Trino UI\nuser bi: CHỈ ĐỌC mart_*", fillcolor="#F8BBD0"];
+
+  db   -> gw; file -> loader; api -> gw; sbx -> gw;
+  gw   -> trino_read [label="DB"]; gw -> poller [label="API"]; gw -> deb [label="WAL", style=dashed];
+  trino_read -> raw   [label="CTAS + đối chiếu"];
+  loader -> landing   [label="lưu file gốc"];
+  loader -> raw       [label="ghi raw.ext_*"];
+  poller -> ts; poller -> kafka; deb -> kafka [style=dashed];
+  kafka -> sink -> raw [label="commit ~10s"];
+  raw -> silver -> dwh -> mart -> bi;
+  silver -> dq; dq -> mart;
+  raw -> gov [style=dotted, label="đối chiếu mỗi chặng"];
+  dwh -> gov [style=dotted]; ts -> gov [style=dotted, label="đối chiếu IoT"];
+  dag -> loader [style=dashed, color="#8E24AA"]; dag -> raw [style=dashed, color="#8E24AA", label="dbt build"];
+  ts -> bi [label="Grafana"];
+}
