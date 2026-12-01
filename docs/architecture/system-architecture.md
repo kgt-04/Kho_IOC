@@ -17,8 +17,8 @@ SeaweedFS (S3) + Iceberg (catalog JDBC trong dwh-postgres)  ──  dbt-trino ch
    raw (104 bảng + ext_*) → silver (canonical, contract) → dwh (dim/fct) → dq → mart_* (16 bảng)
    governance: gov.recon_result (đối chiếu số dòng + chữ ký + 50 mẫu mỗi bảng), gov.run_log, gov.ingest_log, sổ PII
                                                                                       ▼
-Trino (HTTPS, phân quyền file: bi chỉ đọc mart_*) ──► Metabase (6 dashboard, 54 card) · DBeaver
-Dagster: lịch 02:00 toàn pipeline, sensor thư mục inbox, test dbt = asset check, bảo trì Iceberg 03:30, cảnh báo webhook
+Trino (HTTPS, phân quyền file: bi chỉ đọc mart_*) ──► Apache Superset (7 dashboard, 59 chart) · trang HTML IoT :8800
+Airflow (Cosmos): lịch 02:00 toàn pipeline (mỗi model dbt = 1 task, test sau từng model), DAG ingest theo inbox, bảo trì Iceberg 03:30, cảnh báo webhook, DAG `iot_alerts` (cảnh báo IoT 5 phút, thay Grafana); OpenLineage → Marquez (lineage)
 ```
 
 | Thành phần | Container | Cổng (127.0.0.1) | Profile |
@@ -27,14 +27,17 @@ Dagster: lịch 02:00 toàn pipeline, sensor thư mục inbox, test dbt = asset 
 | SeaweedFS S3 | ioc-seaweedfs | 8333 | lakehouse |
 | Trino 483 | ioc-trino | 8443 (HTTPS) | lakehouse |
 | dbt-trino, loader | (chạy theo lệnh) | – | tools + lakehouse |
-| Dagster | ioc-dagster | 3070 | orchestration |
-| Metabase | ioc-metabase | 3000 | bi |
+| Airflow 3.4 (Cosmos, OpenLineage) | ioc-airflow | 8085 | orchestration |
+| Marquez (lineage) + web | ioc-marquez, ioc-marquez-web | 5000, 3010 | lineage |
+| Apache Superset 6.1 (BI) | ioc-superset | 8088 | bi |
+| Trang HTML IoT (viewer FastAPI + Leaflet + Chart.js) | ioc-iot-viewer | 8800 | iot |
+| Storage S3 (SeaweedFS admin) — duyệt bucket landing/lakehouse/backup, file Parquet Iceberg, dung lượng | ioc-seaweedfs-admin | 12535 | lakehouse |
 
 Bật toàn bộ: `set -a; . ./.env; set +a; docker compose --profile lakehouse --profile orchestration --profile bi up -d`
 
 ---
 
-> (Phần cũ) Trạng thái ngày 01/12/2026 trước khi chuyển lakehouse. Chi tiết vận hành: [dwh-pipeline-guide.md](../archive/dwh-pipeline-guide.md),
+> (Phần cũ) Trạng thái ngày 01/12/2026 trước khi chuyển lakehouse (nhắc tới Metabase/DBeaver là bản cũ; nay BI = Superset, xem ADR-003). Chi tiết vận hành: [dwh-pipeline-guide.md](../archive/dwh-pipeline-guide.md),
 > nguồn ngoài: [external-sources-guide.md](../guides/external-sources-guide.md), schema nguồn: [schema-public-chi-tiet.md](../reference/schema-public-chi-tiet.md)
 > và [schema-cac-nhom-chi-tiet.md](../reference/schema-cac-nhom-chi-tiet.md).
 
@@ -177,7 +180,7 @@ flowchart LR
 
 | Đã có | Chưa có |
 |---|---|
-| Chạy tay: `dbt build`, `loader`, `provision-metabase.py` | Orchestrator (Airflow/Dagster) và lịch chạy |
+| Chạy tay: `dbt build`, `loader`, `provision-metabase.py` | (đã có Airflow từ 01/12/2026; còn thiếu: HA, auth thật thay SimpleAuthManager) |
 | Full refresh raw (~3 phút) | Incremental, CDC |
 | Test DQ trong dbt, dashboard DQ | `dbt source freshness`, cảnh báo Slack/email |
 | 1 máy, 1 môi trường | Backup DWH, CI/CD, môi trường staging/prod tách biệt |

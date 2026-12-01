@@ -20,12 +20,13 @@ nhánh camera: `Redpanda → ClickHouse (TTL N ngày) → dashboard thời gian 
 | [04](phase-04-batch-ingest-ioc-db.md) | DB IOC → raw Iceberg (batch qua Trino), có đối chiếu | 16 GB | 1,5–2 ngày | **Xong** — 102/102 bảng đối chiếu OK |
 | [05](phase-05-port-dbt-silver-dwh-mart.md) | Chuyển silver/dwh/mart sang dbt-trino, chạy song song đối chiếu | 16 GB | 2,5–3,5 ngày | **Xong** — 21/21 bảng khớp DWH cũ, 39/39 test ([báo cáo](reports/phase-05-port-results.md)) |
 | [06](phase-06-file-ingest-landing-zone.md) | File → landing bất biến → raw; 17 kịch bản + mới | 16 GB | 1–1,5 ngày | **Xong** — 20 kiểm tra (S6a xác nhận tay sau khi sửa script) |
-| [07](phase-07-orchestration-dagster.md) | Dagster: lịch, sensor, asset checks, cảnh báo, bảo trì Iceberg | 16 GB | 1,5–2 ngày | **Xong** — sensor→nạp→dbt 72s, 15/15 asset check; bảo trì 166 bảng/63s |
+| [07](phase-07-orchestration-dagster.md) | Điều phối: lịch, sensor, test, cảnh báo, bảo trì Iceberg — **chuyển Dagster → Airflow + OpenLineage 01/12/2026** ([ADR-002](../../docs/adr/adr-002-orchestration-airflow-openlineage.md)) | 16 GB | 1,5–2 ngày | **Xong** (Dagster) → **chuyển Airflow 01/12/2026: xong** — `lakehouse_daily` 182 task/22 phút, ingest tự chạy ~3 phút, bảo trì 1,5 phút, lineage Marquez ([báo cáo 07b](reports/phase-07b-airflow-openlineage-results.md)) |
 | [08](phase-08-bi-cutover-and-decommission.md) | Metabase sang Trino, dọn DWH Postgres cũ | 16 GB | 1–1,5 ngày | **Đang làm** — 54/54 card chạy trên Trino; chờ duyệt xóa DWH cũ |
 | [09](phase-09-cdc-debezium-redpanda.md) | CDC: Redpanda + Debezium + Iceberg sink trên DB sandbox | 16 GB | 3–5 ngày | **Đang làm** (MVP chạy 01/12, còn test hoãn) |
 | [10](phase-10-camera-streaming-hot-path.md) | 10a: ghép stack trạm IoT (gateway, Redpanda, TimescaleDB, Iceberg, mart); 10b: camera RTSP (MediaMTX + GIS) | 16 GB (10a) | 3–5 ngày | 10a chờ sau pha 09 |
 | [11](phase-11-catalog-lineage-openmetadata.md) | Catalog, lineage, glossary, PII tag (OpenMetadata) | 32 GB | 2–3 ngày | Chờ 32 GB |
 | [12](phase-12-serving-gis-api-wso2.md) | Serving GIS/Map/App (PostGIS) + API qua WSO2 | 32 GB | 3–5 ngày | Chờ yêu cầu GIS |
+| [13](reports/phase-13-superset-html-viewer-results.md) | **Thay công cụ xem dữ liệu 01/12/2026** ([ADR-003](../../docs/adr/adr-003-superset-html-iot-no-grafana.md)): Superset thay Metabase, bỏ Grafana, trang HTML IoT, cảnh báo IoT = DAG Airflow `iot_alerts` | 10 GB | 1 ngày | **Xong** (báo cáo pha 13) |
 
 **Tổng ước lượng** (thô, chưa kiểm chứng): pha 01–09 ≈ 14–20 ngày công; pha 10–12 ≈ 9–14 ngày công.
 

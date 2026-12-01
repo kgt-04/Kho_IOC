@@ -3,42 +3,65 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trạm quan trắc</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<title>IOC Lào Cai – Trạm quan trắc</title>
+<link rel="stylesheet" href="libs/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>Trạm quan trắc môi trường</h1>
+  <h1>IOC Lào Cai – Trạm quan trắc môi trường</h1>
   <span id="health" class="badge">đang tải…</span>
   <span id="updated" class="muted"></span>
 </header>
-<main>
-  <div id="map"></div>
-  <aside>
-    <section>
-      <h2>Trạm <span id="count" class="muted"></span></h2>
-      <ul id="stations"></ul>
-    </section>
-    <section id="detail" hidden>
-      <h2 id="d-name"></h2>
-      <p id="d-meta" class="muted"></p>
-      <table id="d-params"></table>
-      <div class="controls">
-        <select id="param"></select>
-        <select id="hours">
-          <option value="1">1 giờ</option><option value="6">6 giờ</option>
-          <option value="24" selected>24 giờ</option><option value="168">7 ngày</option>
-          <option value="720">30 ngày</option>
-        </select>
-      </div>
-      <canvas id="chart" height="180"></canvas>
-      <p id="chart-empty" class="muted" hidden>Chưa có dữ liệu trong khoảng này.</p>
-    </section>
-  </aside>
-</main>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<div class="grid">
+  <section class="map-box"><div id="map"></div></section>
+
+  <section>
+    <h2>Trạng thái trạm / kết nối <span id="count" class="muted"></span></h2>
+    <table id="stations" class="data">
+      <thead><tr><th></th><th>Trạm</th><th>Kết nối</th><th>Đo lần cuối (giờ VN)</th><th>Tuổi dữ liệu</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <h2 class="sub">Sức khỏe poller (heartbeat)</h2>
+    <dl id="heartbeat" class="kv"></dl>
+  </section>
+
+  <section class="wide">
+    <h2>Giá trị mới nhất</h2>
+    <div class="scroll">
+      <table id="latest" class="data">
+        <thead><tr><th>Trạm</th><th>Chỉ số</th><th>Giá trị</th><th>Đơn vị</th><th>Đo lúc (giờ VN)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="wide">
+    <h2 id="d-name">Biểu đồ chuỗi thời gian</h2>
+    <div class="controls">
+      <select id="station" aria-label="Trạm"></select>
+      <select id="param" aria-label="Chỉ số"></select>
+      <select id="hours" aria-label="Khoảng thời gian">
+        <option value="1">1 giờ</option><option value="24" selected>24 giờ</option><option value="168">7 ngày</option>
+      </select>
+    </div>
+    <div class="chart-box"><canvas id="chart"></canvas></div>
+    <p id="chart-empty" class="muted" hidden>Chưa có dữ liệu trong khoảng này.</p>
+    <p class="muted">Giờ hiển thị: Việt Nam (UTC+7). Cơ sở dữ liệu lưu UTC.</p>
+  </section>
+
+  <!-- Chừa chỗ gắn trình phát WebRTC/HLS (MediaMTX) khi có camera RTSP; chưa streaming. -->
+  <section class="wide">
+    <h2>Camera trực tiếp</h2>
+    <div id="camera-slot" class="camera-slot" data-stream-url="">
+      <span>Chưa kết nối camera. Khung này dành cho trình phát WebRTC/HLS (MediaMTX) ở giai đoạn sau.</span>
+    </div>
+  </section>
+</div>
+
+<script src="libs/leaflet/leaflet.js"></script>
+<script src="libs/chart.umd.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

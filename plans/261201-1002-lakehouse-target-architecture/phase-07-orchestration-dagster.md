@@ -1,10 +1,13 @@
-# Phase 07 — Điều phối bằng Dagster (lịch, sensor, asset checks, cảnh báo)
+# Phase 07 — Điều phối (Dagster → **chuyển sang Airflow + OpenLineage ngày 01/12/2026**)
+
+> **Cập nhật 01/12/2026:** chủ dự án duyệt đổi sang Apache Airflow 3.4 + Cosmos + OpenLineage/Marquez ([ADR-002](../../docs/adr/adr-002-orchestration-airflow-openlineage.md), [kết quả 07b](reports/phase-07b-airflow-openlineage-results.md)).
+> Mã DAG: `src/airflow/dags/`; mã Dagster cũ: `legacy/dagster/`. Nội dung bên dưới là thiết kế gốc theo Dagster, giữ để tham chiếu; các yêu cầu hành vi vẫn áp dụng cho Airflow.
 
 ## Context Links
 - [ADR-001](../../docs/adr/adr-001-lakehouse-target-architecture.md) D7 · phase 03 (governance), 04–06
 
 ## Overview
-- **Ưu tiên:** Trung bình · **Trạng thái:** Chờ duyệt · **Ước lượng:** 1,5–2 ngày
+- **Ưu tiên:** Trung bình · **Trạng thái:** Xong (Dagster) → chuyển Airflow xong 01/12/2026 · **Ước lượng:** 1,5–2 ngày
 - Hiện mọi thứ chạy tay. Dagster biến pipeline thành **asset có lineage**, chạy theo lịch/sự kiện, gắn kiểm tra governance vào từng asset.
 
 ## Key Insights

@@ -1,19 +1,20 @@
-// Viewer: bản đồ Leaflet + danh sách + biểu đồ. Tự làm mới mỗi 15 giây.
+// Dashboard HTML trạm quan trắc: bản đồ Leaflet, bảng trạng thái, giá trị mới nhất, biểu đồ, heartbeat.
+// Tự làm mới mỗi 15 giây. Giờ hiển thị = giờ Việt Nam; DB lưu UTC.
 const REFRESH_MS = 15000;
+const TZ = "Asia/Ho_Chi_Minh";
 const $ = (id) => document.getElementById(id);
 // Dữ liệu từ API đối tác là không tin cậy: luôn escape trước khi đưa vào HTML/tooltip.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-let chartSeq = 0;  // bỏ qua kết quả biểu đồ trả về muộn của trạm/chỉ số đã bị đổi
-const map = L.map("map").setView([16, 106], 5);
+const fmtAge = (sec) => sec == null ? "chưa có" : sec < 90 ? `${sec} giây trước` : sec < 5400 ? `${Math.round(sec / 60)} phút trước` : sec < 172800 ? `${Math.round(sec / 3600)} giờ trước` : `${Math.round(sec / 86400)} ngày trước`;
+const vnTime = (ts) => ts ? new Date(ts).toLocaleString("vi-VN", {timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", day: "2-digit", month: "2-digit", year: "numeric"}) : "chưa có";
+const fmtVal = (v) => v == null ? "–" : (Math.round(v * 100) / 100).toString();
+const stateOf = (s) => s.connection_status !== "ONLINE" ? "bad" : s.stale ? "warn" : "ok";
+const cssVar = (n) => getComputedStyle(document.body).getPropertyValue("--" + n).trim();
+
+const map = L.map("map").setView([22.4, 104], 8);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 18, attribution: "© OpenStreetMap"}).addTo(map);
 const markers = {};
-let selected = null, chart = null, fitted = false, data = [];
-
-const color = (s) => s.connection_status !== "ONLINE" ? "var(--bad)" : s.stale ? "var(--warn)" : "var(--ok)";
-const fmtAge = (sec) => sec == null ? "chưa có" : sec < 90 ? `${sec} giây trước` : sec < 5400 ? `${Math.round(sec / 60)} phút trước` : sec < 172800 ? `${Math.round(sec / 3600)} giờ trước` : `${Math.round(sec / 86400)} ngày trước`;
-const TZ = "Asia/Ho_Chi_Minh";
-const vnTime = (ts) => ts ? new Date(ts).toLocaleString("vi-VN", {timeZone: TZ, hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric"}) : "chưa có";
-const fmtVal = (v) => v == null ? "–" : (Math.round(v * 100) / 100).toString();
+let selected = null, chart = null, fitted = false, data = [], chartSeq = 0;
 
 async function getJson(url) {
   const r = await fetch(url);
@@ -22,20 +23,28 @@ async function getJson(url) {
 }
 
 async function refreshHealth() {
-  const el = $("health");
+  const el = $("health"), hb = $("heartbeat");
   try {
     const h = await getJson("api/health");
     const age = h.success_age_sec;
     el.textContent = age == null ? "poller chưa chạy" : `poller: ${fmtAge(age)}`;
     el.className = "badge " + (age == null || age > 300 ? "bad" : h.last_error ? "warn" : "ok");
     el.title = h.last_error || "";
+    hb.innerHTML = [
+      ["Lần lấy thành công cuối", `${vnTime(h.last_success_at)} (${fmtAge(age)})`],
+      ["Lần thử cuối", vnTime(h.last_attempt_at)],
+      ["Chu kỳ OK / lỗi", `${h.cycles_ok} / ${h.cycles_failed}`],
+      ["Số trạm thấy", h.stations_seen ?? "–"],
+      ["Thời gian 1 chu kỳ", h.last_cycle_ms == null ? "–" : `${h.last_cycle_ms} ms`],
+      ["Lỗi gần nhất", h.last_error || "không"],
+    ].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
   } catch (e) { el.textContent = "mất kết nối viewer"; el.className = "badge bad"; }
 }
 
 function renderMarkers() {
   for (const s of data) {
     if (s.lat == null || s.lng == null) continue;
-    const c = getComputedStyle(document.body).getPropertyValue("--" + (s.connection_status !== "ONLINE" ? "bad" : s.stale ? "warn" : "ok")).trim();
+    const c = cssVar(stateOf(s));
     let m = markers[s.code];
     if (!m) {
       m = markers[s.code] = L.circleMarker([s.lat, s.lng], {radius: 10, weight: 2, fillOpacity: .85}).addTo(map);
@@ -44,55 +53,67 @@ function renderMarkers() {
     m.setStyle({color: c, fillColor: c});
     m.bindTooltip(`${esc(s.name)}<br>${esc(s.connection_status)}<br>đo lúc ${vnTime(s.latest_measured_at)} (${fmtAge(s.data_age_sec)})`);
   }
-  if (!fitted && data.some((s) => s.lat != null)) {
-    map.fitBounds(L.latLngBounds(data.filter((s) => s.lat != null).map((s) => [s.lat, s.lng])).pad(0.5), {maxZoom: 11});
+  const pts = data.filter((s) => s.lat != null);
+  if (!fitted && pts.length) {
+    map.fitBounds(L.latLngBounds(pts.map((s) => [s.lat, s.lng])).pad(0.5), {maxZoom: 11});
     fitted = true;
   }
 }
 
-function renderList() {
+function renderStations() {
   $("count").textContent = `(${data.length})`;
-  $("stations").innerHTML = data.map((s) => `<li data-code="${esc(s.code)}" class="${s.code === selected ? "sel" : ""}">
-    <span class="dot" style="background:${color(s)}"></span><span>${esc(s.name)}<br><span class="muted">${esc(s.connection_status)} · đo lúc ${vnTime(s.latest_measured_at)}</span></span></li>`).join("");
-  document.querySelectorAll("#stations li").forEach((li) => li.onclick = () => select(li.dataset.code));
+  $("stations").tBodies[0].innerHTML = data.map((s) => `<tr class="row-click ${s.code === selected ? "sel" : ""}" data-code="${esc(s.code)}">
+    <td><span class="dot" style="background:${cssVar(stateOf(s))}"></span></td>
+    <td>${esc(s.name)}<br><span class="muted">${esc(s.code)}</span></td><td>${esc(s.connection_status)}${s.stale ? " · dữ liệu cũ" : ""}</td>
+    <td>${vnTime(s.latest_measured_at)}</td><td>${fmtAge(s.data_age_sec)}</td></tr>`).join("");
+  document.querySelectorAll("#stations tbody tr").forEach((tr) => tr.onclick = () => select(tr.dataset.code));
 }
 
-function renderDetail() {
+function renderLatest() {
+  $("latest").tBodies[0].innerHTML = data.flatMap((s) => s.params.map((p) => `<tr>
+    <td>${esc(s.name)}</td><td>${esc(p.param_name || p.param_code)}</td><td class="num">${fmtVal(p.value)}</td>
+    <td>${esc(p.unit)}</td><td>${vnTime(p.measured_at)}</td></tr>`)).join("")
+    || `<tr><td colspan="5" class="muted">Chưa có số đo.</td></tr>`;
+}
+
+function renderSelectors() {
+  const st = $("station"), keep = st.value;
+  st.innerHTML = data.map((s) => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join("");
+  st.value = selected || keep;
   const s = data.find((x) => x.code === selected);
-  $("detail").hidden = !s;
-  if (!s) return;
-  $("d-name").textContent = s.name;
-  $("d-meta").textContent = `${s.code} · ${s.address || ""} · đo lần cuối lúc ${vnTime(s.latest_measured_at)} (${fmtAge(s.data_age_sec)}) giờ VN`;
-  $("d-params").innerHTML = s.params.map((p) => `<tr><td>${esc(p.param_name || p.param_code)}</td><td>${fmtVal(p.value)} ${esc(p.unit)}</td></tr>`).join("");
-  const sel = $("param"), cur = sel.value;
-  sel.innerHTML = s.params.map((p) => `<option value="${esc(p.param_code)}">${esc(p.param_name || p.param_code)}</option>`).join("");
-  sel.value = s.params.some((p) => p.param_code === cur) ? cur : (s.params.find((p) => p.param_code === "PM2.5") || s.params[0] || {}).param_code;
+  const pm = $("param"), cur = pm.value, params = s ? s.params : [];
+  pm.innerHTML = params.map((p) => `<option value="${esc(p.param_code)}">${esc(p.param_name || p.param_code)} (${esc(p.unit)})</option>`).join("");
+  pm.value = params.some((p) => p.param_code === cur) ? cur : (params.find((p) => p.param_code === "PM2.5") || params[0] || {}).param_code;
+  $("d-name").textContent = s ? `Chuỗi thời gian – ${s.name}` : "Biểu đồ chuỗi thời gian";
 }
 
 async function renderChart() {
   if (!selected || !$("param").value) return;
   const seq = ++chartSeq, st = selected, pm = $("param").value;
-  const pts = await getJson(`api/series?station=${encodeURIComponent(selected)}&param=${encodeURIComponent($("param").value)}&hours=${$("hours").value}`);
-  if (seq !== chartSeq || st !== selected || pm !== $("param").value) return;
+  const pts = await getJson(`api/series?station=${encodeURIComponent(st)}&param=${encodeURIComponent(pm)}&hours=${$("hours").value}`);
+  if (seq !== chartSeq) return;  // bỏ kết quả muộn của lựa chọn cũ
   $("chart-empty").hidden = pts.length > 0;
   const labels = pts.map((p) => new Date(p.t).toLocaleString("vi-VN", {timeZone: TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}));
   const ds = {label: $("param").selectedOptions[0]?.text, data: pts.map((p) => p.v), borderColor: "#2f5d9b", pointRadius: pts.length > 80 ? 0 : 3, tension: .2};
   if (chart) { chart.data.labels = labels; chart.data.datasets = [ds]; chart.update("none"); return; }
   chart = new Chart($("chart"), {type: "line", data: {labels, datasets: [ds]},
-    options: {plugins: {legend: {display: false}}, scales: {x: {ticks: {maxTicksLimit: 6, maxRotation: 0}}}}});
+    options: {maintainAspectRatio: false, plugins: {legend: {display: false}}, scales: {x: {ticks: {maxTicksLimit: 8, maxRotation: 0}}}}});
 }
 
-function select(code) { selected = code; renderList(); renderDetail(); renderChart().catch(console.error);
-  const s = data.find((x) => x.code === code); if (s && s.lat != null) map.panTo([s.lat, s.lng]); }
+function select(code) {
+  selected = code; renderStations(); renderSelectors(); renderChart().catch(console.error);
+  const s = data.find((x) => x.code === code); if (s && s.lat != null) map.panTo([s.lat, s.lng]);
+}
 
 async function refresh() {
   await refreshHealth();
   try {
     data = await getJson("api/stations");
     if (!selected && data.length) selected = data[0].code;
-    renderMarkers(); renderList(); renderDetail(); await renderChart();
+    renderMarkers(); renderStations(); renderLatest(); renderSelectors(); await renderChart();
     $("updated").textContent = "cập nhật " + new Date().toLocaleTimeString("vi-VN", {timeZone: TZ}) + " (giờ VN)";
   } catch (e) { console.error(e); $("updated").textContent = "lỗi tải dữ liệu"; }
 }
+$("station").onchange = (e) => select(e.target.value);
 $("param").onchange = $("hours").onchange = () => renderChart().catch(console.error);
 refresh(); setInterval(refresh, REFRESH_MS);

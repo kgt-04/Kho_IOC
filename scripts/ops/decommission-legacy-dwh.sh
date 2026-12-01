@@ -3,7 +3,7 @@
 # Pha 08 — Gỡ DWH Postgres CŨ sau khi lakehouse đã đối chiếu khớp (21/21 bảng) và Metabase đã chuyển sang Trino.
 #   bash scripts/ops/decommission-legacy-dwh.sh            # CHẠY THỬ: chỉ in việc sẽ làm
 #   bash scripts/ops/decommission-legacy-dwh.sh --execute  # THỰC HIỆN (không đảo ngược, cần sao lưu)
-# Giữ lại: DB ioc_dwh (chứa DB metabase/dagster/iceberg_catalog cùng instance), role dwh_reader ở nguồn (Trino dùng).
+# Giữ lại: DB ioc_dwh (chứa DB metabase/airflow/marquez/iceberg_catalog (+ dagster cũ, giữ nguyên dữ liệu) cùng instance), role dwh_reader ở nguồn (Trino dùng).
 # Khôi phục nếu cần: pg_restore -U dwh -d ioc_dwh backups/dwh-legacy-20261201/ioc_dwh_raw_silver_gold.dump
 # ==============================================================================
 set -euo pipefail

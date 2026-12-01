@@ -33,11 +33,11 @@ digraph flow {
   }
 
   subgraph cluster_hot { label="HOT PATH IoT"; style="rounded,filled"; fillcolor="#E1F5FE"; color="#4FC3F7"; fontname="DejaVu Sans Bold";
-    ts [label="TimescaleDB + PostGIS\ngiữ N ngày (retention)\nViewer bản đồ · Grafana + alert", fillcolor="#B3E5FC"];
+    ts [label="TimescaleDB + PostGIS\ngiữ N ngày (retention)\nTrang HTML trực tiếp :8800", fillcolor="#B3E5FC"];
   }
 
-  dag [label="⑤ DAGSTER\nlịch 02:00 · sensor inbox\nasset check · bảo trì 03:30", fillcolor="#E1BEE7"];
-  bi  [label="⑥ KHAI THÁC\nMetabase (7 dashboard)\nDBeaver · Trino UI\nuser bi: CHỈ ĐỌC mart_*", fillcolor="#F8BBD0"];
+  dag [label="⑤ AIRFLOW (Cosmos)\nlịch 02:00 · sensor inbox\ntest dbt · bảo trì 03:30 · OpenLineage", fillcolor="#E1BEE7"];
+  bi  [label="⑥ KHAI THÁC\nSuperset (7 dashboard) :8088\nuser bi: CHỈ ĐỌC mart_*", fillcolor="#F8BBD0"];
 
   db   -> gw; file -> loader; api -> gw; sbx -> gw;
   gw   -> trino_read [label="DB"]; gw -> poller [label="API"]; gw -> deb [label="WAL", style=dashed];
@@ -51,5 +51,5 @@ digraph flow {
   raw -> gov [style=dotted, label="đối chiếu mỗi chặng"];
   dwh -> gov [style=dotted]; ts -> gov [style=dotted, label="đối chiếu IoT"];
   dag -> loader [style=dashed, color="#8E24AA"]; dag -> raw [style=dashed, color="#8E24AA", label="dbt build"];
-  ts -> bi [label="Grafana"];
+  ts -> bi [label="trang HTML"];
 }

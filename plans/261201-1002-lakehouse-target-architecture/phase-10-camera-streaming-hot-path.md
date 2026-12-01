@@ -11,6 +11,8 @@ Nguồn: code của chủ dự án `src/iot_station` (= plans/261201-1038-camera
 - Giữ alert Grafana hiện có; bổ sung cảnh báo pipeline (poller ngừng, lệch đối chiếu) nếu thiếu.
 - Đưa stack vào cấu trúc repo chung khi tái cấu trúc.
 
+> **Cập nhật 01/12/2026 (ADR-003):** Grafana IoT đã gỡ — xem trực tiếp bằng trang HTML của viewer (:8800, có khung camera chờ MediaMTX WebRTC/HLS); 8 alert Grafana đã chuyển thành DAG Airflow `iot_alerts`; dashboard lạnh nằm trong Superset (dashboard 7).
+
 **Trạng thái 10a (01/12/2026): ĐÃ CHẠY ĐẦU-CUỐI (bản nhanh)** — compose profile `iot` (ioc-iot-db/poller/viewer/grafana, dùng lại volume cũ),
 poller → gateway `/iot-partner/` → API; ghi kép Redpanda `iot.stations.raw` → Iceberg `raw.iot__stations_raw` → dbt
 `stg_iot_measurements` → `fct_iot_measurements` → `mart_moi_truong.{gia_tri_moi_nhat,theo_gio}` → Metabase dashboard 7;

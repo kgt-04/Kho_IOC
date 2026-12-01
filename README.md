@@ -2,7 +2,7 @@
 
 Nền tảng tích hợp, chuẩn hóa và phục vụ dữ liệu cho Hệ thống IOC Lào Cai (môi trường UAT/dev).
 Mọi nguồn đi qua gateway (giả lập WSO2), dữ liệu lưu dạng Iceberg trên S3 (SeaweedFS), biến đổi bằng
-dbt chạy trên Trino, điều phối bằng Dagster, phục vụ BI bằng Metabase. Có thêm luồng CDC (Debezium →
+dbt chạy trên Trino, điều phối bằng Apache Airflow (Cosmos) + lineage OpenLineage/Marquez, phục vụ BI bằng Apache Superset (IoT xem bằng trang HTML trực tiếp). Có thêm luồng CDC (Debezium →
 Redpanda → Iceberg) và luồng IoT trạm quan trắc gần thời gian thực.
 
 Quyết định kiến trúc: [ADR-001](docs/adr/adr-001-lakehouse-target-architecture.md) ·
@@ -21,7 +21,7 @@ Nguồn ──► gateway nginx (giả lập WSO2, có nhật ký; TCP cho DB, H
  SeaweedFS (S3) + Iceberg (catalog JDBC trong dwh-postgres) ── dbt-trino:
    raw → silver (canonical) → dwh (dim/fct) → dq → mart_*      + governance (gov.*: đối chiếu, run log)
                                                                                                     ▼
- Trino (HTTPS, phân quyền file) ──► Metabase · DBeaver        Dagster: lịch, sensor, asset check, bảo trì
+ Trino (HTTPS, phân quyền file) ──► Superset · trang HTML IoT   Airflow: lịch, sensor, test dbt, bảo trì
 ```
 
 ## 2. Cấu trúc thư mục
@@ -40,11 +40,11 @@ Nguồn ──► gateway nginx (giả lập WSO2, có nhật ký; TCP cho DB, H
 ├── src/
 │   ├── dbt_lakehouse/        # dự án dbt-trino: models/{raw,silver,dwh,dq,mart}, macros, tests, seeds
 │   ├── data_loader/          # loader file CSV/XLSX -> landing S3 + iceberg.raw.ext_*
-│   ├── orchestration/        # Dagster (dbt asset, sensor inbox, bảo trì Iceberg)
-│   └── iot_station/          # pipeline IoT trạm quan trắc (poller, viewer, grafana, db) — trước là src/cam_306
+│   ├── airflow/              # Airflow + Cosmos: dags/ (lakehouse_daily, ingest_files_*, iceberg_maintenance), OpenLineage
+│   └── iot_station/          # pipeline IoT trạm quan trắc (poller, viewer = trang HTML trực tiếp, db) — trước là src/cam_306
 ├── scripts/
 │   ├── setup/                # generate-trino-secrets.py
-│   ├── bi/                   # provision-metabase.py, metabase_dashboards.py
+│   ├── bi/                   # provision-superset.py, verify-superset.py (+ superset_charts/roles); đặc tả SQL ở legacy/metabase/
 │   ├── tests/                # test-external-source.sh, test-cdc.sh, iot-recon-timescale-kafka-iceberg.py
 │   ├── tools/                # generate-dbt-*.py, generate-sample-files.py, dump_explorer.py, check_checksums.sh, cdc-*
 │   └── ops/                  # restore_uat_db.sh, restore_docker_db.sh, post_restore_sanitize.sql, decommission-legacy-dwh.sh
@@ -74,12 +74,13 @@ Luôn nạp `.env` trước khi gọi `docker compose` (`set -a; . ./.env; set +
 
 | Profile | Dịch vụ | Lệnh bật |
 |---|---|---|
-| (mặc định) | `postgres` (nguồn ioc_laocai), `dwh-postgres` (catalog Iceberg, metadata Metabase/Dagster) | `docker compose up -d postgres dwh-postgres` |
+| (mặc định) | `postgres` (nguồn ioc_laocai), `dwh-postgres` (catalog Iceberg, metadata Superset/Airflow/Marquez) | `docker compose up -d postgres dwh-postgres` |
 | `lakehouse` | `gateway`, `seaweedfs`, `trino` | `docker compose --profile lakehouse up -d` |
-| `orchestration` | `dagster` | `docker compose --profile lakehouse --profile orchestration up -d dagster` |
-| `bi` | `metabase` | `docker compose --profile bi up -d metabase` |
+| `orchestration` | `airflow` | `docker compose --profile lakehouse --profile orchestration up -d --no-deps airflow` |
+| `lineage` | `marquez`, `marquez-web` | `docker compose --profile lineage up -d --no-deps marquez marquez-web` |
+| `bi` | `superset` | `docker compose --profile bi up -d --no-deps superset` |
 | `cdc` | `cdc-sandbox`, `redpanda`, `kafka-connect` | `docker compose --profile lakehouse --profile cdc up -d` rồi `scripts/tests/test-cdc.sh setup` |
-| `iot` | `iot-db`, `iot-db-policy`, `iot-poller`, `iot-viewer`, `iot-grafana` | `docker compose --profile iot up -d` (cần gateway + redpanda) |
+| `iot` | `iot-db`, `iot-db-policy`, `iot-poller`, `iot-viewer` | `docker compose --profile iot up -d` (cần gateway + redpanda) |
 | `tools` | `dbt-trino`, `loader` (chạy theo lệnh) | xem mục 4 |
 
 Cổng (chỉ 127.0.0.1, trừ nguồn):
@@ -90,12 +91,18 @@ Cổng (chỉ 127.0.0.1, trừ nguồn):
 | dwh-postgres | ioc-dwh-pg | 5434 |
 | SeaweedFS S3 | ioc-seaweedfs | 8333 |
 | Trino (HTTPS) | ioc-trino | 8443 |
-| Metabase | ioc-metabase | 3000 |
-| Dagster | ioc-dagster | 3070 |
+| Superset (BI) | ioc-superset | 8088 |
+| Airflow UI | ioc-airflow | 8085 |
+| Marquez API / UI (lineage) | ioc-marquez / ioc-marquez-web | 5000 / 3010 |
 | Kafka Connect REST | ioc-kafka-connect | 8083 |
 | TimescaleDB IoT | ioc-iot-db | 5440 |
-| IoT viewer | ioc-iot-viewer | 8800 |
-| Grafana IoT | ioc-iot-grafana | 3300 |
+| Trang HTML IoT (bản đồ, trạng thái, biểu đồ, heartbeat, khung camera) | ioc-iot-viewer | 8800 |
+| Storage S3 (SeaweedFS admin) — duyệt bucket landing/lakehouse/backup, file Parquet Iceberg, dung lượng | ioc-seaweedfs-admin | 12535 |
+
+Truy cập giao diện (chỉ máy chủ, 127.0.0.1):
+- **Superset** http://127.0.0.1:8088: `admin` (mật khẩu `SUPERSET_ADMIN_PASSWORD`) — 7 dashboard + SQL Lab; `viewer` (mật khẩu `SUPERSET_VIEWER_PASSWORD`) — chỉ xem 7 dashboard.
+- **Trang HTML IoT** http://127.0.0.1:8800 — không đăng nhập; giờ hiển thị Việt Nam. Cảnh báo IoT do DAG Airflow `iot_alerts` (5 phút/lần, `ALERT_WEBHOOK_URL`).
+- Quyết định: [ADR-003](docs/adr/adr-003-superset-html-iot-no-grafana.md).
 
 ## 4. Lệnh vận hành chính
 
@@ -104,13 +111,14 @@ set -a; . ./.env; set +a
 dbt() { docker compose --profile tools --profile lakehouse run --rm -T dbt-trino "$@"; }
 dbt run --select path:models/mart          # dựng lại mart
 dbt test                                    # kiểm thử dữ liệu + governance
-dbt build                                   # toàn pipeline (Dagster chạy lịch 02:00)
+dbt build                                   # toàn pipeline (Airflow chạy lịch 02:00)
 
 # Nạp file nguồn ngoài
 docker compose --profile tools --profile lakehouse run --rm loader --source demo --dir /data/samples/demo
 
-# BI: tạo/cập nhật dashboard Metabase
-python3 scripts/bi/provision-metabase.py
+# BI: dựng/cập nhật 7 dashboard Superset (cần profile bi đang chạy) và kiểm chứng
+python3 scripts/bi/provision-superset.py
+python3 scripts/bi/verify-superset.py
 
 # Kiểm thử
 bash scripts/tests/test-external-source.sh --no-dbt

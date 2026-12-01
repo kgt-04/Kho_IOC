@@ -27,7 +27,7 @@
 | D4 | **Một bus sự kiện: Redpanda (Kafka API) + Schema Registry**, dùng chung cho CDC và camera | Nhẹ hơn Kafka+ZooKeeper/KRaft+Connect riêng ở máy dev; prod đổi sang Kafka được vì cùng API |
 | D5 | **CDC = Debezium qua Kafka Connect → Iceberg sink**; trước khi có DB sống: kéo theo lô qua Trino | Nguồn hiện là bản restore (không có thay đổi); CDC cần `wal_level=logical` |
 | D6 | **Hot path camera = ClickHouse** (TTL N ngày, bảng trạng thái mới nhất); kho lạnh Iceberg tùy chọn | Bản vẽ yêu cầu "lưu N ngày rồi xóa": TTL là tính năng gốc của ClickHouse; Iceberg xóa theo hàng sinh delete file, không hợp |
-| D7 | **Điều phối = Dagster** (dagster-dbt, sensor, asset checks) | Asset checks khớp yêu cầu governance từng bước; nhẹ hơn Airflow. Đổi sang Airflow nếu tổ chức đã chuẩn hóa Airflow |
+| D7 | ~~Điều phối = Dagster~~ → **ĐÃ ĐỔI sang Airflow + OpenLineage ngày 01/12/2026, xem [ADR-002](adr-002-orchestration-airflow-openlineage.md)** (Dagster cũ: dagster-dbt, sensor, asset checks) | Asset checks khớp yêu cầu governance từng bước; nhẹ hơn Airflow. Đổi sang Airflow nếu tổ chức đã chuẩn hóa Airflow |
 | D8 | **Governance**: hợp đồng ở mọi biên + đối chiếu từng chặng + DQ + catalog/lineage (dbt docs → OpenMetadata ở 32 GB) | Bản vẽ yêu cầu "từng bước đều phải kiểm soát, checking, đối chiếu mẫu" |
 | D9 | **WSO2 chỉ đứng ở biên API** (vào: API camera/hệ thống khác; ra: API dữ liệu cho GIS/app). Ưu tiên WSO2 sẵn có của tổ chức | WSO2 là API gateway, không phải công cụ vận chuyển DB/file/stream |
 

@@ -10,7 +10,7 @@ set -euo pipefail
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
   -v bi_pw="$DWH_BI_PASSWORD" -v src_pw="$DWH_SRC_READER_PASSWORD" \
-  -v mb_pw="$DWH_METABASE_PASSWORD" -v ic_pw="$ICEBERG_CATALOG_PASSWORD" -v dg_pw="$DAGSTER_PG_PASSWORD" <<'SQL'
+  -v mb_pw="$DWH_METABASE_PASSWORD" -v ic_pw="$ICEBERG_CATALOG_PASSWORD" -v af_pw="$AIRFLOW_PG_PASSWORD" -v mq_pw="$MARQUEZ_PG_PASSWORD" -v ss_pw="$SUPERSET_PG_PASSWORD" <<'SQL'
 CREATE EXTENSION IF NOT EXISTS postgres_fdw;
 
 CREATE SCHEMA IF NOT EXISTS raw;
@@ -47,10 +47,20 @@ DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='iceberg_catalog
 ALTER ROLE iceberg_catalog PASSWORD :'ic_pw';
 SELECT 'CREATE DATABASE iceberg_catalog OWNER iceberg_catalog' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname='iceberg_catalog')\gexec
 
--- Dagster (pha 07): metadata điều phối
-DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='dagster') THEN CREATE ROLE dagster LOGIN; END IF; END $$;
-ALTER ROLE dagster PASSWORD :'dg_pw';
-SELECT 'CREATE DATABASE dagster OWNER dagster' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname='dagster')\gexec
+-- Airflow (pha 07b, thay Dagster 01/12/2026): metadata điều phối
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='airflow') THEN CREATE ROLE airflow LOGIN; END IF; END $$;
+ALTER ROLE airflow PASSWORD :'af_pw';
+SELECT 'CREATE DATABASE airflow OWNER airflow' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname='airflow')\gexec
+
+-- Marquez (profile lineage): backend OpenLineage
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='marquez') THEN CREATE ROLE marquez LOGIN; END IF; END $$;
+ALTER ROLE marquez PASSWORD :'mq_pw';
+SELECT 'CREATE DATABASE marquez OWNER marquez' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname='marquez')\gexec
+
+-- Superset (pha 13, thay Metabase 01/12/2026): metadata BI
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='superset') THEN CREATE ROLE superset LOGIN; END IF; END $$;
+ALTER ROLE superset PASSWORD :'ss_pw';
+SELECT 'CREATE DATABASE superset OWNER superset' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname='superset')\gexec
 SQL
 
 # Bảng metadata Iceberg JDBC catalog (Trino không tự tạo) — file mount ở /docker-entrypoint-initdb.d nếu có

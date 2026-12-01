@@ -28,7 +28,7 @@ digraph lineage {
     f2 [label="fct_chi_tieu_tinh_uy / skhcn\nfct_nhiem_vu · fct_phan_anh\nfct_tien_do_de_an_xhcn\nfct_tai_san_cong\nfct_hoat_dong_nguoi_dung", fillcolor="#FFCC80"];
     q  [label="dq_acl_mo_coi · dq_han_nop_mo_coi\ndq_sheet_da_duyet_thieu_so_lieu\ndq_sheet_thieu_trang_thai\ndq_so_lieu_phang_trung_o\ndq_ket_qua_tong_hop", fillcolor="#FFAB91"];
   }
-  bi [label="Metabase\n6 dashboard · 54 card", fillcolor="#F8BBD0"];
+  bi [label="Superset\n7 dashboard", fillcolor="#F8BBD0"];
 
   s1 -> r1; s2 -> r1; s4 -> r1;
   s3 -> r2; s3 -> r3;

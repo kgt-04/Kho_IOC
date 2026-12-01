@@ -44,7 +44,7 @@
 |---|---|---|
 | `dwh_reader` (Postgres nguồn) | Trino `src_ioc` | SELECT theo bảng/cột, read-only |
 | `dbt` (Trino) | dbt, loader | Ghi `iceberg.*`, đọc `src_ioc` |
-| `bi` (Trino) | Metabase, công cụ BI | Chỉ đọc `iceberg.mart_*` |
+| `bi` (Trino) | Apache Superset | Chỉ đọc `iceberg.mart_*` |
 | `admin` (Trino) | Quản trị | Toàn quyền |
 
 ## 5. Phiên bản ghim (≥ 2 tuần tuổi tại 01/12/2026)
@@ -57,8 +57,12 @@
 | dbt-core | `1.12.7` | 2026-11-12 | |
 | dbt-trino | `1.12.0` | 2026-11-13 | Yêu cầu dbt-core ≥ 1.12 |
 | PostgreSQL (nguồn, metadata) | `postgres:18` | – | Giữ như hiện tại |
-| Metabase | `metabase/metabase:v0.58.37` | – | Giữ như hiện tại |
-| Dagster / dagster-dbt | `1.13.30` / `0.29.30` | 2026-11-12 | Pha 07 |
-| trino (Python) / boto3 | `0.340.0` / `1.44.5` | 2026-09-23 / 2026-11-17 | Loader, Dagster |
+| Apache Superset | `apache/superset:6.1.0` (image `ioc-superset:6.1.0` thêm driver) | 2026-09-07 | Pha 13 (thay Metabase, ADR-003) |
+| trino (sqlalchemy) / psycopg2-binary | `0.339.0` / `2.9.13` | 2026-08-20 / 2026-09-09 | Driver trong image Superset |
+| Chart.js / Leaflet | `4.4.1` / `1.9.4` | 2023-12 / 2023-05 | Phóng sẵn ở `src/iot_station/pipeline/viewer/static/libs/` (không CDN) |
+| apache-airflow / astronomer-cosmos | `3.4.0` / `1.16.0` | 2026-11-06 / 2026-11-03 | Pha 07b (thay Dagster) |
+| apache-airflow-providers-openlineage / openlineage-integration-common | `2.21.0` / `1.55.0` | 2026-11-01 / 2026-10-29 | Pha 07b |
+| Marquez / marquez-web (image) | `0.51.1` | 2025-03-27 | Pha 07b (bản mới nhất của dự án) |
+| trino (Python) / boto3 | `0.340.0` / `1.44.5` | 2026-09-23 / 2026-11-17 | Loader, venv công cụ trong image Airflow |
 
 Redpanda, Debezium, Iceberg sink: ghim ở pha 09 (xem báo cáo pha 09).

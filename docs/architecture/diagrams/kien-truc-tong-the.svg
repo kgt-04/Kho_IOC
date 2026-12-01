@@ -169,32 +169,31 @@
 <!-- mb -->
 <g id="node11" class="node">
 <title>mb</title>
-<path fill="#ffcdd2" stroke="#37474f" stroke-width="1.2" d="M466,-53C466,-53 232,-53 232,-53 226,-53 220,-47 220,-41 220,-41 220,-12 220,-12 220,-6 226,0 232,0 232,0 466,0 466,0 472,0 478,-6 478,-12 478,-12 478,-41 478,-41 478,-47 472,-53 466,-53"/>
-<text text-anchor="middle" x="349" y="-36.4" font-family="DejaVu Sans" font-size="12.00">Metabase · :3000</text>
-<text text-anchor="middle" x="349" y="-23.4" font-family="DejaVu Sans" font-size="12.00">6 dashboard · 54 card</text>
-<text text-anchor="middle" x="349" y="-10.4" font-family="DejaVu Sans" font-size="12.00">locale en · metadata ở DB `metabase`</text>
+<path fill="#ffcdd2" stroke="#37474f" stroke-width="1.2" d="M433.5,-53C433.5,-53 272.5,-53 272.5,-53 266.5,-53 260.5,-47 260.5,-41 260.5,-41 260.5,-12 260.5,-12 260.5,-6 266.5,0 272.5,0 272.5,0 433.5,0 433.5,0 439.5,0 445.5,-6 445.5,-12 445.5,-12 445.5,-41 445.5,-41 445.5,-47 439.5,-53 433.5,-53"/>
+<text text-anchor="middle" x="353" y="-36.4" font-family="DejaVu Sans" font-size="12.00">Superset · :8088</text>
+<text text-anchor="middle" x="353" y="-23.4" font-family="DejaVu Sans" font-size="12.00">7 dashboard</text>
+<text text-anchor="middle" x="353" y="-10.4" font-family="DejaVu Sans" font-size="12.00">metadata ở DB `superset`</text>
 </g>
 <!-- gold&#45;&gt;mb -->
 <g id="edge10" class="edge">
 <title>gold&#45;&gt;mb</title>
-<path fill="none" stroke="#455a64" stroke-width="1.4" d="M429.37,-132.66C411.02,-108.64 389.77,-80.84 373.74,-59.86"/>
-<polygon fill="#455a64" stroke="#455a64" stroke-width="1.4" points="375.81,-57.96 368.72,-53.31 371.36,-61.36 375.81,-57.96"/>
-<text text-anchor="middle" x="428" y="-96" font-family="DejaVu Sans" font-size="10.00">bi_reader</text>
-<text text-anchor="middle" x="428" y="-85" font-family="DejaVu Sans" font-size="10.00">(chỉ gold)</text>
+<path fill="none" stroke="#455a64" stroke-width="1.4" d="M430.7,-132.66C412.95,-108.64 392.41,-80.84 376.91,-59.86"/>
+<polygon fill="#455a64" stroke="#455a64" stroke-width="1.4" points="379.07,-58.08 372.07,-53.31 374.57,-61.4 379.07,-58.08"/>
+<text text-anchor="middle" x="430" y="-96" font-family="DejaVu Sans" font-size="10.00">bi_reader</text>
+<text text-anchor="middle" x="430" y="-85" font-family="DejaVu Sans" font-size="10.00">(chỉ gold)</text>
 </g>
 <!-- sqlc -->
 <g id="node12" class="node">
 <title>sqlc</title>
-<path fill="#ffcdd2" stroke="#37474f" stroke-width="1.2" d="M652,-46.5C652,-46.5 526,-46.5 526,-46.5 520,-46.5 514,-40.5 514,-34.5 514,-34.5 514,-18.5 514,-18.5 514,-12.5 520,-6.5 526,-6.5 526,-6.5 652,-6.5 652,-6.5 658,-6.5 664,-12.5 664,-18.5 664,-18.5 664,-34.5 664,-34.5 664,-40.5 658,-46.5 652,-46.5"/>
-<text text-anchor="middle" x="589" y="-29.9" font-family="DejaVu Sans" font-size="12.00">DBeaver / SQL client</text>
-<text text-anchor="middle" x="589" y="-16.9" font-family="DejaVu Sans" font-size="12.00">localhost:5434</text>
+<path fill="#ffcdd2" stroke="#37474f" stroke-width="1.2" d="M674,-44.5C674,-44.5 494,-44.5 494,-44.5 488,-44.5 482,-38.5 482,-32.5 482,-32.5 482,-20.5 482,-20.5 482,-14.5 488,-8.5 494,-8.5 494,-8.5 674,-8.5 674,-8.5 680,-8.5 686,-14.5 686,-20.5 686,-20.5 686,-32.5 686,-32.5 686,-38.5 680,-44.5 674,-44.5"/>
+<text text-anchor="middle" x="584" y="-23.4" font-family="DejaVu Sans" font-size="12.00">SQL Lab (Superset) / Trino CLI</text>
 </g>
 <!-- gold&#45;&gt;sqlc -->
 <g id="edge11" class="edge">
 <title>gold&#45;&gt;sqlc</title>
-<path fill="none" stroke="#455a64" stroke-width="1.4" d="M508.63,-132.66C528.95,-106.06 552.82,-74.83 569.24,-53.35"/>
-<polygon fill="#455a64" stroke="#455a64" stroke-width="1.4" points="571.66,-54.8 574.29,-46.74 567.21,-51.4 571.66,-54.8"/>
-<text text-anchor="middle" x="569" y="-90.5" font-family="DejaVu Sans" font-size="10.00">bi_reader</text>
+<path fill="none" stroke="#455a64" stroke-width="1.4" d="M506.97,-132.66C527.05,-105.25 550.72,-72.93 566.47,-51.43"/>
+<polygon fill="#455a64" stroke="#455a64" stroke-width="1.4" points="568.82,-52.96 571.29,-44.85 564.31,-49.65 568.82,-52.96"/>
+<text text-anchor="middle" x="566" y="-90.5" font-family="DejaVu Sans" font-size="10.00">bi_reader</text>
 </g>
 <!-- dbt -->
 <g id="node10" class="node">

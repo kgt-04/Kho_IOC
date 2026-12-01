@@ -28,8 +28,8 @@ digraph arch {
   }
 
   dbt [label="dbt-runner (container)\ndbt-core 1.10 + dbt-postgres\nbuild · test · macro\n(chạy theo yêu cầu)", fillcolor="#E1BEE7"];
-  mb  [label="Metabase · :3000\n6 dashboard · 54 card\nlocale en · metadata ở DB `metabase`", fillcolor="#FFCDD2"];
-  sqlc[label="DBeaver / SQL client\nlocalhost:5434", fillcolor="#FFCDD2"];
+  mb  [label="Superset · :8088\n7 dashboard\nmetadata ở DB `superset`", fillcolor="#FFCDD2"];
+  sqlc[label="SQL Lab (Superset) / Trino CLI", fillcolor="#FFCDD2"];
 
   pg    -> fdw  [label="đọc"];
   fdw   -> raw  [label="CREATE TABLE AS\n(select_except)", lhead=cluster_dwh];

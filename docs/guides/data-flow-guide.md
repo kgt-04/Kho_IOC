@@ -9,10 +9,10 @@
 Dữ liệu có **4 cửa vào** (DB nghiệp vụ IOC, file CSV/XLSX, API trạm quan trắc, CDC). **Cả 4 đều đi qua gateway** rồi vào
 **một kho duy nhất**: SeaweedFS (S3) + Iceberg. Trong kho, dữ liệu đi qua **5 tầng** theo một chiều:
 `landing → raw → silver → dwh → mart`. Công cụ biến đổi là **dbt**, chạy SQL trên **Trino**. Mỗi chặng đều có bước
-**đối chiếu** (số dòng, chữ ký toàn bảng, so mẫu) ghi vào bảng `gov`. Người dùng cuối chỉ thấy tầng **mart** qua Metabase.
+**đối chiếu** (số dòng, chữ ký toàn bảng, so mẫu) ghi vào bảng `gov`. Người dùng cuối chỉ thấy tầng **mart** qua Apache Superset (BI) và trang HTML IoT.
 
 ```
-Nguồn → Gateway → [Trino đọc | loader | poller | Debezium] → landing/raw → silver → dwh → mart → Metabase
+Nguồn → Gateway → [Trino đọc | loader | poller | Debezium] → landing/raw → silver → dwh → mart → Superset
                                                                   └──── mọi chặng ghi đối chiếu vào gov.* ────┘
 ```
 
@@ -48,7 +48,7 @@ Nguồn: Postgres `ioc_laocai` (người dùng nhập biểu trên web, ghi vào
 
 ### 3B. File CSV / XLSX
 
-Thả file vào `data/inbox/<nguồn>/`. **Dagster sensor** kiểm tra mỗi 60 giây; thấy file mới/đổi thì chạy.
+Thả file vào `data/inbox/<nguồn>/`. **DAG Airflow `ingest_files_<nguồn>`** (sensor poke mỗi 60 giây) phát hiện file mới/đổi thì chạy loader rồi dbt các model phía sau.
 
 | Bước | Chuyện gì xảy ra |
 |---|---|
@@ -64,7 +64,7 @@ Ví dụ bộ `demo`: 6 tờ khai, chỉ 3 tờ `approved` được đưa vào b
 ### 3C. API trạm quan trắc IoT (hai đường song song)
 
 ```
-API đối tác ──gateway──► poller ──┬─► TimescaleDB  (NÓNG: giữ 10 ngày, Viewer bản đồ, Grafana + alert)
+API đối tác ──gateway──► poller ──┬─► TimescaleDB  (NÓNG: giữ 10 ngày, trang HTML trực tiếp :8800, cảnh báo bằng DAG Airflow iot_alerts)
                                   └─► Kafka topic iot.stations.raw ─► Iceberg sink ─► raw.iot__stations_raw (LẠNH)
                                                                           └─► dbt: stg_iot_measurements → fct_iot_measurements → mart_moi_truong
 ```
@@ -107,7 +107,7 @@ dữ liệu lệch không lọt xuống dwh/mart. Union các nguồn **ghép the
 
 ### 4.2 Mart → dashboard
 
-| Dashboard Metabase | Đọc từ mart |
+| Dashboard Superset (http://127.0.0.1:8088) | Đọc từ mart |
 |---|---|
 | 1. Tiến độ nhập – duyệt biểu | `mart_tien_do_bieu.trang_thai_bieu` |
 | 2. Chất lượng dữ liệu | `mart_chat_luong_du_lieu.*` |
@@ -117,19 +117,35 @@ dữ liệu lệch không lọt xuống dwh/mart. Union các nguồn **ghép the
 | 6. Tài sản công | `mart_tai_san_cong.tai_san` |
 | 7. Môi trường – trạm quan trắc | `mart_moi_truong.*` |
 
+### 4.3 Khai thác dữ liệu (giao diện)
+
+| Giao diện | Địa chỉ | Dùng để | Tài khoản (biến trong `.env`) |
+|---|---|---|---|
+| Apache Superset | http://127.0.0.1:8088 | 7 dashboard nghiệp vụ trên mart (qua Trino, user `bi` chỉ đọc); SQL Lab cho admin | `admin` / `SUPERSET_ADMIN_PASSWORD`; `viewer` (chỉ xem) / `SUPERSET_VIEWER_PASSWORD` |
+| Trang HTML IoT | http://127.0.0.1:8800 | Bản đồ trạm, trạng thái kết nối, giá trị mới nhất, biểu đồ 1h/24h/7d, heartbeat poller, khung camera (chờ MediaMTX) | không cần đăng nhập (chỉ localhost) |
+| Storage S3 (SeaweedFS admin) | http://127.0.0.1:12535 | Duyệt bucket landing/lakehouse/backup, file Parquet Iceberg, dung lượng | `admin` / `S3_UI_ADMIN_PASSWORD`; `viewer` / `S3_UI_VIEWER_PASSWORD` |
+| Airflow / Marquez | :8085 / :3010 | Lịch chạy, task, lineage | xem mục 5 |
+
+Dựng/cập nhật dashboard Superset: `python3 scripts/bi/provision-superset.py`; kiểm chứng số liệu và quyền: `python3 scripts/bi/verify-superset.py`.
+Truy vấn ad-hoc: SQL Lab (Superset, admin) hoặc `docker exec -it ioc-trino trino` (Trino CLI). Không dùng công cụ client ngoài.
+
+**Cảnh báo IoT** (thay Grafana): DAG Airflow `iot_alerts` chạy 5 phút/lần, 8 luật (trạm mất kết nối/không có số đo mới, poller ngừng, PM2.5/PM10 tăng đột biến,
+nhiệt độ/độ ẩm/áp suất biến động mạnh, PM2.5 cao). Ghi log (`IOT_ALERT`), POST `ALERT_WEBHOOK_URL` nếu có; chỉ báo khi trạng thái đổi và báo khôi phục.
+Luật nằm ở `src/airflow/dags/iot_alert_rules.py`.
+
 ## 5. Ví dụ: đi theo một con số
 
 **"Biểu NS-01-2, kỳ D2026-11-26, dự toán TW giao = 9.316"** (số thật trong dữ liệu).
 
 1. Cán bộ Sở Tài chính nhập trên web → app ghi vào `public.report_cell` (nguồn). Khi được duyệt, hệ thống tạo dòng ở biểu phẳng `ioc_stc_bieu.ns_01_2`.
-2. **Đêm 02:00**, Dagster chạy dbt. Trino đọc `ioc_stc_bieu.ns_01_2` **qua gateway**, mở mỗi dòng thành các ô và ghi vào `raw.bieu_so_lieu__stc`: `(bang=ns_01_2, ky=D2026-11-26, ma_dong=<hash>, cot=du_toan_tw_giao, gia_tri_so=9316)`.
+2. **Đêm 02:00**, Airflow (DAG `lakehouse_daily`) chạy dbt. Trino đọc `ioc_stc_bieu.ns_01_2` **qua gateway**, mở mỗi dòng thành các ô và ghi vào `raw.bieu_so_lieu__stc`: `(bang=ns_01_2, ky=D2026-11-26, ma_dong=<hash>, cot=du_toan_tw_giao, gia_tri_so=9316)`.
 3. Đối chiếu nguồn ↔ raw ghi OK vào `gov.recon_result`.
 4. **silver:** `stg_bieu_so_lieu` gộp 7 kho vào một bảng; số thành `decimal`.
 5. **dwh:** `fct_so_lieu_da_duyet` gắn thêm tên biểu (`NS-01-2`) và nhãn cột đọc được ("Dự toán năm 2026 / TW giao") lấy từ `raw.bieu__cot`.
 6. **mart:** `mart_tien_do_bieu.so_lieu_da_duyet` là bản người dùng `bi` được đọc.
-7. Câu hỏi tra cứu trên Metabase "Tra cứu số liệu biểu đã duyệt" (mã biểu + kỳ) hiện đúng giá trị 9.316.
+7. Tra cứu số liệu biểu đã duyệt (mã biểu + kỳ): dùng SQL Lab của Superset (tài khoản admin) trên `iceberg.mart_tien_do_bieu.so_lieu_da_duyet` (lọc `ma_bieu`, `ky`); kết quả khớp giá trị 9.316.
 
-Truy vết ngược khi con số sai: xem `gov.run_log` (lần chạy nào, node nào), `gov.recon_result` (chặng nào lệch), rồi lineage trên Dagster (http://localhost:3070).
+Truy vết ngược khi con số sai: xem `gov.run_log` (lần chạy nào, node nào), `gov.recon_result` (chặng nào lệch), rồi lineage OpenLineage trên Marquez (http://127.0.0.1:3010, namespace `ioc-lakehouse`; từ nguồn `src_ioc` → raw → silver → dwh → mart) và lịch sử chạy từng task trên Airflow (http://127.0.0.1:8085).
 
 ## 6. Kiểm soát ở từng chặng (data governance)
 
@@ -149,10 +165,10 @@ Truy vết ngược khi con số sai: xem `gov.run_log` (lần chạy nào, node
 
 | Việc | Khi nào | Cách |
 |---|---|---|
-| Toàn pipeline (raw → mart + test) | **02:00 mỗi ngày** | Dagster job `lakehouse_full_refresh` (`dbt build`) |
-| Bảo trì Iceberg | **03:30 mỗi ngày** | Dagster job `iceberg_maintenance` |
-| Nạp file mới + biến đổi | **Khi có file mới** trong `data/inbox/<nguồn>/` (kiểm tra mỗi 60 giây) | Sensor `inbox_<nguồn>_sensor` |
-| Cảnh báo run lỗi | Khi run thất bại | `failure_alert_sensor` (log; webhook nếu đặt `ALERT_WEBHOOK_URL`) |
+| Toàn pipeline (raw → mart + test) | **02:00 mỗi ngày** | DAG Airflow `lakehouse_daily` (Cosmos: mỗi model dbt = 1 task, test dbt chạy ngay sau model) |
+| Bảo trì Iceberg | **03:30 mỗi ngày** | DAG Airflow `iceberg_maintenance` |
+| Nạp file mới + biến đổi | **Khi có file mới** trong `data/inbox/<nguồn>/` (kiểm tra mỗi 60 giây) | DAG `ingest_files_<nguồn>` (sinh tự động từ `data/contracts/*.yml`): sensor → loader → dbt `ext_<nguồn>__*+` |
+| Cảnh báo run lỗi | Khi run thất bại | `on_failure_callback` sau 2 lần thử lại cách 30 giây (log; webhook nếu đặt `ALERT_WEBHOOK_URL`) |
 | IoT: lấy API và đẩy Kafka | Liên tục theo chu kỳ của poller | Container `ioc-iot-poller` |
 | CDC: Debezium → Iceberg | Liên tục (độ trễ ~9 giây) | Kafka Connect; merge trạng thái chạy bằng dbt khi cần |
 
@@ -162,7 +178,7 @@ Truy vết ngược khi con số sai: xem `gov.run_log` (lần chạy nào, node
 |---|---|
 | Biểu từ DB IOC (batch) | Tối đa ~1 ngày (lịch 02:00); chạy tay được bất cứ lúc nào |
 | File CSV/XLSX | ≈1–3 phút sau khi thả vào inbox |
-| IoT — nóng (TimescaleDB, Grafana) | Theo chu kỳ poller |
+| IoT — nóng (TimescaleDB, trang HTML :8800) | Theo chu kỳ poller (trang tự làm mới 15 giây) |
 | IoT — lạnh (Iceberg/mart) | Vài chục giây sau khi poller đẩy Kafka, rồi theo lần chạy dbt |
 | CDC | ~9 giây đến changelog + 20–30 giây merge |
 

@@ -35,7 +35,9 @@ services:
       DWH_SRC_READER_PASSWORD: ${DWH_SRC_READER_PASSWORD:?Thiếu DWH_SRC_READER_PASSWORD trong .env}
       DWH_METABASE_PASSWORD: ${DWH_METABASE_PASSWORD:?Thiếu DWH_METABASE_PASSWORD trong .env}
       ICEBERG_CATALOG_PASSWORD: ${ICEBERG_CATALOG_PASSWORD:?Thiếu ICEBERG_CATALOG_PASSWORD trong .env}
-      DAGSTER_PG_PASSWORD: ${DAGSTER_PG_PASSWORD:?Thiếu DAGSTER_PG_PASSWORD trong .env}
+      AIRFLOW_PG_PASSWORD: ${AIRFLOW_PG_PASSWORD:?Thiếu AIRFLOW_PG_PASSWORD trong .env}
+      MARQUEZ_PG_PASSWORD: ${MARQUEZ_PG_PASSWORD:?Thiếu MARQUEZ_PG_PASSWORD trong .env}
+      SUPERSET_PG_PASSWORD: ${SUPERSET_PG_PASSWORD:?Thiếu SUPERSET_PG_PASSWORD trong .env}
     ports:
       - "127.0.0.1:${DWH_PORT:-5434}:5432"
     volumes:
@@ -77,30 +79,41 @@ services:
       trino:
         condition: service_started
 
-  # BI: docker compose --profile bi up -d metabase  ->  http://localhost:3000
-  # Metadata của Metabase lưu ở DB `metabase` trong dwh-postgres; dữ liệu phân tích đọc từ schema gold (bi_reader).
-  metabase:
+  # (Đã gỡ 01/12/2026, ADR-003: Metabase -> Apache Superset. DB `metabase` trong dwh-postgres giữ nguyên, không xóa;
+  #  mã tham chiếu ở legacy/metabase/.)
+
+  # BI (pha 13, thay Metabase): Apache Superset  ->  http://127.0.0.1:8088
+  #   docker compose --profile bi up -d --no-deps superset   (lần đầu tự tạo image từ infra/superset/Dockerfile)
+  # Metadata ở DB `superset` trong dwh-postgres; dữ liệu đọc qua Trino (user bi, chỉ đọc iceberg.mart_*), TLS xác thực.
+  # Dựng dashboard: python3 scripts/bi/provision-superset.py. Không Celery/Redis; tắt Alerts&Reports/thumbnails.
+  superset:
     profiles: ["bi"]
-    image: metabase/metabase:v0.58.37
-    container_name: ioc-metabase
+    build: ./infra/superset
+    image: ioc-superset:6.1.0
+    container_name: ioc-superset
     restart: unless-stopped
     mem_limit: 1536m
     environment:
-      JAVA_OPTS: "-Xmx768m"
-      MB_DB_TYPE: postgres
-      MB_DB_HOST: dwh-postgres
-      MB_DB_PORT: "5432"
-      MB_DB_DBNAME: metabase
-      MB_DB_USER: metabase
-      MB_DB_PASS: ${DWH_METABASE_PASSWORD:?Thiếu DWH_METABASE_PASSWORD trong .env}
-      MB_ANONYMOUS_TRACKING_ENABLED: "false"
-      MB_CHECK_FOR_UPDATES: "false"
-      MB_SITE_LOCALE: en
+      SUPERSET_CONFIG_PATH: /etc/superset/superset_config.py
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?Thiếu SUPERSET_SECRET_KEY trong .env}
+      SUPERSET_PG_PASSWORD: ${SUPERSET_PG_PASSWORD:?Thiếu SUPERSET_PG_PASSWORD trong .env}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?Thiếu SUPERSET_ADMIN_PASSWORD trong .env}
+      SUPERSET_LOAD_EXAMPLES: "no"
+    volumes:
+      - ./infra/superset:/etc/superset:ro   # mount cả thư mục (sửa file bằng editor đổi inode không làm mất mount)
+      - ./infra/trino/secrets/trino-cert.pem:/etc/trino-ca/trino-cert.pem:ro
+    command: ["bash", "/etc/superset/start-superset.sh"]
     ports:
-      - "127.0.0.1:${METABASE_PORT:-3000}:3000"
+      - "127.0.0.1:${SUPERSET_PORT:-8088}:8088"
     depends_on:
       dwh-postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8088/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 120s
 
   # ===========================================================================
   # LAKEHOUSE (pha 02+, profile `lakehouse`): gateway giả lập WSO2 + SeaweedFS (S3) + Trino (Iceberg)
@@ -144,6 +157,25 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+
+  # Giao diện web của S3 (SeaweedFS admin): duyệt bucket/đối tượng, volume, cụm — để minh chứng dữ liệu lưu thật.
+  # http://localhost:12535  (user admin / viewer chỉ-xem; mật khẩu trong .env). Không cần restart seaweedfs.
+  seaweedfs-admin:
+    profiles: ["lakehouse"]
+    image: chrislusf/seaweedfs:4.53
+    container_name: ioc-seaweedfs-admin
+    restart: unless-stopped
+    mem_limit: 128m
+    command: ["admin", "-master=seaweedfs:9333", "-port=12535", "-dataDir=/data",
+              "-adminUser=admin", "-adminPassword=${S3_UI_ADMIN_PASSWORD:?Thiếu S3_UI_ADMIN_PASSWORD trong .env}",
+              "-readOnlyUser=viewer", "-readOnlyPassword=${S3_UI_VIEWER_PASSWORD:?Thiếu S3_UI_VIEWER_PASSWORD trong .env}"]
+    ports:
+      - "127.0.0.1:${S3_UI_PORT:-12535}:12535"
+    volumes:
+      - seaweedfs_admin_data:/data
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
 
   # Engine SQL: đọc nguồn qua gateway (catalog src_ioc), đọc/ghi Iceberg (catalog iceberg), phục vụ BI.
   trino:
@@ -194,17 +226,41 @@ services:
       trino:
         condition: service_started
 
-  # Điều phối (pha 07): lịch chạy, sensor thư mục inbox, asset check, cảnh báo, bảo trì Iceberg.
-  #   docker compose --profile lakehouse --profile orchestration up -d dagster  ->  http://localhost:3070
-  dagster:
+  # Điều phối (pha 07b, thay Dagster 01/12/2026): Airflow 3 + Cosmos (dbt từng model = 1 task) + OpenLineage.
+  #   docker compose --profile lakehouse --profile orchestration up -d --no-deps airflow  ->  http://127.0.0.1:8085
+  # Gộp scheduler + dag-processor + api-server trong 1 container (LocalExecutor, không triggerer) cho RAM dev.
+  airflow:
     profiles: ["orchestration"]
-    build: ./src/orchestration
-    image: ioc-dagster:local
-    container_name: ioc-dagster
+    build: ./src/airflow
+    image: ioc-airflow:local
+    container_name: ioc-airflow
     restart: unless-stopped
-    mem_limit: 1g
+    mem_limit: 1536m
+    user: "1000:0"          # khớp uid chủ thư mục dbt/data mount; USER/HOME đặt tay vì uid 1000 không có trong /etc/passwd
     environment:
-      DAGSTER_PG_PASSWORD: ${DAGSTER_PG_PASSWORD:?Thiếu DAGSTER_PG_PASSWORD trong .env}
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_PG_PASSWORD:?Thiếu AIRFLOW_PG_PASSWORD trong .env}@dwh-postgres:5432/airflow
+      USER: airflow
+      HOME: /home/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: Asia/Ho_Chi_Minh
+      AIRFLOW__CORE__PARALLELISM: "2"                 # RAM: tối đa 2 task đồng thời (mỗi task dbt ~200 MB)
+      AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "2"
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?Thiếu AIRFLOW_FERNET_KEY trong .env}
+      AIRFLOW__API__SECRET_KEY: ${AIRFLOW_API_SECRET_KEY:?Thiếu AIRFLOW_API_SECRET_KEY trong .env}
+      AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?Thiếu AIRFLOW_JWT_SECRET trong .env}
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "${AIRFLOW_ADMIN_USER:-admin}:admin"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/simple_auth_passwords.json
+      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-admin}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?Thiếu AIRFLOW_ADMIN_PASSWORD trong .env}
+      AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "120"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+      AIRFLOW__DAG_PROCESSOR__MIN_FILE_PROCESS_INTERVAL: "300"
+      AIRFLOW__API__WORKERS: "1"
+      AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://localhost:8085/execution/
+      # OpenLineage -> Marquez (profile lineage); namespace thống nhất ioc-lakehouse
+      AIRFLOW__OPENLINEAGE__NAMESPACE: ioc-lakehouse
+      AIRFLOW__OPENLINEAGE__TRANSPORT: '{"type": "http", "url": "http://marquez:5000", "endpoint": "api/v1/lineage", "timeout": 5}'
       DBT_PROJECT_DIR: /opt/dbt
       DBT_PROFILES_DIR: /opt/dbt
       TRINO_HOST: trino
@@ -216,23 +272,68 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY:?Thiếu S3_SECRET_KEY trong .env}
       DATA_DIR: /data
       LOADER_DIR: /opt/loader
-      PYTHONPATH: /opt/loader   # tiến trình chạy job của Dagster cần import mã loader
       LAKEHOUSE_CRON: ${LAKEHOUSE_CRON:-0 2 * * *}
       MAINTENANCE_CRON: ${MAINTENANCE_CRON:-30 3 * * *}
       ICEBERG_RETENTION: ${ICEBERG_RETENTION:-7d}
       ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      # DAG iot_alerts (thay alert Grafana): đọc DB IoT bằng role chỉ-đọc `reader` (cùng mạng compose; cần profile iot đang chạy)
+      IOT_DATABASE_URL: postgresql://reader:${IOT_READER_PASSWORD:-}@iot-db:5432/${IOT_DB_NAME:-}
     ports:
-      - "127.0.0.1:${DAGSTER_PORT:-3070}:3070"
+      - "127.0.0.1:${AIRFLOW_PORT:-8085}:8085"
     volumes:
+      - ./src/airflow/dags:/opt/airflow/dags:ro
       - ./src/dbt_lakehouse:/opt/dbt
       - ./src/data_loader:/opt/loader:ro
       - ./data:/data
+      - airflow_logs:/opt/airflow/logs
       - ./infra/trino/secrets/trino-cert.pem:/certs/trino-cert.pem:ro
     depends_on:
       trino:
         condition: service_started
       dwh-postgres:
         condition: service_healthy
+
+  # Backend lineage OpenLineage (pha 07b): Marquez API + web UI. Metadata ở DB `marquez` trong dwh-postgres.
+  #   docker compose --profile lineage up -d --no-deps marquez marquez-web  ->  UI http://127.0.0.1:3010, API :5000
+  marquez:
+    profiles: ["lineage"]
+    image: marquezproject/marquez:0.51.1
+    container_name: ioc-marquez
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      MARQUEZ_CONFIG: /opt/marquez/marquez.yml
+      MARQUEZ_PORT: "5000"
+      MARQUEZ_ADMIN_PORT: "5001"
+      POSTGRES_HOST: dwh-postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: marquez
+      POSTGRES_USER: marquez
+      POSTGRES_PASSWORD: ${MARQUEZ_PG_PASSWORD:?Thiếu MARQUEZ_PG_PASSWORD trong .env}
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC"
+    ports:
+      - "127.0.0.1:${MARQUEZ_PORT:-5000}:5000"
+    volumes:
+      - ./infra/marquez/marquez.yml:/opt/marquez/marquez.yml:ro
+    depends_on:
+      dwh-postgres:
+        condition: service_healthy
+
+  marquez-web:
+    profiles: ["lineage"]
+    image: marquezproject/marquez-web:0.51.1
+    container_name: ioc-marquez-web
+    restart: unless-stopped
+    mem_limit: 192m
+    environment:
+      MARQUEZ_HOST: marquez
+      MARQUEZ_PORT: "5000"
+      WEB_PORT: "3000"
+      NODE_OPTIONS: "--max-old-space-size=96"
+    ports:
+      - "127.0.0.1:${MARQUEZ_WEB_PORT:-3010}:3000"
+    depends_on:
+      - marquez
 
   # ===========================================================================
   # CDC (pha 09, profile `cdc`): sandbox Postgres (WAL logic) -> gateway:5442 -> Debezium (Kafka Connect)
@@ -335,10 +436,10 @@ services:
 
   # ===========================================================================
   # IoT TRẠM QUAN TRẮC (pha 10a, profile `iot`) — mã nguồn chủ dự án: src/iot_station/pipeline
-  #   API đối tác --(gateway:8080/iot-partner)--> poller --> TimescaleDB (lưu nóng N ngày) --> viewer + Grafana
+  #   API đối tác --(gateway:8080/iot-partner)--> poller --> TimescaleDB (lưu nóng N ngày) --> viewer (trang HTML :8800)
   #                                                  \--> Redpanda iot.stations.raw --> Iceberg raw (lưu lạnh) --> dbt
   #   docker compose --profile iot up -d      (cần gateway [lakehouse] + redpanda [cdc] để đi đủ luồng)
-  # DB/Grafana dùng lại volume của stack cũ `station-pipeline` (external) -> không mất dữ liệu.
+  # DB dùng lại volume của stack cũ `station-pipeline` (external) -> không mất dữ liệu.
   # ===========================================================================
   iot-db:
     profiles: ["iot"]
@@ -416,40 +517,14 @@ services:
       iot-db:
         condition: service_healthy
 
-  iot-grafana:
-    profiles: ["iot"]
-    image: grafana/grafana-oss:11.4.0
-    container_name: ioc-iot-grafana
-    restart: unless-stopped
-    mem_limit: 256m
-    environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: ${IOT_GRAFANA_ADMIN_PASSWORD:?Thiếu IOT_GRAFANA_ADMIN_PASSWORD trong .env}
-      GF_AUTH_ANONYMOUS_ENABLED: "true"      # xem không cần đăng nhập (chỉ localhost)
-      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/stations-overview.json
-      DB_HOST: iot-db
-      DB_USER: reader                 # role chỉ đọc
-      DB_NAME: ${IOT_DB_NAME}
-      DB_PASSWORD: ${IOT_READER_PASSWORD}
-    volumes:
-      - iot_grafana_data:/var/lib/grafana
-      - ./src/iot_station/pipeline/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./src/iot_station/pipeline/grafana/dashboards:/var/lib/grafana/dashboards:ro
-    ports:
-      - "127.0.0.1:${IOT_GRAFANA_PORT:-3300}:3000"
-    depends_on:
-      iot-db:
-        condition: service_healthy
+  # (Đã gỡ 01/12/2026, ADR-003: Grafana IoT -> trang HTML của iot-viewer :8800 + DAG Airflow `iot_alerts`.
+  #  Volume station-pipeline_grafana-data giữ nguyên; mã tham chiếu ở legacy/grafana/.)
 
 volumes:
   # Dữ liệu trạm của stack cũ station-pipeline (~/camera_360/pipeline) — dùng lại, KHÔNG tạo mới.
   iot_pgdata:
     external: true
     name: station-pipeline_pgdata
-  iot_grafana_data:
-    external: true
-    name: station-pipeline_grafana-data
   cdc_sandbox_data:
     name: ioc_cdc_sandbox_data
   redpanda_data:
@@ -460,5 +535,9 @@ volumes:
     name: ioc_dwh_pg_data
   seaweedfs_data:
     name: ioc_seaweedfs_data
+  seaweedfs_admin_data:
+    name: ioc_seaweedfs_admin_data
   trino_data:
     name: ioc_trino_data
+  airflow_logs:
+    name: ioc_airflow_logs
