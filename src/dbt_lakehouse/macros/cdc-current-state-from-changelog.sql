@@ -8,13 +8,13 @@
   - Sự kiện cuối mỗi khóa: thứ tự _lsn (theo khóa, LSN tăng đúng thứ tự commit nhờ khóa dòng), hòa thì _kafka_offset.
     Sự kiện lặp (Debezium phát lại sau restart, cùng LSN) bị gộp -> không trùng.
   - Incremental: chỉ đọc sự kiện có _ts_ms >= mốc lớn nhất đã nạp (bao gồm hòa) -> chạy lại không đổi kết quả.
-  - Kiểu cột lấy theo bảng nguồn (catalog var cdc_source_catalog, mặc định src_cdc_sandbox qua gateway),
+  - Kiểu cột lấy theo bảng nguồn (catalog var cdc_source_catalog, mặc định src_ioc = DB ioc_laocai),
     giải mã kiểu Debezium: MicroTimestamp (bigint micro giây), Date (int ngày), ZonedTimestamp (chuỗi ISO), Json (chuỗi).
   - Cột mới ở nguồn chỉ xuất hiện khi changelog đã có cột đó (sink tự tiến hóa schema khi có sự kiện mang cột mới).
 #}
 {% macro cdc_current_state(table, key=['id'], src_schema='public') %}
-  {%- set changelog = source('cdc_changelog', 'cdc_' ~ src_schema ~ '__' ~ table) -%}
-  {%- set src_rel = api.Relation.create(database=var('cdc_source_catalog', 'src_cdc_sandbox'),
+  {%- set changelog = source('cdc_changelog', 'cdc_ioc_' ~ src_schema ~ '__' ~ table) -%}
+  {%- set src_rel = api.Relation.create(database=var('cdc_source_catalog', 'src_ioc'),
                                         schema=src_schema, identifier=table) -%}
   {%- set log_types = {} -%}
   {%- set src_cols = [] -%}
@@ -47,13 +47,13 @@ where _rn = 1
 {% endmacro %}
 
 {# Đối chiếu nguồn CDC <-> trạng thái hiện tại cho mọi bảng CDC trong 1 lần gọi (ghi gov.recon_result):
-   dbt run-operation cdc_recon_all  [--args '{src_catalog: src_cdc_sandbox}'] #}
+   dbt run-operation cdc_recon_all  [--args '{src_catalog: src_ioc}'] #}
 {% macro cdc_recon_all(tables=['report_form', 'report_sheet', 'report_row', 'report_cell'], src_schema='public',
                        src_catalog=none) %}
-  {%- set cat = src_catalog or var('cdc_source_catalog', 'src_cdc_sandbox') -%}
+  {%- set cat = src_catalog or var('cdc_source_catalog', 'src_ioc') -%}
   {%- for t in tables %}
     {% do recon_adhoc(cat ~ '.' ~ src_schema ~ '.' ~ t,
-                      target.database ~ '.raw.cdc_state_' ~ src_schema ~ '__' ~ t, ['id'], 'raw_cdc') %}
+                      target.database ~ '.raw.cdc_state_ioc_' ~ src_schema ~ '__' ~ t, ['id'], 'raw_cdc') %}
   {%- endfor %}
 {% endmacro %}
 

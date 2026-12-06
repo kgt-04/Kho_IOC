@@ -8,7 +8,8 @@
   src_from: relation hoặc biểu thức FROM bất kỳ (vd TABLE(src_ioc.system.query(...))).
 #}
 {% macro reconcile(src_from, key=[], layer='raw', sample_k=50, src_label=none, tgt=none) %}
-  {%- if not execute -%}{{ return('select 1') }}{%- endif -%}
+  {#- dryrun: không ghi vào nhật ký đối chiếu thật #}
+  {%- if not execute or var('dryrun', false) -%}{{ return('select 1') }}{%- endif -%}
   {%- set tgt = tgt or this -%}
   {%- set tech = ['_loaded_at', '_run_id', '_op'] -%}
   {%- set cols = adapter.get_columns_in_relation(tgt) | rejectattr('name', 'in', tech) | list -%}

@@ -16,7 +16,7 @@
 
 {# on-run-end: ghi mọi node của lần chạy vào gov.run_log #}
 {% macro log_run_results(results) %}
-  {% if execute and results %}
+  {% if execute and results and not var('dryrun', false) %}
     {% set rows = [] %}
     {% for r in results %}
       {% set ra = (r.adapter_response or {}).get('rows_affected') %}

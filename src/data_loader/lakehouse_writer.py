@@ -1,7 +1,8 @@
 """Ghi dữ liệu file vào Iceberg qua Trino + ghi nhật ký governance (gov.ingest_log, gov.recon_result).
 
-Bảng đích: iceberg.raw.ext_<nguồn>__<thực_thể> — schema-on-read (mọi cột varchar) + cột kỹ thuật.
+Bảng đích: iceberg.raw.ext_<nguồn>__<thực_thể> — schema-on-read (mọi cột varchar) + cột kỹ thuật (_source_file, _sha256 = nguồn gốc dòng; ADR-004).
 """
+import hashlib
 import os
 import uuid
 
@@ -9,6 +10,14 @@ import trino
 
 CATALOG = "iceberg"
 BATCH = int(os.environ.get("LOADER_BATCH", "500"))  # số dòng mỗi lệnh INSERT (mỗi lệnh = 1 file dữ liệu Iceberg)
+
+
+def sha256_of(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def connect():
@@ -40,7 +49,7 @@ def ensure_gov(cur):
 def write_table(cur, source, entity, columns, rows, file_name, run_id, digest) -> str:
     table = f'iceberg.raw."ext_{source}__{entity}"'
     defs = ", ".join(f'"{c}" varchar' for c in columns)
-    q(cur, f"create or replace table {table} ({defs}, _source_file varchar, _source_sha256 varchar, _row_number integer, "
+    q(cur, f"create or replace table {table} ({defs}, _source_file varchar, _sha256 varchar, _row_number integer, "
            f"_loaded_at timestamp(6) with time zone, _run_id varchar, _op varchar)")
     # Literal có escape (không dùng prepared statement: Trino gửi câu lệnh đã chuẩn bị trong HTTP header,
     # lô lớn sẽ vượt giới hạn header). Giá trị đều là chuỗi nên chỉ cần nhân đôi dấu nháy.
@@ -59,7 +68,7 @@ def lit(v) -> str:
 def loaded_sha(cur, source, entity):
     """sha256 của file đang nằm trong bảng raw (None nếu chưa có bảng)."""
     try:
-        r = q(cur, f'select max(_source_sha256) from iceberg.raw."ext_{source}__{entity}"')
+        r = q(cur, f'select max(_sha256) from iceberg.raw."ext_{source}__{entity}"')
         return r[0][0] if r else None
     except trino.exceptions.TrinoUserError:
         return None
@@ -73,7 +82,7 @@ def log_ingest(cur, run_id, source, entity, file, digest, key, n, status, messag
 def reconcile_rows(cur, run_id, table, file_label, n_file) -> bool:
     n_tbl = q(cur, f"select count(*) from {table}")[0][0]
     status = "OK" if n_tbl == n_file else "FAIL"
-    q(cur, "insert into iceberg.gov.recon_result values (?, current_timestamp, 'landing->raw', ?, ?, ?, ?, "
+    q(cur, "insert into iceberg.gov.recon_result values (?, current_timestamp, 'file->raw', ?, ?, ?, ?, "
            "null, null, null, null, ?, null)", [run_id, table, file_label, n_file, n_tbl, status])
     return status == "OK"
 

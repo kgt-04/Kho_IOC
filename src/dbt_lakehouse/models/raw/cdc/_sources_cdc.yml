@@ -1,26 +1,26 @@
 version: 2
 
-# Changelog CDC (pha 09): Iceberg Kafka Connect sink ghi thẳng vào iceberg.raw.cdc_<schema>__<bảng>
+# Changelog CDC đọc thẳng DB ioc_laocai (connector cdc-ioc-source): Iceberg Kafka Connect sink ghi thẳng vào iceberg.raw.cdc_ioc_<schema>__<bảng>
 # (append-only: mỗi sự kiện Debezium 1 dòng). Cột kỹ thuật:
 #   _op (r=snapshot, c, u, d) · _lsn (LSN Postgres của sự kiện) · _ts_ms (thời điểm Debezium xử lý)
 #   _source_ts_ms (thời điểm commit ở nguồn) · __deleted · _kafka_topic/_kafka_partition/_kafka_offset/_kafka_timestamp
-# Trạng thái HIỆN TẠI: models raw_cdc_state_* (incremental merge, xử lý delete) — macro cdc_current_state.
+# Trạng thái HIỆN TẠI: models raw_cdc_state_ioc_* (incremental merge, xử lý delete) — macro cdc_current_state.
 sources:
   - name: cdc_changelog
     database: iceberg
     schema: raw
     tables:
-      - name: cdc_public__report_form
-      - name: cdc_public__report_sheet
-      - name: cdc_public__report_row
-      - name: cdc_public__report_cell
+      - name: cdc_ioc_public__report_form
+      - name: cdc_ioc_public__report_sheet
+      - name: cdc_ioc_public__report_row
+      - name: cdc_ioc_public__report_cell
 
 models:
-  - name: raw_cdc_state_public__report_form
-    description: Trạng thái hiện tại của public.report_form dựng từ changelog CDC (sandbox).
-  - name: raw_cdc_state_public__report_sheet
-    description: Trạng thái hiện tại của public.report_sheet dựng từ changelog CDC (sandbox).
-  - name: raw_cdc_state_public__report_row
-    description: Trạng thái hiện tại của public.report_row dựng từ changelog CDC (sandbox).
-  - name: raw_cdc_state_public__report_cell
-    description: Trạng thái hiện tại của public.report_cell dựng từ changelog CDC (sandbox).
+  - name: raw_cdc_state_ioc_public__report_form
+    description: Trạng thái hiện tại của public.report_form dựng từ changelog CDC (ioc_laocai).
+  - name: raw_cdc_state_ioc_public__report_sheet
+    description: Trạng thái hiện tại của public.report_sheet dựng từ changelog CDC (ioc_laocai).
+  - name: raw_cdc_state_ioc_public__report_row
+    description: Trạng thái hiện tại của public.report_row dựng từ changelog CDC (ioc_laocai).
+  - name: raw_cdc_state_ioc_public__report_cell
+    description: Trạng thái hiện tại của public.report_cell dựng từ changelog CDC (ioc_laocai).

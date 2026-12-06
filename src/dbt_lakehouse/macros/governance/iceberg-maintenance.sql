@@ -10,7 +10,7 @@
   {%- set db = target.database -%}
   {%- set tables = run_query("select table_schema, table_name from " ~ db ~ ".information_schema.tables "
         ~ "where table_type = 'BASE TABLE' and (table_schema in ('" ~ schemas | join("','") ~ "') "
-        ~ "or table_schema like 'mart\\_%' escape '\\') order by 1, 2") -%}
+        ~ "or table_schema like 'mart\\_%' escape '\\' or table_schema like 'audit\\_%' escape '\\') order by 1, 2") -%}
   {%- set ns = namespace(ok=0, err=0) -%}
   {%- for r in tables.rows -%}
     {%- set t = db ~ '."' ~ r[0] ~ '"."' ~ r[1] ~ '"' -%}
