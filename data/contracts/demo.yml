@@ -16,3 +16,7 @@ entities:
     sheet: values
     required: {form_code: text, period: date, row_no: int, column_key: text, value: text}
     optional: {row_label: text, column_label: text}
+
+
+# nếu cần thêm entity thì thêm vào hợp đồng , hợp đồng này sẽ là bước 2(check theo hợp đồng để tìm được entity) trong pipeline. Nếu không có entity thì bỏ qua bước 2.
+
