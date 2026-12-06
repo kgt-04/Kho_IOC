@@ -13,6 +13,8 @@ PY
 
 # 2) Metadata DB (idempotent) + manifest dbt để Cosmos dựng task từ từng model
 airflow db migrate
+# Pool dbt_heavy: tối đa 2 task dbt đồng thời (RAM). Task nhẹ dùng default_pool nên không bị dbt xếp hàng chặn. Idempotent.
+airflow pools set dbt_heavy 2 "Task dbt/Cosmos (RAM ~200 MB/task): tối đa 2 đồng thời" >/dev/null
 (cd "$DBT_PROJECT_DIR" && /opt/venv/bin/dbt parse --quiet) || echo "CẢNH BÁO: dbt parse lỗi, dùng manifest cũ (nếu có)"
 
 # 3) Các thành phần. scheduler/dag-processor tự khởi động lại nếu thoát (vd dwh-postgres bị tạo lại làm mất kết nối DB)

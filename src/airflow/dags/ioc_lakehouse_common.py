@@ -1,6 +1,6 @@
 """Cấu hình dùng chung cho các DAG lakehouse IOC Lào Cai: dbt (Cosmos), cảnh báo lỗi, đường dẫn.
 
-Dùng cùng dbt project/profiles.yml với `docker compose run dbt-trino` (DBT_PROJECT_DIR), cùng loader src/data_loader.
+Dùng cùng dbt project/profiles.yml với chạy tay trong container airflow (DBT_PROJECT_DIR), cùng loader src/data_loader.
 """
 import json
 import logging
@@ -51,5 +51,14 @@ def alert_on_failure(context):
 
 # Thử lại 2 lần (delay 30s): phòng lỗi catalog Iceberg thoáng qua đã gặp ở spike pha 02
 DEFAULT_ARGS = {"retries": 2, "retry_delay": timedelta(seconds=30), "on_failure_callback": alert_on_failure}
-# Cosmos: kế thừa env container (mật khẩu Trino...), không chạy `dbt deps`
-OPERATOR_ARGS = {"append_env": True, "install_deps": False}
+# Pool giới hạn số task dbt chạy cùng lúc (RAM ~200 MB/task) NHƯNG không chặn task nhẹ (iot_alerts, connect_watchdog...) vốn dùng default_pool.
+# Pool tạo idempotent trong entrypoint.sh (`airflow pools set dbt_heavy 2`).
+DBT_POOL = "dbt_heavy"
+# Cosmos: kế thừa env container (mật khẩu Trino...), không chạy `dbt deps`; mọi task dbt/Cosmos vào pool dbt_heavy
+OPERATOR_ARGS = {"append_env": True, "install_deps": False, "pool": DBT_POOL}
+
+
+def dbt_operator_args() -> dict:
+    """Tham số cho operator Cosmos viết tay (ngoài DbtDag/DbtTaskGroup)."""
+    return {"project_dir": str(PROJECT_CONFIG.dbt_project_path), "profile_config": PROFILE_CONFIG,
+            "dbt_executable_path": str(EXECUTION_CONFIG.dbt_executable_path), **OPERATOR_ARGS}

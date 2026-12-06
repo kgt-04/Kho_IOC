@@ -90,7 +90,7 @@ def evaluate(rules, run_sql, state, now=None):
 
 def _event(status, r, station, value, now):
     return {"status": status, "rule": r["key"], "title": r["title"], "severity": r["severity"], "station": station,
-            "value": value, "description": r["desc"], "at": now.isoformat()}
+            "value": value, "threshold": r["threshold"], "description": r["desc"], "at": now.isoformat()}
 
 
 def notify(events):
