@@ -24,7 +24,7 @@ STATS_FILE=${CDC_STATS_FILE:-/tmp/cdc-docker-stats.tsv}
 log() { echo "[$(date +%T)] $*" >&2; }
 trino() { docker exec -e TRINO_PASSWORD="$TRINO_ADMIN_PASSWORD" ioc-trino trino --server https://localhost:8443 --insecure \
             --user admin --password --output-format TSV --execute "$1" 2>/dev/null; }
-dbt() { docker compose --profile tools --profile lakehouse run --rm -T dbt-trino "$@"; }
+dbt() { docker exec -w /opt/dbt -e DBT_PROFILES_DIR=/opt/dbt ioc-airflow /opt/venv/bin/dbt "$@"; }
 now_ms() { date +%s%3N; }
 
 put_connector() {  # $1 tên, $2 file JSON (chỉ phần config)

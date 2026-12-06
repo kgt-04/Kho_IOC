@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Kiểm thử luồng nguồn ngoài trên LAKEHOUSE (loader -> landing S3 -> iceberg.raw.ext_* -> dbt-trino -> mart).
+# Kiểm thử luồng nguồn ngoài trên LAKEHOUSE (loader -> iceberg.raw.ext_* (ADR-004: không landing) -> dbt-trino -> mart).
 # Yêu cầu: stack `lakehouse` đang chạy, silver/dwh đã chạy ít nhất 1 lần. Chạy từ gốc repo:
 #   bash scripts/tests/test-external-source.sh            # đủ kịch bản
 #   bash scripts/tests/test-external-source.sh --no-dbt   # chỉ kịch bản loader (S2–S4, S7, S8)
@@ -11,8 +11,8 @@ set -a; . ./.env; set +a
 
 WITH_DBT=1; [ "${1:-}" = "--no-dbt" ] && WITH_DBT=0
 DC="docker compose --profile tools --profile lakehouse"
-LOADER="$DC run --rm -T loader"
-DBT="$DC run --rm -T dbt-trino"
+LOADER="docker exec -w /opt/loader ioc-airflow /opt/venv/bin/python load_files.py"
+DBT="docker exec -w /opt/dbt -e DBT_PROFILES_DIR=/opt/dbt ioc-airflow /opt/venv/bin/dbt"
 SAMPLE=/data/samples/demo
 TESTDIR=data/inbox/_test_demo
 ADAPTER=src/dbt_lakehouse/models/silver/external/ext_demo__report_form.sql
@@ -29,7 +29,7 @@ echo "== S1. Đường đi đúng: nạp mẫu → raw → mart"
 $LOADER --source demo --purge >/dev/null 2>&1
 $LOADER --source demo --dir $SAMPLE 2>&1 | grep -E "NẠP|CHỐI"
 [ "$(rows ext_demo__values)" = "42" ]; check "raw.ext_demo__values có 42 dòng" $?
-T "select count(*) from iceberg.gov.recon_result where layer='landing->raw' and status='OK' and target_table like '%ext_demo__values%'" | grep -qv '^0$'; check "đối chiếu landing→raw ghi OK" $?
+T "select count(*) from iceberg.gov.recon_result where layer='file->raw' and status='OK' and target_table like '%ext_demo__values%'" | grep -qv '^0$'; check "đối chiếu file→raw ghi OK" $?
 if [ $WITH_DBT -eq 1 ]; then
   $DBT run 2>&1 | strip | grep -q "ERROR=0"; check "dbt run không lỗi" $?
   [ "$(T "select count(*) from iceberg.dwh.fct_trang_thai_bieu where kho='demo'")" = "6" ]; check "fct_trang_thai_bieu có 6 tờ khai demo" $?
@@ -42,11 +42,11 @@ load_test | grep -q "ĐÃ NẠP   forms"; check "loader nạp file có cột th�
 T "select count(*) from iceberg.information_schema.columns where table_schema='raw' and table_name='ext_demo__forms' and column_name='extra_notes'" | grep -q 1; check "cột thừa nằm ở raw" $?
 [ $WITH_DBT -eq 1 ] && { $DBT run --select ext_demo__report_form 2>&1 | strip | grep -q "ERROR=0"; check "adapter vẫn chạy" $?; }
 
-echo "== S3. Thiếu cột bắt buộc: TỪ CHỐI, raw giữ nguyên, file vào landing/_rejected"
+echo "== S3. Thiếu cột bắt buộc: TỪ CHỐI, raw giữ nguyên, ingest_log 'rejected'"
 fresh; before=$(rows ext_demo__sheets); sed -i '1s/,status//' $TESTDIR/sheets.csv
 load_test | grep -q "TỪ CHỐI  sheets"; check "file thiếu cột 'status' bị từ chối" $?
 [ "$(rows ext_demo__sheets)" = "$before" ]; check "raw.ext_demo__sheets giữ nguyên ($before dòng)" $?
-T "select status, landing_key from iceberg.gov.ingest_log where entity='sheets' order by logged_at desc limit 1" | grep -q "rejected.*_rejected/demo/sheets"; check "ingest_log 'rejected' + file lưu ở landing/_rejected" $?
+T "select status from iceberg.gov.ingest_log where entity='sheets' order by logged_at desc limit 1" | grep -q "rejected"; check "ingest_log ghi 'rejected'" $?
 
 echo "== S4. Sai kiểu: từ chối, nêu rõ dòng/cột"
 fresh; sed -i '3s/2026-11-25/khong-phai-ngay/' $TESTDIR/sheets.csv
@@ -67,15 +67,15 @@ if [ $WITH_DBT -eq 1 ]; then
   cp /tmp/ext_form.bak $ADAPTER
 fi
 
-echo "== S7. Gửi lại đúng file đã nạp: bỏ qua (khử trùng sha256), landing không ghi đè"
+echo "== S7. Gửi lại đúng file đã nạp: bỏ qua (khử trùng sha256), raw không đổi"
 $LOADER --source demo --dir $SAMPLE >/dev/null 2>&1
-n_land=$(T "select count(distinct landing_key) from iceberg.gov.ingest_log where entity='values' and status in ('loaded','duplicate')")
 $LOADER --source demo --dir $SAMPLE 2>&1 | grep -q "BỎ QUA   values"; check "file trùng bị bỏ qua" $?
-[ "$(T "select count(distinct landing_key) from iceberg.gov.ingest_log where entity='values' and status in ('loaded','duplicate')")" = "$n_land" ]; check "không sinh thêm file landing mới" $?
+[ "$(rows ext_demo__values)" = "42" ]; check "raw.ext_demo__values vẫn 42 dòng" $?
+T "select count(*) from iceberg.raw.ext_demo__values where _source_file is null or _sha256 is null" | grep -q '^0$'; check "mọi dòng raw có _source_file và _sha256" $?
 
 echo "== S8. Nhiều file nhỏ → optimize gom lại"
 $LOADER --source demo --purge >/dev/null 2>&1
-$DC run --rm -T -e LOADER_BATCH=5 loader --source demo --dir $SAMPLE >/dev/null 2>&1
+docker exec -e LOADER_BATCH=5 -w /opt/loader ioc-airflow /opt/venv/bin/python load_files.py --source demo --dir $SAMPLE >/dev/null 2>&1
 before=$(T "select count(*) from iceberg.raw.\"ext_demo__values\$files\""); T "alter table iceberg.raw.ext_demo__values execute optimize" >/dev/null
 after=$(T "select count(*) from iceberg.raw.\"ext_demo__values\$files\"")
 [ "$before" -gt 1 ] && [ "$after" -lt "$before" ]; check "số file dữ liệu: $before → $after" $?
