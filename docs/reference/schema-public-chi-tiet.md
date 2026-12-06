@@ -33,6 +33,7 @@ Quy ước đặt tên: tiền tố = nhóm chức năng; `*_utc` = thời đi�
 ## 2. Sơ đồ quan hệ cốt lõi
 
 ```mermaid
+%%{init: {'flowchart': {'curve': 'stepAfter'}}}%%
 erDiagram
     platform_tenant ||--o{ AspNetUsers : tenant_id
     AspNetUsers ||--o{ AspNetUserRoles : ""

@@ -27,6 +27,8 @@ nhánh camera: `Redpanda → ClickHouse (TTL N ngày) → dashboard thời gian 
 | [11](phase-11-catalog-lineage-openmetadata.md) | Catalog, lineage, glossary, PII tag (OpenMetadata) | 32 GB | 2–3 ngày | Chờ 32 GB |
 | [12](phase-12-serving-gis-api-wso2.md) | Serving GIS/Map/App (PostGIS) + API qua WSO2 | 32 GB | 3–5 ngày | Chờ yêu cầu GIS |
 | [13](reports/phase-13-superset-html-viewer-results.md) | **Thay công cụ xem dữ liệu 01/12/2026** ([ADR-003](../../docs/adr/adr-003-superset-html-iot-no-grafana.md)): Superset thay Metabase, bỏ Grafana, trang HTML IoT, cảnh báo IoT = DAG Airflow `iot_alerts` | 10 GB | 1 ngày | **Xong** (báo cáo pha 13) |
+| [14](reports/phase-14-alerts-ui-lineage-results.md) | **Cảnh báo IoT hiện trên trang HTML :8800** (`alert_events`/`alert_state`, `/api/alerts`) + **lineage đầy đủ** (loader file, poller IoT, Kafka Connect, CDC → Marquez) | 10 GB | 1 ngày | **Xong** (báo cáo pha 14) |
+| [16](reports/phase-16-airflow-pool-connect-watchdog-results.md) | **Độ tin cậy điều phối**: pool `dbt_heavy` + `parallelism=6` (hết bỏ đói `iot_alerts`), DAG `connect_watchdog` tự restart task Kafka Connect FAILED + cảnh báo `connect-task-failed` | 10 GB | 0,5 ngày | **Xong** (báo cáo pha 16) |
 
 **Tổng ước lượng** (thô, chưa kiểm chứng): pha 01–09 ≈ 14–20 ngày công; pha 10–12 ≈ 9–14 ngày công.
 

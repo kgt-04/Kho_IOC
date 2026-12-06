@@ -43,6 +43,7 @@
 ## 2. Luồng dữ liệu tổng thể (điểm mấu chốt)
 
 ```mermaid
+%%{init: {'flowchart': {'curve': 'stepAfter'}}}%%
 flowchart LR
   subgraph NHAP["Nhập liệu & duyệt (ứng dụng)"]
     P["public.report_*  (kho Sở Tài chính 'stc')"]

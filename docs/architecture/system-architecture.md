@@ -1,202 +1,136 @@
-# Kiến trúc hệ thống — IOC Lào Cai UAT Data Platform
+# Kiến trúc hệ thống — IOC Lào Cai Data Platform (kiến trúc mới)
 
-## 0. Kiến trúc HIỆN HÀNH: lakehouse (từ 01/12/2026)
+> Trạng thái: **kiến trúc mục tiêu theo [ADR-004](../adr/adr-004-openmetadata-bo-landing-hop-sftp-tam.md)** (03/12/2026). Nền lakehouse đã chạy (ADR-001/002/003); phần đánh dấu 🔄 đang thử nghiệm hoặc chờ làm.
+> Hạ tầng chi tiết (máy, dịch vụ, RAM, cổng, sao lưu): [ha-tang-hien-tai.md](ha-tang-hien-tai.md).
+> Sơ đồ ảnh: [`kien-truc-tong-quat.png`](diagrams/kien-truc-tong-quat.png) · [`.svg`](diagrams/kien-truc-tong-quat.svg) (nguồn `.dot`). Luồng chi tiết: [luồng lakehouse_daily](../guides/luong-lakehouse-daily.md).
 
-> Quyết định: [ADR-001](../adr/adr-001-lakehouse-target-architecture.md) · Kế hoạch & báo cáo từng pha:
-> [plans/261201-1002-lakehouse-target-architecture](../../plans/261201-1002-lakehouse-target-architecture/plan.md) ·
-> Sơ đồ đích: [target-architecture.png](../../plans/261201-1002-lakehouse-target-architecture/visuals/target-architecture.png) ·
-> Quy ước: [naming-conventions-lakehouse.md](../guides/naming-conventions-lakehouse.md).
-> Các mục 1–7 bên dưới mô tả **DWH Postgres cũ** — đang chạy song song làm mốc, sẽ gỡ khi được duyệt (pha 08).
+## 1. Nguyên tắc
 
-```
-Nguồn ── gateway nginx (giả lập WSO2, MỌI nguồn đi qua, có nhật ký)
-  ├─ DB IOC (ioc_laocai) ─ Trino connector postgresql (dwh_reader, chỉ đọc theo cột) ─┐
-  └─ File CSV/XLSX ─ loader (hợp đồng cột) ─ landing S3 bất biến (sha256) ─────────────┤
-                                                                                      ▼
-SeaweedFS (S3) + Iceberg (catalog JDBC trong dwh-postgres)  ──  dbt-trino chạy trên Trino
-   raw (104 bảng + ext_*) → silver (canonical, contract) → dwh (dim/fct) → dq → mart_* (16 bảng)
-   governance: gov.recon_result (đối chiếu số dòng + chữ ký + 50 mẫu mỗi bảng), gov.run_log, gov.ingest_log, sổ PII
-                                                                                      ▼
-Trino (HTTPS, phân quyền file: bi chỉ đọc mart_*) ──► Apache Superset (7 dashboard, 59 chart) · trang HTML IoT :8800
-Airflow (Cosmos): lịch 02:00 toàn pipeline (mỗi model dbt = 1 task, test sau từng model), DAG ingest theo inbox, bảo trì Iceberg 03:30, cảnh báo webhook, DAG `iot_alerts` (cảnh báo IoT 5 phút, thay Grafana); OpenLineage → Marquez (lineage)
-```
+1. **5 khối dữ liệu** đi một chiều: Nguồn → Gateway → Lakehouse → Warehouse → Khai thác.
+2. **2 dải xuyên suốt** chạm mọi khối: **ETL/điều phối (Airflow)** và **Quản trị dữ liệu (OpenMetadata)**. Mỗi chức năng chỉ có **một** công cụ.
+3. **Không lưu trùng dữ liệu:** không còn tầng landing; raw là bản gốc duy nhất (trừ PII). File gốc chỉ nằm ở bucket `inbox` tạm, tự xóa sau N ngày.
+4. **DQ ở mọi khối**, kết quả về một nơi (OpenMetadata).
+5. **Nguồn ngoài** (API đối tác, file sở, camera) đi qua gateway, có nhật ký. **Nguồn nội bộ** (DB ứng dụng do mình nắm) đọc thẳng cho batch (Trino) và CDC (Debezium), không qua gateway (ADR-004 mục A+).
 
-| Thành phần | Container | Cổng (127.0.0.1) | Profile |
-|---|---|---|---|
-| Gateway (giả lập WSO2) | ioc-gateway | – | lakehouse |
-| SeaweedFS S3 | ioc-seaweedfs | 8333 | lakehouse |
-| Trino 483 | ioc-trino | 8443 (HTTPS) | lakehouse |
-| dbt-trino, loader | (chạy theo lệnh) | – | tools + lakehouse |
-| Airflow 3.4 (Cosmos, OpenLineage) | ioc-airflow | 8085 | orchestration |
-| Marquez (lineage) + web | ioc-marquez, ioc-marquez-web | 5000, 3010 | lineage |
-| Apache Superset 6.1 (BI) | ioc-superset | 8088 | bi |
-| Trang HTML IoT (viewer FastAPI + Leaflet + Chart.js) | ioc-iot-viewer | 8800 | iot |
-| Storage S3 (SeaweedFS admin) — duyệt bucket landing/lakehouse/backup, file Parquet Iceberg, dung lượng | ioc-seaweedfs-admin | 12535 | lakehouse |
-
-Bật toàn bộ: `set -a; . ./.env; set +a; docker compose --profile lakehouse --profile orchestration --profile bi up -d`
-
----
-
-> (Phần cũ) Trạng thái ngày 01/12/2026 trước khi chuyển lakehouse (nhắc tới Metabase/DBeaver là bản cũ; nay BI = Superset, xem ADR-003). Chi tiết vận hành: [dwh-pipeline-guide.md](../archive/dwh-pipeline-guide.md),
-> nguồn ngoài: [external-sources-guide.md](../guides/external-sources-guide.md), schema nguồn: [schema-public-chi-tiet.md](../reference/schema-public-chi-tiet.md)
-> và [schema-cac-nhom-chi-tiet.md](../reference/schema-cac-nhom-chi-tiet.md).
-
-> **Sơ đồ dạng ảnh** (xuất bằng Graphviz, nguồn `.dot` để sửa rồi render lại):
-> - Kiến trúc tổng thể: [`diagrams/kien-truc-tong-the.png`](diagrams/kien-truc-tong-the.png) · [`.svg`](diagrams/kien-truc-tong-the.svg)
-> - Luồng dữ liệu theo tầng: [`diagrams/luong-du-lieu-theo-tang.png`](diagrams/luong-du-lieu-theo-tang.png) · [`.svg`](diagrams/luong-du-lieu-theo-tang.svg)
-> - Render lại: `cd docs/architecture/diagrams && dot -Tsvg <tên>.dot -o <tên>.svg && dot -Tpng -Gdpi=130 <tên>.dot -o <tên>.png`
-
-## 1. Tổng quan (logical)
+## 2. Sơ đồ
 
 ```mermaid
 flowchart LR
-  subgraph SRC["Nguồn dữ liệu"]
-    APP["Ứng dụng IOC (web)\ncán bộ nhập · trình · duyệt"]
-    PG["ioc_laocai\nPostgreSQL 18 · 18 schema · 908 bảng\n(bản restore UAT, container ioc-laocai-pg18 :5433)"]
-    FILES["Nguồn ngoài\nCSV / XLSX\n(data/inbox, data/samples/demo)"]
-    DB2["DB khác\n(Postgres: fdw · khác: qua file)"]
+  subgraph B1["① NGUỒN"]
+    S1["DB nghiệp vụ IOC"]
+    S2["File sở ngành (máy trạm, thư mục theo ngày)<br/>+ tool thu thập ioc-collector 🔄 (chỉ đi ra)"]
+    S3["API trạm quan trắc"]
+    S4["Camera RTSP x9"]
   end
-
-  subgraph ING["Ingest (chỉ đọc, có hợp đồng)"]
-    FDW["postgres_fdw\nrole dwh_reader\nquyền theo bảng/cột"]
-    LDR["loader (Python)\nkiểm tra hợp đồng cột\ndata/contracts/*.yml"]
+  subgraph B2["② GATEWAY"]
+    G1["Nginx: DB, API"]
+    G2["Cổng S3 (HTTPS): hộp inbox TẠM 🔄<br/>khóa riêng từng sở"]
+    G3["MediaMTX: RTSP→HLS"]
   end
-
-  subgraph DWH["Data Warehouse — ioc-dwh-pg · Postgres 18 · DB ioc_dwh :5434"]
-    direction TB
-    RAW["RAW · 108 bảng\nbản sao 1:1, bỏ cột nhạy cảm\n+ raw.ext_* (schema-on-read)"]
-    SIL["SILVER · 20 bảng\nstg_* hợp nhất 6 kho\n4 model CANONICAL có dbt contract\n+ adapter ext_*"]
-    GOLD["GOLD · 19 bảng\ndim_* · fct_* · dq_*"]
-    RAW --> SIL --> GOLD
+  subgraph B3["③ LAKEHOUSE"]
+    L1["raw: Iceberg trên SeaweedFS<br/>+ _source_file, _sha256"]
+    L2["Redpanda: CDC + IoT"]
   end
-
-  DBT["dbt-runner\ndbt-core 1.10 + dbt-postgres\nbuild · test · macro"]
-  MB["Metabase :3000\n6 dashboard · 54 card\nrole bi_reader (chỉ gold)"]
-  DBV["DBeaver / SQL client\nbi_reader :5434"]
-
-  APP --> PG
-  PG --> FDW --> RAW
-  FILES --> LDR --> RAW
-  DB2 -. "mở rộng" .-> FDW
-  DBT -- "transform" --> DWH
-  GOLD --> MB
-  GOLD --> DBV
+  subgraph B4["④ WAREHOUSE"]
+    W1["silver"] --> W2["dwh: dim · fact"] --> W3["mart theo lĩnh vực"]
+  end
+  subgraph B5["⑤ KHAI THÁC"]
+    U1["Superset: 7 dashboard"]
+    U2["Trang HTML IoT: bản đồ · cảnh báo · camera"]
+  end
+  S1 --> G1 --> L1
+  S2 --> G2 --> L1
+  S3 --> G1
+  G1 --> L2 --> L1
+  S4 --> G3 --> U2
+  L1 --> W1
+  W3 --> U1
+  W3 --> U2
+  ETL["ETL / ĐIỀU PHỐI — Airflow: nạp file · poller · Debezium · dbt"]
+  GOV["QUẢN TRỊ — OpenMetadata 🔄: danh mục · lineage · DQ theo khối"]
+  B2 ~~~ ETL
+  ETL ~~~ GOV
 ```
 
-## 2. Triển khai (Docker Compose, một máy WSL2)
+Luồng IoT nóng (không qua warehouse): poller → TimescaleDB+PostGIS (giữ 10 ngày) → trang HTML; đồng thời ghi Redpanda `iot.stations.raw` → Iceberg → `mart_moi_truong`. Video không đi qua Kafka hay lakehouse, chỉ MediaMTX → HLS → trình duyệt.
 
-```mermaid
-flowchart TB
-  subgraph HOST["WSL2 · 10 GB RAM · 4 CPU"]
-    subgraph NET["docker network: uat_cmc_default"]
-      A["ioc-laocai-pg18\npostgres:18\n0.0.0.0:5433\nvolume ioc_laocai_pg18_data"]
-      B["ioc-dwh-pg\npostgres:18 · mem 1 GB\n127.0.0.1:5434\nvolume ioc_dwh_pg_data\nDB: ioc_dwh + metabase"]
-      C["ioc-metabase\nmetabase:v0.58.37 · mem 1.5 GB\n127.0.0.1:3000"]
-      D["dbt (profile tools)\nmem 768 MB · chạy theo yêu cầu"]
-      E["loader (profile tools)\nmem 256 MB · chạy theo yêu cầu"]
-    end
-  end
-  B -- "postgres_fdw (chỉ đọc)" --> A
-  D -- "dbt build" --> B
-  E -- "ghi raw.ext_*" --> B
-  C -- "metadata: DB metabase\ndữ liệu: schema gold" --> B
-```
+## 3. Năm khối
 
-| Container | Image | Cổng | Vai trò | Ghi chú |
-|---|---|---|---|---|
-| `ioc-laocai-pg18` | postgres:18 | 5433 (mọi interface) | Nguồn | Không sửa; chỉ thêm role `dwh_reader` |
-| `ioc-dwh-pg` | postgres:18 | 127.0.0.1:5434 | Warehouse | raw/silver/gold, `src_*` (foreign), DB `metabase` |
-| `ioc-metabase` | metabase/metabase:v0.58.37 | 127.0.0.1:3000 | BI | Locale `en` |
-| `dbt` | ioc-dbt:local | – | Transform | Profile `tools`, `docker compose run --rm dbt …` |
-| `loader` | ioc-loader:local | – | Nạp file ngoài | Profile `tools` |
+| Khối         | Thành phần                                                                                                                                                                                                                                                                                                   | Trạng thái                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| ① Nguồn     | DB `ioc_laocai` (Postgres, chỉ đọc); file CSV/XLSX sở ngành; API đối tác `iot.ccam.io.vn`; 9 camera (6 Lào Cai, 3 Trấn Yên)                                                                                                                                                                     | ✅                                                  |
+| ② Gateway    | Nginx giả lập WSO2 (DB, API, nhật ký); **cổng S3 HTTPS + bucket `inbox` tạm** (khóa riêng từng sở, chỉ ghi `inbox/<sở>/`, tự xóa sau N ngày); tool thu thập `ioc-collector` cài ở máy trạm sở, chỉ kết nối đi ra; MediaMTX 1.21 (RTSP qua TCP → HLS, `sourceOnDemand`) | Nginx ✅ · MediaMTX ✅ · cổng S3 + tool 🔄       |
+| ③ Lakehouse  | SeaweedFS 4.53 (S3, UI :12535); Iceberg (catalog JDBC, warehouse `s3://lakehouse/warehouse`); Redpanda + Kafka Connect (Debezium, Iceberg sink); raw giữ 1:1 trừ PII, cột `_loaded_at, _run_id, _op`                                                                                                    | ✅ (bỏ landing, thêm `_source_file/_sha256` 🔄) |
+| ④ Warehouse  | Trino 483 (HTTPS, phân quyền file); dbt-trino: silver (4 model canonical `contract: enforced`) → dwh (`dim_*`, `fct_*`) → mart_* (16 bảng)                                                                                                                                                          | ✅                                                  |
+| ⑤ Khai thác | Superset 6.1 (7 dashboard, user `bi` chỉ đọc `mart_*`); trang HTML IoT :8800 (bản đồ Leaflet, biểu đồ, cảnh báo, camera HLS)                                                                                                                                                                    | ✅                                                  |
 
-## 3. Luồng dữ liệu theo tầng
+## 4. Dải ETL / điều phối: Airflow 3.4 (+ Cosmos)
 
-```mermaid
-flowchart LR
-  subgraph S1["Nguồn nội bộ IOC"]
-    P1["public.report_*\n(kho stc)"]
-    P2["5 schema engine\nphuonglaocai · xatranyen\nkhcnbc · snnmt · syt"]
-    P3["7 schema ioc_*_bieu\nbiểu phẳng đã duyệt\n~600 bảng"]
-    P4["tinh_uy · skhcn\nioc_dean_xhcn · ioc_dieu_hanh\ntsc_* tài sản công"]
-  end
-  subgraph S2["Nguồn ngoài"]
-    X1["forms.csv · sheets.csv\nvalues.xlsx (demo)"]
-  end
+Một nơi để xem và chạy mọi bước. Pool `dbt_heavy` (2 slot).
 
-  subgraph RAW["raw"]
-    R1["raw_<schema>__<bảng>\n102 bảng"]
-    R2["raw_bieu_so_lieu__<kho>\nunpivot → dạng dài\n+ ma_dong"]
-    R3["raw.ext_demo__*\n+ ext_load_log"]
-  end
-  subgraph SIL["silver"]
-    C1["CANONICAL (contract enforced)\nstg_report_form · stg_report_sheet\nstg_bieu_danh_muc · stg_bieu_so_lieu"]
-    C2["stg_nguoi_dung · stg_org_unit\nstg_audit_record · stg_tinh_uy_chi_tieu\nstg_skhcn_so_lieu · stg_tai_san_cong …"]
-    C3["ext_demo__* adapter"]
-  end
-  subgraph GOLD["gold"]
-    G1["dim_bieu · dim_don_vi\ndim_nguoi_dung · dim_ky"]
-    G2["fct_trang_thai_bieu\nfct_so_lieu_da_duyet\nfct_chi_tieu_tinh_uy / skhcn\nfct_nhiem_vu · fct_phan_anh\nfct_tien_do_de_an_xhcn\nfct_tai_san_cong\nfct_hoat_dong_nguoi_dung"]
-    G3["dq_acl_mo_coi · dq_han_nop_mo_coi\ndq_sheet_* · dq_so_lieu_phang_trung_o\ndq_ket_qua_tong_hop"]
-  end
+| Bước ETL               | Công cụ thực thi                                                                                                                                                          | Khối  | DAG / lịch                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------- |
+| Nạp file → raw         | task Airflow chạy module `src/data_loader` (hợp đồng cột; không có container riêng; `S3KeySensor` phát hiện file mới ở `inbox/`)                           | ②→③ | `ingest_files_demo` (theo inbox)    |
+| Nạp API trạm           | poller (retry, rate limit)                                                                                                                                                   | ①→③ | chạy liên tục 30 giây/lần        |
+| CDC DB nghiệp vụ       | Debezium + Kafka Connect → Iceberg                                                                                                                                          | ①→③ | liên tục; `connect_watchdog` canh |
+| raw→silver→dwh→mart   | dbt-core + dbt-trino chạy trong Airflow qua Cosmos (mỗi model = 1 task, test sau từng model); dbt chỉ sinh và điều khiển SQL, **Trino là engine tính toán** | ③→④ | `ingest_raw_*` 02:00 → `core_silver_dwh` → `mart_*`             |
+| Bảo trì Iceberg        | compaction, expire snapshot                                                                                                                                                  | ③     | `iceberg_maintenance` 03:30         |
+| Cảnh báo IoT (8 luật) | SQL trên TimescaleDB                                                                                                                                                        | ⑤     | `iot_alerts` 5 phút                |
 
-  P1 & P2 & P4 --> R1
-  P3 --> R2
-  X1 -- "loader + hợp đồng" --> R3
-  R1 --> C1 & C2
-  R2 --> C1
-  R3 --> C3 --> C1
-  C1 & C2 --> G1 & G2 & G3
-```
+## 5. Dải quản trị dữ liệu: OpenMetadata 🔄
 
-## 4. Bảo mật theo lớp
+OpenMetadata 2.1.1 (UI :8585) dùng DB `openmetadata` trong `ioc-dwh-pg`, Elasticsearch heap 512 MB; ingestion bằng CLI từ Airflow, không chạy container ingestion kèm sẵn.
+Vai trò: **danh mục** (mọi bảng/topic/dashboard), **lineage** (nhận OpenLineage từ Airflow/dbt), **DQ theo khối**, **nhãn PII**, **thông báo**.
+OpenMetadata **đọc và hiển thị**; nơi *sinh* kết quả DQ vẫn là dbt test và model `dq_*`.
 
-```mermaid
-flowchart LR
-  A["Nguồn ioc_laocai"] -- "L1: dwh_reader chỉ SELECT\ncấp quyền cột, chặn PasswordHash,\nCCCD, token, snapshot, asxh_*" --> B["foreign tables src_*"]
-  B -- "L2: select_except ở raw\nloại cột nhạy cảm" --> C["raw"]
-  C -- "L3: test dbt\nassert-raw-khong-chua-cot-nhay-cam" --> D["silver / gold"]
-  D -- "L4: bi_reader chỉ gold\nraw/silver bị REVOKE" --> E["Metabase · DBeaver"]
-```
+### Bản đồ DQ theo khối
 
-| Thành phần | Tài khoản | Quyền |
-|---|---|---|
-| Nguồn | `dwh_reader` | SELECT theo bảng/cột, `default_transaction_read_only` |
-| DWH | `dwh` | Chủ DB, dbt và loader dùng |
-| DWH | `bi_reader` | Chỉ SELECT schema `gold` |
-| DWH | `metabase` | Chỉ DB metadata `metabase` |
-| Mật khẩu | `.env` | Gitignore; sinh bằng `openssl rand -hex 16` |
+| Khối         | Kiểm tra                                                                                                                                          | Nơi sinh kết quả   | Khi lỗi                               |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | -------------------------------------- |
+| ① Nguồn     | Profiler số dòng, null, trùng khóa trên DB gốc 🔄                                                                                            | OpenMetadata          | Cảnh báo, không chặn               |
+| ② Gateway    | Xác thực khóa từng sở, hợp đồng cột (`data/contracts/*.yml`), sha256, **sở không gửi file đúng ngày**, chuẩn hóa JSON API | loader / poller       | Từ chối file, ghi `gov.ingest_log` |
+| ③ Lakehouse  | Đối chiếu số dòng + chữ ký + 50 mẫu/bảng                                                                                                  | `gov.recon_result`  | Đánh dấu run lỗi                   |
+| ④ Warehouse  | `unique`, `not_null`, `relationships`, `accepted_values`; model `dq_*`                                                                   | dbt test              | Model phụ thuộc bị bỏ qua          |
+| ⑤ Khai thác | Độ tươi dữ liệu mart, heartbeat poller 🔄                                                                                                    | OpenMetadata / viewer | Cảnh báo webhook                     |
 
-## 5. Các điểm chặn chất lượng (quality gates)
+## 6. Bỏ gì, giữ gì
 
-| Tầng | Cơ chế | Hành vi khi lỗi |
-|---|---|---|
-| Nguồn ngoài → raw | Hợp đồng file (`data/contracts/*.yml`) | Từ chối cả file, giữ raw cũ, ghi `ext_load_log` |
-| raw → silver | Adapter chọn cột theo tên; `contract: enforced` trên 4 model canonical | Build thất bại ở model đó |
-| silver → gold | Test `unique`, `not_null`, `relationships`, `accepted_values` | Test fail, model phụ thuộc bị bỏ qua |
-| Giám sát | Mart `dq_*` + dashboard "Chất lượng dữ liệu" | Hiển thị số dòng lỗi theo kiểm tra |
+| Quyết định                        | Hạng mục                                                                                                                                                                | Điều kiện                              |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| **Bỏ ngay**                   | Tầng landing S3; NiFi (chưa từng dùng); Marquez, `lineage_registry`, `emit-static-lineage.py`, `lineage_events.py` (đã gỡ 03/12) | —                                        |
+| **Bỏ khi thử nghiệm đạt** | phần xem DQ tự viết (`gov.*` hiển thị, dashboard D2); `pii_register` làm nguồn chính | Mục C ADR-004                            |
+| **Giữ**                       | dbt + test + `dq_*`; Trino `rules.json`; 8 luật cảnh báo IoT; `connect_watchdog`; reconcile                                                                      | Không có công cụ nào khác làm thay |
 
-## 6. Vận hành & thành phần chưa có
+## 7. Triển khai và tài nguyên
 
-| Đã có | Chưa có |
-|---|---|
-| Chạy tay: `dbt build`, `loader`, `provision-metabase.py` | (đã có Airflow từ 01/12/2026; còn thiếu: HA, auth thật thay SimpleAuthManager) |
-| Full refresh raw (~3 phút) | Incremental, CDC |
-| Test DQ trong dbt, dashboard DQ | `dbt source freshness`, cảnh báo Slack/email |
-| 1 máy, 1 môi trường | Backup DWH, CI/CD, môi trường staging/prod tách biệt |
-| Nguồn ngoài dạng file (đã kiểm thử 17 kịch bản) | DB ngoài không phải Postgres (chưa thử) |
+Docker Compose trên một máy WSL2 (10 GB RAM; có thể 32 GB sau này). Mọi dịch vụ đặt `mem_limit`, chỉ bind `127.0.0.1`.
 
-## 7. Cấu trúc thư mục liên quan
+| Thành phần                              | Container                                 | Cổng            | Profile       | RAM giới hạn |
+| ----------------------------------------- | ----------------------------------------- | ---------------- | ------------- | -------------- |
+| Gateway Nginx                             | ioc-gateway                               | –               | lakehouse     | –             |
+| SeaweedFS S3 + admin UI                   | ioc-seaweedfs, -admin                     | 8333, 12535      | lakehouse     | 512 MB         |
+| Trino                                     | ioc-trino                                 | 8443             | lakehouse     | 1,5 GB         |
+| Airflow                                   | ioc-airflow                               | 8085             | orchestration | 1,5 GB         |
+| Superset                                  | ioc-superset                              | 8088             | bi            | 1,5 GB         |
+| Redpanda, Kafka Connect                   | ioc-redpanda, ioc-kafka-connect           | –               | cdc           | 0,75 / 1,25 GB |
+| DB IoT, poller, viewer                    | ioc-iot-*                                 | 8800             | iot           | ~0,8 GB        |
+| MediaMTX                                  | ioc-mediamtx                              | 8888, 8889, 9997 | iot           | –             |
+| **OpenMetadata + Elasticsearch** 🔄 | ioc-openmetadata, ioc-openmetadata-search | 8585             | governance    | 1,3 + 1,1 GB   |
 
-```
-UAT_cmc/
-├── docker-compose.yml          # 5 service: postgres, dwh-postgres, dbt, loader, metabase
-├── .env                        # mật khẩu (gitignore)
-├── backups/ioc-uat-20261126/   # dump nguồn
-├── data/                       # contracts/ · samples/demo/ · inbox/ (nguồn ngoài thật)
-├── scripts/dwh/                # init-dwh.sh · create-source-reader.sql · generate-dbt-raw-layer.py
-│                               # provision-metabase.py · metabase_dashboards.py · test-external-source.sh
-├── legacy/dbt_postgres/                    # models/{raw,silver,gold} · macros/ · tests/
-├── src/data_loader/            # load_files.py · contract_validation.py
-└── docs/                       # tài liệu
-```
+Bật: `docker compose --profile lakehouse --profile orchestration --profile bi --profile iot --profile cdc --profile governance up -d`.
+Trên máy 10 GB, OpenMetadata chạy chật; chạy đầy đủ nên dùng máy 32 GB.
+
+## 8. Bảo mật
+
+- Nguồn: chỉ đọc (`dwh_reader`, quyền theo cột); PII bị loại ở raw; bucket `inbox` có PII nhưng tự xóa sau N ngày; khóa theo từng sở, thu hồi được.
+- Trino: HTTPS, mật khẩu, phân quyền file (`bi` chỉ đọc `mart_*`, `dbt` ghi theo tầng).
+- Mật khẩu/khóa chỉ ở `.env` (gitignore). Camera: mật khẩu chỉ ở `.env`, cần đổi mật khẩu và đóng cổng RTSP công khai khi bên camera xử lý xong.
+- Camera chỉ lên được từ mạng đã được cho phép; từ mạng CMC cần mở cổng hoặc allowlist (xem [camera-connection-troubleshooting](../guides/camera-connection-troubleshooting.md)).
+
+## 9. Việc còn mở
+
+1. Chốt N ngày cho bucket `inbox`; viết tool `ioc-collector` (Windows? cách cài/cập nhật/cấp-thu hồi khóa).
+2. Kết quả thử nghiệm OpenMetadata (checklist ADR-004 mục 3) → quyết định gỡ phần ở mục 6.
+3. Loader: bỏ nhánh landing, thêm `_source_file`, `_sha256`; sửa doc nhắc landing.
+4. Tự động hóa làm mới IP camera Trấn Yên (DAG hoặc cron) và tính bền path sau restart MediaMTX.
+5. Kênh cảnh báo thật (`ALERT_WEBHOOK_URL`).

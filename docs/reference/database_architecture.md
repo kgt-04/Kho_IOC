@@ -48,6 +48,7 @@ Tài liệu này phân tích chi tiết toàn bộ cấu trúc, các miền nghi
 ## 3. Khám Phá Chi Tiết Các Mô Hình Dữ Liệu Lõi (Core Models)
 
 ```mermaid
+%%{init: {'flowchart': {'curve': 'stepAfter'}}}%%
 erDiagram
     org_unit ||--o{ AspNetUsers : "chứa người dùng"
     AspNetUsers ||--o{ report_sheet : "thay đổi / nộp"

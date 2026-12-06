@@ -2,6 +2,9 @@
 
 ## ĐIỀU CHỈNH PHẠM VI (01/12/2026, theo chủ dự án) — thay phần dưới nếu mâu thuẫn
 
+### 10b. Xem camera RTSP trên trang IoT (02/12/2026) — ĐÃ DỰNG phần server + UI, chờ camera trả lời RTSP trở lại
+`ioc-mediamtx` (compose profile `iot`) + trình phát riêng trong trang :8800 (khu phát chính, toàn màn hình, danh sách 9 camera, `/api/cameras`). 6 camera Lào Cai đã khai báo, 3 Trấn Yên chờ IP; lưới snapshot hoãn. Chi tiết, lỗi RTSP hiện tại: [reports/phase-17-camera-live-view-results.md](reports/phase-17-camera-live-view-results.md).
+
 ### 10a. Ghép stack trạm quan trắc IoT (làm trên máy 16 GB)
 Nguồn: code của chủ dự án `src/iot_station` (= plans/261201-1038-camera-360-iot-pipeline): API đối tác → poller → Postgres + PostGIS + TimescaleDB → viewer Leaflet + Grafana (đã có alert).
 - Poller gọi API đối tác **qua gateway** (reverse proxy HTTP, nhật ký) — điều chỉnh A2.
@@ -17,6 +20,8 @@ Nguồn: code của chủ dự án `src/iot_station` (= plans/261201-1038-camera
 poller → gateway `/iot-partner/` → API; ghi kép Redpanda `iot.stations.raw` → Iceberg `raw.iot__stations_raw` → dbt
 `stg_iot_measurements` → `fct_iot_measurements` → `mart_moi_truong.{gia_tri_moi_nhat,theo_gio}` → Metabase dashboard 7;
 retention nóng 10 ngày; đối chiếu ghi `gov.recon_result` (layer `iot`). Test kỹ + việc còn mở: [reports/phase-10a-iot-results.md](reports/phase-10a-iot-results.md).
+
+**Cập nhật pha 14 (01/12/2026):** phần 10a nay có thêm cảnh báo hiện trên trang HTML (`/api/alerts`, bảng `alert_events`/`alert_state`) và lineage poller → TimescaleDB/Kafka → Iceberg → mart trong Marquez; xem [báo cáo pha 14](reports/phase-14-alerts-ui-lineage-results.md).
 
 ### 10b. Camera RTSP (sau này, khi có camera thật)
 - Video **không đi qua Kafka**: media server (vd MediaMTX) nhận RTSP → phát lại WebRTC/HLS cho trình duyệt; xác thực + giới hạn truy cập qua gateway.
