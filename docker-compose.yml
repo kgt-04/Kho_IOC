@@ -36,7 +36,6 @@ services:
       DWH_METABASE_PASSWORD: ${DWH_METABASE_PASSWORD:?Thiếu DWH_METABASE_PASSWORD trong .env}
       ICEBERG_CATALOG_PASSWORD: ${ICEBERG_CATALOG_PASSWORD:?Thiếu ICEBERG_CATALOG_PASSWORD trong .env}
       AIRFLOW_PG_PASSWORD: ${AIRFLOW_PG_PASSWORD:?Thiếu AIRFLOW_PG_PASSWORD trong .env}
-      MARQUEZ_PG_PASSWORD: ${MARQUEZ_PG_PASSWORD:?Thiếu MARQUEZ_PG_PASSWORD trong .env}
       SUPERSET_PG_PASSWORD: ${SUPERSET_PG_PASSWORD:?Thiếu SUPERSET_PG_PASSWORD trong .env}
     ports:
       - "127.0.0.1:${DWH_PORT:-5434}:5432"
@@ -55,29 +54,32 @@ services:
 
   # (Đã gỡ 01/12/2026: service `dbt` của DWH Postgres cũ — mã tham chiếu ở legacy/dbt_postgres, sao lưu backups/dwh-legacy-20261201)
 
-  # Nạp file CSV/XLSX nguồn ngoài -> landing S3 + iceberg.raw.ext_*:
-  #   docker compose --profile tools --profile lakehouse run --rm loader --source demo --dir /data/samples/demo
-  loader:
-    profiles: ["tools"]
-    build: ./src/data_loader
-    image: ioc-loader:local
+  # Nạp file CSV/XLSX nguồn ngoài: do Airflow (DAG ingest_files_*) chạy src/data_loader/load_files.py, không có container loader riêng (ADR-004).
+
+  # CAMERA RTSP (pha 10b, profile `iot`): MediaMTX kéo RTSP (TCP) camera Lào Cai -> HLS :8888 / WebRTC :8889; API trạng thái :9997.
+  #   Chỉ kéo khi có người xem (sourceOnDemand), KHÔNG ghi hình. Mật khẩu camera lấy từ .env (không nằm trong file git).
+  #   Trấn Yên (ty1-ty3): CHƯA có IP -> chưa khai báo path. Khi có CAM_TRANYEN_HOST thật, thêm 3 dòng dạng
+  #     MTX_PATHS_TY1_SOURCE: rtsp://${CAM_TRANYEN_USER}:${CAM_TRANYEN_PASS_URLENC}@${CAM_TRANYEN_HOST}:1558/media/video1  (ty2, ty3: cổng/đường dẫn theo camera)
+  mediamtx:
+    profiles: ["iot"]
+    image: bluenviron/mediamtx:1.21.4
+    container_name: ioc-mediamtx
+    restart: unless-stopped
     mem_limit: 256m
-    user: "${DBT_UID:-1000}:${DBT_GID:-1000}"
-    environment:
-      TRINO_HOST: trino
-      TRINO_PORT: "8443"
-      TRINO_DBT_PASSWORD: ${TRINO_DBT_PASSWORD:?Thiếu TRINO_DBT_PASSWORD trong .env}
-      TRINO_CERT: /certs/trino-cert.pem
-      S3_ENDPOINT: http://seaweedfs:8333
-      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Thiếu S3_ACCESS_KEY trong .env}
-      S3_SECRET_KEY: ${S3_SECRET_KEY:?Thiếu S3_SECRET_KEY trong .env}
-      DATA_DIR: /data
     volumes:
-      - ./data:/data
-      - ./infra/trino/secrets/trino-cert.pem:/certs/trino-cert.pem:ro
-    depends_on:
-      trino:
-        condition: service_started
+      - ./infra/mediamtx/mediamtx.yml:/mediamtx.yml:ro
+    environment:
+      MTX_PATHS_KT1_SOURCE: rtsp://${CAM_LAOCAI_USER:-}:${CAM_LAOCAI_PASS_URLENC:-}@${CAM_KT1_RTSP_HOSTPORT:-}
+      MTX_PATHS_KT2_SOURCE: rtsp://${CAM_LAOCAI_USER:-}:${CAM_LAOCAI_PASS_URLENC:-}@${CAM_KT2_RTSP_HOSTPORT:-}
+      MTX_PATHS_KT3_SOURCE: rtsp://${CAM_LAOCAI_USER:-}:${CAM_LAOCAI_PASS_URLENC:-}@${CAM_KT3_RTSP_HOSTPORT:-}
+      MTX_PATHS_KT4_SOURCE: rtsp://${CAM_LAOCAI_USER:-}:${CAM_LAOCAI_PASS_URLENC:-}@${CAM_KT4_RTSP_HOSTPORT:-}
+      MTX_PATHS_CL1_SOURCE: rtsp://${CAM_LAOCAI_USER:-}:${CAM_LAOCAI_PASS_URLENC:-}@${CAM_CL1_RTSP_HOSTPORT:-}
+      MTX_PATHS_CL2_SOURCE: rtsp://${CAM_LAOCAI_USER:-}:${CAM_LAOCAI_PASS_URLENC:-}@${CAM_CL2_RTSP_HOSTPORT:-}
+    ports:
+      - "127.0.0.1:8888:8888"
+      - "127.0.0.1:8889:8889"
+      - "127.0.0.1:9997:9997"
+      - "127.0.0.1:8189:8189/udp"
 
   # (Đã gỡ 01/12/2026, ADR-003: Metabase -> Apache Superset. DB `metabase` trong dwh-postgres giữ nguyên, không xóa;
   #  mã tham chiếu ở legacy/metabase/.)
@@ -132,9 +134,36 @@ services:
     mem_limit: 64m
     volumes:
       - ./infra/gateway:/etc/nginx:ro
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8090}:8081"   # chỉ server HTTP công khai (/ingest/, /video/); không mở 5432/5442
     depends_on:
       postgres:
         condition: service_healthy
+
+  # Cổng nhận file từ tool thu thập: CHỈ truy cập qua gateway (/ingest/), không mở cổng host.
+  # Mount cả ./data để rename staging -> inbox là nguyên tử (cùng một mount); hợp đồng chỉ đọc.
+  ingest-api:
+    profiles: ["lakehouse"]
+    image: python:3.12-alpine
+    container_name: ioc-ingest-api
+    restart: unless-stopped
+    mem_limit: 128m
+    user: "1000:1000"          # khớp uid chủ thư mục data và Airflow
+    command: ["python", "-u", "/app/server.py"]
+    environment:
+      DATA_DIR: /data
+      TZ: "<+07>-7"              # giờ VN cho nhật ký (image alpine không có tzdata)
+      INGEST_MAX_MB: ${INGEST_MAX_MB:-20}      # nhỏ hơn client_max_body_size ở infra/gateway/public-routes.conf
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./src/ingest_api:/app:ro
+      - ./data:/data
+      - ./data/contracts:/data/contracts:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   # Object storage S3 (thay MinIO đã archive): master + volume + filer + S3 trong 1 container ở dev.
   seaweedfs:
@@ -207,26 +236,9 @@ services:
         condition: service_healthy
 
   # dbt trên Trino (spike pha 02; thành dự án chính ở pha 04): docker compose --profile tools run --rm dbt-trino debug
-  dbt-trino:
-    profiles: ["tools"]
-    build: ./src/dbt_lakehouse
-    image: ioc-dbt-trino:local
-    mem_limit: 768m
-    user: "${DBT_UID:-1000}:${DBT_GID:-1000}"
-    working_dir: /usr/app
-    environment:
-      TRINO_HOST: trino
-      TRINO_PORT: "8443"
-      TRINO_DBT_PASSWORD: ${TRINO_DBT_PASSWORD:?Thiếu TRINO_DBT_PASSWORD trong .env}
-      DBT_PROFILES_DIR: /usr/app
-    volumes:
-      - ./src/dbt_lakehouse:/usr/app
-      - ./infra/trino/secrets/trino-cert.pem:/certs/trino-cert.pem:ro
-    depends_on:
-      trino:
-        condition: service_started
+  # dbt chạy trong container airflow (Cosmos; chạy tay: docker exec -w /opt/dbt -e DBT_PROFILES_DIR=/opt/dbt ioc-airflow /opt/venv/bin/dbt <lệnh>); không có container dbt riêng (ADR-004).
 
-  # Điều phối (pha 07b, thay Dagster 01/12/2026): Airflow 3 + Cosmos (dbt từng model = 1 task) + OpenLineage.
+  # Điều phối (pha 07b, thay Dagster 01/12/2026): Airflow 3 + Cosmos (dbt từng model = 1 task).
   #   docker compose --profile lakehouse --profile orchestration up -d --no-deps airflow  ->  http://127.0.0.1:8085
   # Gộp scheduler + dag-processor + api-server trong 1 container (LocalExecutor, không triggerer) cho RAM dev.
   airflow:
@@ -244,7 +256,7 @@ services:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
       AIRFLOW__CORE__DEFAULT_TIMEZONE: Asia/Ho_Chi_Minh
-      AIRFLOW__CORE__PARALLELISM: "2"                 # RAM: tối đa 2 task đồng thời (mỗi task dbt ~200 MB)
+      AIRFLOW__CORE__PARALLELISM: "6"                 # tổng task đồng thời; RAM dbt giữ ở mức 2 nhờ pool dbt_heavy (entrypoint.sh), task nhẹ không phải chờ
       AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "2"
       AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?Thiếu AIRFLOW_FERNET_KEY trong .env}
       AIRFLOW__API__SECRET_KEY: ${AIRFLOW_API_SECRET_KEY:?Thiếu AIRFLOW_API_SECRET_KEY trong .env}
@@ -258,9 +270,7 @@ services:
       AIRFLOW__DAG_PROCESSOR__MIN_FILE_PROCESS_INTERVAL: "300"
       AIRFLOW__API__WORKERS: "1"
       AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://localhost:8085/execution/
-      # OpenLineage -> Marquez (profile lineage); namespace thống nhất ioc-lakehouse
-      AIRFLOW__OPENLINEAGE__NAMESPACE: ioc-lakehouse
-      AIRFLOW__OPENLINEAGE__TRANSPORT: '{"type": "http", "url": "http://marquez:5000", "endpoint": "api/v1/lineage", "timeout": 5}'
+      AIRFLOW__OPENLINEAGE__DISABLED: "true"   # lineage lấy từ dbt vào OpenMetadata (ADR-004)
       DBT_PROJECT_DIR: /opt/dbt
       DBT_PROFILES_DIR: /opt/dbt
       TRINO_HOST: trino
@@ -278,10 +288,16 @@ services:
       ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
       # DAG iot_alerts (thay alert Grafana): đọc DB IoT bằng role chỉ-đọc `reader` (cùng mạng compose; cần profile iot đang chạy)
       IOT_DATABASE_URL: postgresql://reader:${IOT_READER_PASSWORD:-}@iot-db:5432/${IOT_DB_NAME:-}
+      # Ghi sự kiện/trạng thái cảnh báo (bảng alert_events/alert_state) bằng role riêng alert_writer
+      IOT_ALERTS_WRITE_URL: postgresql://alert_writer:${IOT_ALERT_WRITER_PASSWORD:-}@iot-db:5432/${IOT_DB_NAME:-}
+      CONNECTORS_DIR: /opt/lineage/connectors
+      IOT_DB_NAME: ${IOT_DB_NAME:-iot}   # tên dataset lineage (không phải bí mật)
+      CONNECT_URL: http://kafka-connect:8083   # DAG connect_watchdog (profile cdc đang chạy)
     ports:
       - "127.0.0.1:${AIRFLOW_PORT:-8085}:8085"
     volumes:
       - ./src/airflow/dags:/opt/airflow/dags:ro
+      - ./src/airflow/entrypoint.sh:/entrypoint.sh:ro              # sửa entrypoint (vd pool) không cần dựng lại image
       - ./src/dbt_lakehouse:/opt/dbt
       - ./src/data_loader:/opt/loader:ro
       - ./data:/data
@@ -292,48 +308,6 @@ services:
         condition: service_started
       dwh-postgres:
         condition: service_healthy
-
-  # Backend lineage OpenLineage (pha 07b): Marquez API + web UI. Metadata ở DB `marquez` trong dwh-postgres.
-  #   docker compose --profile lineage up -d --no-deps marquez marquez-web  ->  UI http://127.0.0.1:3010, API :5000
-  marquez:
-    profiles: ["lineage"]
-    image: marquezproject/marquez:0.51.1
-    container_name: ioc-marquez
-    restart: unless-stopped
-    mem_limit: 512m
-    environment:
-      MARQUEZ_CONFIG: /opt/marquez/marquez.yml
-      MARQUEZ_PORT: "5000"
-      MARQUEZ_ADMIN_PORT: "5001"
-      POSTGRES_HOST: dwh-postgres
-      POSTGRES_PORT: "5432"
-      POSTGRES_DB: marquez
-      POSTGRES_USER: marquez
-      POSTGRES_PASSWORD: ${MARQUEZ_PG_PASSWORD:?Thiếu MARQUEZ_PG_PASSWORD trong .env}
-      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC"
-    ports:
-      - "127.0.0.1:${MARQUEZ_PORT:-5000}:5000"
-    volumes:
-      - ./infra/marquez/marquez.yml:/opt/marquez/marquez.yml:ro
-    depends_on:
-      dwh-postgres:
-        condition: service_healthy
-
-  marquez-web:
-    profiles: ["lineage"]
-    image: marquezproject/marquez-web:0.51.1
-    container_name: ioc-marquez-web
-    restart: unless-stopped
-    mem_limit: 192m
-    environment:
-      MARQUEZ_HOST: marquez
-      MARQUEZ_PORT: "5000"
-      WEB_PORT: "3000"
-      NODE_OPTIONS: "--max-old-space-size=96"
-    ports:
-      - "127.0.0.1:${MARQUEZ_WEB_PORT:-3010}:3000"
-    depends_on:
-      - marquez
 
   # ===========================================================================
   # CDC (pha 09, profile `cdc`): sandbox Postgres (WAL logic) -> gateway:5442 -> Debezium (Kafka Connect)
@@ -474,9 +448,12 @@ services:
     mem_limit: 128m
     environment:
       PGPASSWORD: ${IOT_DB_PASSWORD}
-    command: ["sh", "-c", "psql -h iot-db -U ${IOT_DB_USER} -d ${IOT_DB_NAME} -v days=${IOT_HOT_RETENTION_DAYS:-10} -f /sql/iot-hot-retention-policy.sql"]
+      IOT_ALERT_WRITER_PASSWORD: ${IOT_ALERT_WRITER_PASSWORD:?Thiếu IOT_ALERT_WRITER_PASSWORD trong .env}
+    # 1) retention/aggregate  2) bảng cảnh báo + role alert_writer (pha 14)
+    command: ["sh", "-c", "psql -h iot-db -U ${IOT_DB_USER} -d ${IOT_DB_NAME} -v days=${IOT_HOT_RETENTION_DAYS:-10} -f /sql/iot-hot-retention-policy.sql && psql -h iot-db -U ${IOT_DB_USER} -d ${IOT_DB_NAME} -v wpw=\"$$IOT_ALERT_WRITER_PASSWORD\" -f /sql/iot-alerts-schema.sql"]
     volumes:
       - ./infra/iot/iot-hot-retention-policy.sql:/sql/iot-hot-retention-policy.sql:ro
+      - ./infra/iot/iot-alerts-schema.sql:/sql/iot-alerts-schema.sql:ro
     depends_on:
       iot-db:
         condition: service_healthy
@@ -511,6 +488,7 @@ services:
     mem_limit: 128m
     environment:   # role chỉ đọc
       DATABASE_URL: postgresql://reader:${IOT_READER_PASSWORD}@iot-db:5432/${IOT_DB_NAME}
+      MEDIAMTX_API_URL: http://mediamtx:9997   # trạng thái camera (cùng mạng compose)
     ports:
       - "127.0.0.1:${IOT_VIEWER_PORT:-8800}:8000"
     depends_on:
@@ -533,6 +511,10 @@ volumes:
     name: ioc_laocai_pg18_data
   dwh_pg_data:
     name: ioc_dwh_pg_data
+  openmetadata-search-data:
+    name: ioc_openmetadata_search_data
+  backup_db_data:
+    name: ioc_backup_db_data
   seaweedfs_data:
     name: ioc_seaweedfs_data
   seaweedfs_admin_data:

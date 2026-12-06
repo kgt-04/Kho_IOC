@@ -1,0 +1,21 @@
+{
+  "_ghi_chu": "Phân loại cách nạp raw. Bảng không liệt kê = full. Chỉ đưa vào khi đã kiểm chứng khóa chính 1 cột + cột mốc NOT NULL (generator kiểm tra lại ở nguồn). Sửa xong chạy generator.",
+  "incremental_watermark": {
+    "public.report_sheet": {"key": "id", "column": "updated_at_utc", "ly_do": "1.627 dòng; mọi mốc sự kiện (đổi/trình/duyệt/trả) đều <= updated_at_utc; 4 dòng chèn lùi ngày được bắt bằng so cặp (khóa, mốc)"},
+    "public.report_version": {"key": "id", "column": "updated_at_utc", "ly_do": "3.268 dòng; có updated_at_utc; 4 dòng chèn lùi ngày được bắt bằng so cặp (khóa, mốc)"}
+  },
+  "append": {
+    "public.audit_record": {"key": "id", "column": "created_at_utc", "ly_do": "nhật ký, không có cột cập nhật"},
+    "public.report_cell_change": {"key": "id", "column": "at_utc", "ly_do": "nhật ký sửa ô, không có cột cập nhật"},
+    "phuonglaocai.report_cell_change": {"key": "id", "column": "at_utc", "ly_do": "nhật ký sửa ô (engine lớn nhất; engine khác < 250 dòng nên giữ full)"}
+  },
+  "full_co_ly_do": {
+    "*.report_cell": "không có cột thời gian (public ~1,44 triệu dòng); đã có CDC riêng (models/raw/cdc)",
+    "*.report_row": "không có cột thời gian; đã có CDC riêng (models/raw/cdc)",
+    "public.report_form": "269 dòng; 135 dòng có mốc sự kiện/tạo lớn hơn updated_at_utc",
+    "ioc_stc_bieu.tsc_*": "lớn (~766 nghìn dòng) nhưng nap_luc chỉ có default now() khi chèn, không trigger; chưa chứng minh được sửa dòng có đổi mốc. Cần dev IOC xác nhận",
+    "tinh_uy.fact_data_model": "cap_nhat_luc cùng một giá trị cho cả bảng (nạp một lượt), chưa kiểm chứng được",
+    "public.auth_session, public.background_job_run": "dòng bị cập nhật sau khi tạo, không có cột cập nhật",
+    "còn lại": "bảng nhỏ (dưới vài nghìn dòng) hoặc không có mốc: full rẻ và đơn giản"
+  }
+}

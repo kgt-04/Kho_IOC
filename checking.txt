@@ -1,0 +1,111 @@
+
+  UI: Metabase (6+1 dashboard)
+  Địa chỉ: http://localhost:3000
+  Tài khoản: admin@ioc-dwh.example.com
+  Biến mật khẩu trong .env: MB_ADMIN_PASSWORD
+  ────────────────────────────────────────
+  UI: Dagster (lịch chạy, lineage, asset check)
+  Địa chỉ: http://localhost:3070
+  Tài khoản: không cần đăng nhập (chỉ mở ở localhost)
+  Biến mật khẩu trong .env: –
+  ────────────────────────────────────────
+  UI: Trino Web UI (theo dõi truy vấn)
+  Địa chỉ: https://localhost:8443/ui
+  Tài khoản: admin
+  Biến mật khẩu trong .env: TRINO_ADMIN_PASSWORD
+  ────────────────────────────────────────
+  UI: Grafana IoT (trạm quan trắc, alert)
+  Địa chỉ: http://localhost:3300
+  Tài khoản: admin
+  Biến mật khẩu trong .env: IOT_GRAFANA_ADMIN_PASSWORD
+  ────────────────────────────────────────
+  UI: Viewer bản đồ trạm
+  Địa chỉ: http://localhost:8800
+  Tài khoản: theo cấu hình stack của bạn
+  Biến mật khẩu trong .env: –
+  ────────────────────────────────────────
+  UI: DBeaver vào lakehouse (Trino)
+  Địa chỉ: localhost:8443, SSL
+  Tài khoản: bi (chỉ đọc mart) / admin
+  Biến mật khẩu trong .env: TRINO_BI_PASSWORD / TRINO_ADMIN_PASSWORD
+  ────────────────────────────────────────
+  UI: DBeaver vào DB nguồn IOC
+  Địa chỉ: localhost:5433, DB ioc_laocai
+  Tài khoản: postgres
+  Biến mật khẩu trong .env: postgres (mặc định của bản UAT restore)
+
+  Xem mật khẩu, gõ ngay trong ô chat:
+  ! grep -E
+  "^(MB_ADMIN_PASSWORD|TRINO_ADMIN_PASSWORD|TRINO_BI_PASSWORD|IOT_GRAFANA_ADMIN_PASSWORD)="
+  /home/thanh/UAT_cmc/.env
+
+  Lưu ý:
+  - Trino dùng chứng chỉ tự ký, nên trình duyệt sẽ cảnh báo. Bấm "Advanced → Proceed" là vào
+    được. Trong DBeaver, bật SSL và tắt kiểm tra chứng chỉ, hoặc nạp file
+    infra/trino/secrets/trino-cert.pem.
+  - Đường dẫn file cert có thể đổi sau khi agent cấu trúc lại repo xong. Tôi sẽ cập nhật lại
+    trong README v1.
+  - SeaweedFS (localhost:8333) chỉ có API S3, không có giao diện web. Dùng S3_ACCESS_KEY và
+    S3_SECRET_KEY với công cụ S3 như WinSCP hoặc S3 Browser nếu muốn duyệt file.
+
+
+
+
+
+
+
+
+
+1. các file tĩnh ví dụ ở sở y tế thì họ sẽ để vào 1 máy trạm nào đó, chia thư mục theo ngày chẳng hạn , chúng ta cần phải nghiên cứ gateway hoặc cách nào đó chuẩn product để lấy được data từ họ, chứ chắc chắn kp chọc thẳng loader py vào mà làm gì được
+2. hoàn toàn chưa có data quality ở nhiều bước, ingest chưa có, có một chút ở raw check thôi. Chúng ta nên nghiên cứu thằng openmetadata để tích hợp vào dùng làm DQ. chúng được vào từng khối để DA chứ, ví dụ khối nguồn, khối gateway, khối lakehouse, khối warehouse (tôi nghĩ thằng đấy cover được hết đấy)
+3. ETL có ở nhiều bước nhưng chưa thấy ở đâu cả, mục đích là dùng cái gì ETL thì chỉ nó có thể dùng được ở nhiều chỗ, cần thể hiện được ra 
+
+
+
+
+
+1. ok cho là có sftp đi, thì dùng airflow thêm nifi làm gì nữa. Cái này tôi chưa rõ, tôi expect là sftp nhưng bên khách hàng rất lowtech, thực tế triển khai cho các sở như thế nào?
+2. openmetadata dùng được thì bỏ các phần thừa nếu openmetadata có thể cover được hết
+
+
+
+mình đâu cần landing s3, để vào raw là được mà , ném vào landing xong cũng không làm gì chẳng khác nào gấp đôi dung lượng
+
+
+
+
+dwh-postgres (`ioc-dwh-pg`)postgres:18–127.0.0.1:54341 GB~180 MBCatalog Iceberg (JDBC), metadata Airflow/Superset/OpenMetadata
+--> phần dwh này là để trên 1 db à, có ưu điểm gì, tại sao không để chỗ khác (s3 chẳng hạn) ---> để ở db này thì db này chết là ngỏm luôn dash, nên cân nhắc để cache lại 1 thời điểm trước đó 
+
+-có đoạn trino lại query tính toán thẳng vào db, có hợp lí không ? tại sao không để thêm vào raw rồi query mà tính vào raw, chẳng lẽ lại chọc thẳng vào db à?
+
+
+-cái CDC là từ db của mình nhá (user nhập liệu gì đó lưu lại db rồi cdc ra xử lí lên dash luôn), doạn này tôi nghĩ không cần qua gateway  (vì là mình nắm db chính rồi, khách hàng chỉ dùng phần mềm thôi chứ quan tâm gì đâu)
+
+
+
+
+1. đọc db cũng được nhưng cần backup (ở cả việc trino đọc db thì cũng được, nhưng vẫn cần backup)
+2. nguồn nội bộ thì đọc thẳng cũng được , gateway thì cho nguồn ngoài
+
+
+
+
+
+
+Đang làm song song hai việc:
+
+Của tôi, backup sang DB khác:
+- Đã thêm ioc-backup-db (Postgres riêng, profile backup, giới hạn 192 MB, cổng 127.0.0.1:5435) và đã khởi động. Nó tách khỏi ioc-dwh-pg, nên mất dwh-pg vẫn còn bản sao.
+- Script backup-lakehouse.sh giờ khôi phục từng dump vào DB này rồi đối chiếu số dòng với bản gốc, in "KHỚP" hoặc "LỆCH".
+- Bản chạy đầu (dump + chép S3) vẫn chưa xong. Khi nó xong tôi chạy lại bản mới để kiểm tra bước khôi phục thật.
+
+Của agent, bộ demo 4 luồng:
+- Đang làm: A (DB nghiệp vụ batch), B (file), C (CDC), D (IoT). Mỗi luồng có chế độ từng bước (mỗi bước in lời giải thích, chạy lệnh thật, in bằng chứng) và chế độ e2e chạy cả luồng một lệnh. Có demo.sh e2e chạy cả 4 luồng.
+- Có kèm doc kịch bản trình bày cho leader (lời thoại, URL cần mở, câu leader hay hỏi, checklist trước giờ demo).
+- Agent tự chạy thật từng luồng và ghi kết quả vào plans/reports/demo-4-luong-results.md. Tôi chưa có kết quả từ nó.
+
+Giới hạn cần biết:
+- Máy chỉ còn khoảng 1,5 GB RAM nên agent không được bật hay tắt container. Luồng A chỉ chạy tập nhỏ vài bảng, không chạy cả lakehouse_daily (22 phút).
+- Luồng C ghi vào cdc-sandbox, không ghi vào ioc_laocai.
+- Luồng D chỉ minh họa bằng bằng chứng mới nhất của poller đang chạy liên tục.

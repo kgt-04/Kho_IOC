@@ -25,6 +25,7 @@ desktop.ini
 *.tar
 *.tgz
 *.tar.gz
+backups/lakehouse/
 backups/**/*.dump
 backups/**/*.tgz
 backups/**/khoa-giai-ma.tgz
@@ -69,3 +70,6 @@ infra/trino/secrets/
 docs/**/*.pdf
 docs/**/*.docx
 
+
+# Cổng nhận file: mã kích hoạt (băm), nhật ký, file chờ / cách ly (không commit)
+data/ingest/
