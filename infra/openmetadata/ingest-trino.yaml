@@ -1,0 +1,28 @@
+# Ingest metadata bảng Iceberg (raw/silver/dwh/dq/mart/gov) từ Trino vào OpenMetadata. Biến dạng DOLLAR-ngoặc do om-ingest.sh điền từ .env.
+source:
+  type: trino
+  serviceName: ioc-trino
+  serviceConnection:
+    config:
+      type: Trino
+      hostPort: trino:8443
+      username: admin
+      authType:
+        password: ${TRINO_ADMIN_PASSWORD}
+      catalog: iceberg
+      connectionArguments:
+        verify: /certs/trino-cert.pem
+  sourceConfig:
+    config:
+      type: DatabaseMetadata
+      schemaFilterPattern:
+        excludes: ["^information_schema$$", "^system$$", "^audit_.*", "^dryrun_.*"]
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  openMetadataServerConfig:
+    hostPort: http://ioc-openmetadata:8585/api
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: ${OM_TOKEN}

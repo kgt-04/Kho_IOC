@@ -1,0 +1,40 @@
+# Profiler cho mart_* và dwh (KHÔNG profile raw/silver). Giới hạn mẫu 50.000 dòng, 1 luồng.
+# Bộ chỉ số mặc định không gồm histogram/cardinalityDistribution nên không lưu giá trị chuỗi. Sample data đẩy riêng (om-push-sample-data.py).
+source:
+  type: trino
+  serviceName: ioc-trino
+  serviceConnection:
+    config:
+      type: Trino
+      hostPort: trino:8443
+      username: admin
+      authType:
+        password: ${TRINO_ADMIN_PASSWORD}
+      catalog: iceberg
+      connectionArguments:
+        verify: /certs/trino-cert.pem
+  sourceConfig:
+    config:
+      type: Profiler
+      schemaFilterPattern:
+        includes: ["^mart_.*", "^dwh$$"]
+      includeViews: true
+      threadCount: 1
+      timeoutSeconds: 900
+      profileSampleConfig:
+        sampleConfigType: STATIC
+        config:
+          profileSample: 50000
+          profileSampleType: ROWS
+processor:
+  type: orm-profiler
+  config: {}
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  openMetadataServerConfig:
+    hostPort: http://ioc-openmetadata:8585/api
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: ${OM_TOKEN}

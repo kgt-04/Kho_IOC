@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Đưa gateway và tool thu thập vào OpenMetadata: endpoint của cổng, pipeline thu thập (đơn vị được cấp mã, lịch sử
+nhận file) và lineage file -> tool/cổng -> raw, API trạm -> cổng -> topic. Chỉ ĐỌC data/ingest, không đọc mã/băm ra ngoài.
+Cấp/thu hồi mã vẫn làm bằng scripts/tools/ingest-token.py (OpenMetadata chỉ theo dõi). Idempotent.
+
+  set -a; . ./.env; set +a; python3 scripts/tools/om-sync-gateway.py
+"""
+import datetime as dt
+import importlib
+import json
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+om = importlib.import_module("om-api-client")
+
+ROOT = Path(__file__).resolve().parents[2]
+GW, TOOL, FILES, API = "ioc-gateway", "ioc-collector", "ioc-file-ngoai", "ioc-api-tram-quan-trac"
+BASE = "http://localhost:8090"
+RAW = "ioc-trino.iceberg.raw"
+FILE_TABLES = (("forms.csv", "ext_demo__forms"), ("sheets.csv", "ext_demo__sheets"), ("values.xlsx", "ext_demo__values"))
+
+
+def read_json_lines(path):
+    return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()] if path.exists() else []
+
+
+def endpoint(name, url, method, text):
+    return om.call("PUT", "/apiEndpoints", {"name": name, "apiCollection": f"{GW}.cong-nguon-ngoai",
+                   "endpointURL": url, "requestMethod": method, "description": text})
+
+
+def link(src, dst, note, pipeline=None):
+    details = {"source": "Manual", "description": note}
+    if pipeline:
+        details["pipeline"] = {"id": pipeline["id"], "type": "pipeline"}
+    om.call("PUT", "/lineage", {"edge": {"fromEntity": {"id": src[1]["id"], "type": src[0]},
+            "toEntity": {"id": dst[1]["id"], "type": dst[0]}, "lineageDetails": details}})
+
+
+def unlink(src, dst):
+    om.call("DELETE", f"/lineage/{src[0]}/{src[1]['id']}/{dst[0]}/{dst[1]['id']}", missing_ok=True)
+
+
+def units(source):
+    path = ROOT / "data" / "ingest" / "tokens.json"
+    tokens = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    rows = [f"| `{k}` | {v['unit']} | {v['created'][:16]} | {'đã thu hồi ' + v['revoked'][:16] if v.get('revoked') else '**đang hiệu lực**'} |"
+            for k, v in sorted(tokens.items(), key=lambda x: x[1]["created"]) if v["source"] == source]
+    return "| Mã (id) | Đơn vị | Cấp lúc | Trạng thái |\n|---|---|---|---|\n" + ("\n".join(rows) or "| – | – | – | – |")
+
+
+def collector(source):
+    pipe = om.call("PUT", "/pipelines", {
+        "name": f"thu-thap-{source}", "service": TOOL, "sourceUrl": f"{BASE}/ingest/health",
+        "description": f"Tool `ioc-collector` trên máy cán bộ gửi file nguồn `{source}` qua gateway. Đủ bộ mới chuyển sang "
+                       f"`data/inbox/{source}` cho DAG `ingest_files_{source}`.\n\n**Đơn vị được cấp mã** (cấp/thu hồi bằng "
+                       f"`scripts/tools/ingest-token.py`):\n\n{units(source)}",
+        "tasks": [{"name": "tool_gui_file", "downstreamTasks": ["cong_kiem_tra"]},
+                  {"name": "cong_kiem_tra", "downstreamTasks": ["du_bo_chuyen_inbox"]},
+                  {"name": "du_bo_chuyen_inbox"}]})
+    # Mỗi sự kiện kết thúc ở cổng = 1 lần chạy: complete = đạt; bị chặn/cách ly = lỗi.
+    done = {"complete": ("Successful", "Successful", "Successful"), "rejected": ("Successful", "Failed", "Skipped"),
+            "quarantined": ("Successful", "Failed", "Skipped"), "denied": ("Successful", "Failed", "Skipped")}
+    events = [e for e in read_json_lines(ROOT / "data" / "ingest" / "access.log.jsonl")
+              if e.get("source") == source and e.get("status") in done][-50:]
+    names = ("tool_gui_file", "cong_kiem_tra", "du_bo_chuyen_inbox")
+    for i, e in enumerate(events):
+        stamp = int(dt.datetime.fromisoformat(e["time"]).timestamp() * 1000) + i
+        states = done[e["status"]]
+        om.call("PUT", f"/pipelines/{om.q(f'{TOOL}.thu-thap-{source}')}/status", {
+            "timestamp": stamp, "executionStatus": "Successful" if e["status"] == "complete" else "Failed",
+            "taskStatus": [{"name": n, "executionStatus": s} for n, s in zip(names, states)]})
+    failed = sum(e["status"] != "complete" for e in events)
+    print(f"pipeline thu-thap-{source}: {len(events)} lần ({len(events) - failed} đạt, {failed} bị chặn/cách ly)")
+    return pipe
+
+
+def main():
+    om.call("PUT", "/services/apiServices", {"name": GW, "serviceType": "Rest",
+            "description": "Gateway Nginx hiện tại (giả lập, chờ chốt WSO2): MỌI nguồn ngoài đi qua đây. Chưa có TLS."})
+    om.call("PUT", "/apiCollections", {"name": "cong-nguon-ngoai", "service": GW, "endpointURL": BASE})
+    om.call("PUT", "/services/pipelineServices", {"name": TOOL, "serviceType": "CustomPipeline",
+            "connection": {"config": {"type": "CustomPipeline"}}, "description": "Tool thu thập file trên máy cán bộ."})
+    om.call("PUT", "/services/storageServices", {"name": FILES, "serviceType": "CustomStorage",
+            "connection": {"config": {"type": "CustomStorage"}}, "description": "File của đơn vị ngoài (bộ THỬ NGHIỆM)."})
+    pipe = collector("demo")
+    load = om.call("GET", "/pipelines/name/ioc-airflow.ingest_files_demo", missing_ok=True)
+    for file, table in FILE_TABLES:
+        box = om.call("PUT", "/containers", {"name": file, "service": FILES, "description": f"File {file} trên máy cán bộ."})
+        ep = endpoint(f"ingest-{file.split('.')[0]}", f"{BASE}/ingest/v1/files#{file}", "POST",
+                      f"Nhận `{file}`: kiểm mã đơn vị, đuôi, dung lượng, sha256; file lạ vào cách ly.")
+        raw = om.call("GET", f"/tables/name/{RAW}.{table}")
+        unlink(("container", box), ("table", raw))
+        link(("container", box), ("apiEndpoint", ep), "Tool thu thập gửi qua HTTPS-ready, hiện HTTP localhost.", pipe)
+        link(("apiEndpoint", ep), ("table", raw), "Đủ bộ -> inbox -> loader ghi Iceberg.", load)
+    partner = om.call("GET", f"/apiEndpoints/name/{API}.open-v1.stations", missing_ok=True)
+    proxy = endpoint("iot-partner", f"{BASE}/iot-partner/", "GET",
+                     "Proxy API đối tác trạm quan trắc, có nhật ký. Chỉ mở trong mạng Docker (:8080).")
+    topic = om.call("GET", "/topics/name/" + om.q('ioc-redpanda."iot.stations.raw"'), missing_ok=True)
+    if partner and topic:
+        unlink(("apiEndpoint", partner), ("topic", topic))
+        link(("apiEndpoint", partner), ("apiEndpoint", proxy), "Gateway gọi API đối tác.")
+        link(("apiEndpoint", proxy), ("topic", topic), "ioc-iot-poller lấy qua gateway rồi đẩy JSON gốc.")
+    endpoint("video", f"{BASE}/video/", "GET",
+             "HLS từ MediaMTX cho 9 camera. Video không vào lakehouse nên không có lineage dữ liệu.")
+    print("gateway: 5 endpoint, lineage file/IoT đã đi qua cổng")
+
+
+if __name__ == "__main__":
+    main()

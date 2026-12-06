@@ -1,0 +1,27 @@
+# Metadata Postgres NGUỒN ioc_laocai (user CHỈ ĐỌC dwh_reader). Chỉ các schema có bảng raw tương ứng; không lấy mẫu dữ liệu.
+source:
+  type: postgres
+  serviceName: ioc-laocai-nguon
+  serviceConnection:
+    config:
+      type: Postgres
+      hostPort: postgres:5432
+      username: dwh_reader
+      authType:
+        password: ${DWH_SRC_READER_PASSWORD}
+      database: ioc_laocai
+  sourceConfig:
+    config:
+      type: DatabaseMetadata
+      schemaFilterPattern:
+        includes: ["^public$$", "^khcnbc$$", "^phuonglaocai$$", "^xatranyen$$", "^snnmt$$", "^syt$$", "^tinh_uy$$", "^skhcn$$", "^ioc_dean_xhcn$$", "^ioc_dieu_hanh$$", "^ioc_(stc|khcnbc|phuonglaocai|snnmt|syt|ttcntt|xatranyen)_bieu$$"]
+      includeStoredProcedures: false
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  openMetadataServerConfig:
+    hostPort: http://ioc-openmetadata:8585/api
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: ${OM_TOKEN}

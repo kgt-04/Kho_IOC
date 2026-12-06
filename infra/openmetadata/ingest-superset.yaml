@@ -1,0 +1,28 @@
+# Dashboard, chart, dataset Superset + lineage từ mart (SQL dataset ảo). Đăng nhập admin Superset (chỉ đọc qua API).
+source:
+  type: superset
+  serviceName: ioc-superset
+  serviceConnection:
+    config:
+      type: Superset
+      hostPort: http://ioc-superset:8088
+      connection:
+        provider: db
+        username: admin
+        password: '${SUPERSET_ADMIN_PASSWORD}'
+  sourceConfig:
+    config:
+      type: DashboardMetadata
+      includeOwners: false
+      includeDraftDashboard: true
+      lineageInformation:
+        dbServicePrefixes: ["ioc-trino"]
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  openMetadataServerConfig:
+    hostPort: http://ioc-openmetadata:8585/api
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: ${OM_TOKEN}

@@ -1,0 +1,23 @@
+# Ingest artifact dbt (manifest/catalog/run_results) -> lineage bảng-sang-bảng, mô tả, test dbt hiển thị thành DQ.
+# Điều kiện: đã chạy `dbt docs generate` (om-ingest.sh dbt tự chạy).
+source:
+  type: dbt
+  serviceName: ioc-trino
+  sourceConfig:
+    config:
+      type: DBT
+      dbtConfigSource:
+        dbtConfigType: local
+        dbtCatalogFilePath: /dbt/target/catalog.json
+        dbtManifestFilePath: /dbt/target/manifest.json
+        dbtRunResultsFilePath: /dbt/target/run_results.json
+      dbtUpdateDescriptions: true
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  openMetadataServerConfig:
+    hostPort: http://ioc-openmetadata:8585/api
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: ${OM_TOKEN}

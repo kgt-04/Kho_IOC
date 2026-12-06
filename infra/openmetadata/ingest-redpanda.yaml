@@ -1,0 +1,23 @@
+# Topic Redpanda (CDC changelog, IoT). Chỉ metadata topic, KHÔNG đọc message (không lấy mẫu).
+source:
+  type: redpanda
+  serviceName: ioc-redpanda
+  serviceConnection:
+    config:
+      type: Redpanda
+      bootstrapServers: redpanda:9092
+  sourceConfig:
+    config:
+      type: MessagingMetadata
+      generateSampleData: false
+      topicFilterPattern:
+        excludes: ["^_.*", "^control-.*"]
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  openMetadataServerConfig:
+    hostPort: http://ioc-openmetadata:8585/api
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: ${OM_TOKEN}
