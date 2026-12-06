@@ -11,8 +11,28 @@ const fmtVal = (v) => v == null ? "–" : (Math.round(v * 100) / 100).toString()
 const stateOf = (s) => s.connection_status !== "ONLINE" ? "bad" : s.stale ? "warn" : "ok";
 const cssVar = (n) => getComputedStyle(document.body).getPropertyValue("--" + n).trim();
 
-const map = L.map("map").setView([22.4, 104], 8);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 18, attribution: "© OpenStreetMap"}).addTo(map);
+// Mặc định hiển thị TOÀN VIỆT NAM (trung tâm ~16°N, 106°E, zoom 6); cho thu/phóng tự do từ zoom 5 (cả khu vực) tới 18.
+const VN_VIEW = {center: [16.0, 106.3], zoom: 6};
+const map = L.map("map", {minZoom: 5, maxBounds: [[2, 94], [29, 121]], maxBoundsViscosity: 0.6, worldCopyJump: false})
+  .setView(VN_VIEW.center, VN_VIEW.zoom);
+// Nền bản đồ lấy từ máy chủ ô OpenStreetMap công cộng (cần Internet). Lên production nên dùng máy chủ ô riêng/offline.
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {minZoom: 5, maxZoom: 18, attribution: "© OpenStreetMap"}).addTo(map);
+// Khung bản đồ đổi kích thước sau khi khởi tạo (bố cục lưới) -> phải báo Leaflet tính lại, nếu không chỉ vẽ ô gạch cho kích thước cũ.
+const mapEl = document.getElementById("map");
+if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize()).observe(mapEl);
+window.addEventListener("load", () => map.invalidateSize());
+window.addEventListener("resize", () => map.invalidateSize());
+let stationBounds = null;
+const viewCtl = L.control({position: "topleft"});
+viewCtl.onAdd = () => {
+  const d = L.DomUtil.create("div", "leaflet-bar map-views");
+  d.innerHTML = '<a href="#" id="map-vn" title="Xem toàn Việt Nam">VN</a><a href="#" id="map-st" title="Phóng tới các trạm">Trạm</a>';
+  L.DomEvent.disableClickPropagation(d);
+  d.querySelector("#map-vn").onclick = (e) => { e.preventDefault(); map.setView(VN_VIEW.center, VN_VIEW.zoom); };
+  d.querySelector("#map-st").onclick = (e) => { e.preventDefault(); if (stationBounds) map.fitBounds(stationBounds, {maxZoom: 11}); };
+  return d;
+};
+viewCtl.addTo(map);
 const markers = {};
 let selected = null, chart = null, fitted = false, data = [], chartSeq = 0;
 
@@ -54,10 +74,7 @@ function renderMarkers() {
     m.bindTooltip(`${esc(s.name)}<br>${esc(s.connection_status)}<br>đo lúc ${vnTime(s.latest_measured_at)} (${fmtAge(s.data_age_sec)})`);
   }
   const pts = data.filter((s) => s.lat != null);
-  if (!fitted && pts.length) {
-    map.fitBounds(L.latLngBounds(pts.map((s) => [s.lat, s.lng])).pad(0.5), {maxZoom: 11});
-    fitted = true;
-  }
+  if (pts.length) stationBounds = L.latLngBounds(pts.map((s) => [s.lat, s.lng])).pad(0.5);  // dùng cho nút "Trạm"; KHÔNG tự phóng, giữ cả Việt Nam
 }
 
 function renderStations() {

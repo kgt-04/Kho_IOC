@@ -1,0 +1,41 @@
+# MediaMTX cho trang IoT (pha 10b): kéo RTSP camera -> phát HLS (:8888) + WebRTC (:8889).
+# KHÔNG chứa mật khẩu. Nguồn từng camera được tiêm bằng biến môi trường MTX_PATHS_<TÊN>_SOURCE trong docker-compose.yml (lấy từ .env).
+logLevel: info
+rtmp: no
+srt: no
+
+api: yes
+apiAddress: :9997
+
+hls: yes
+hlsAddress: :8888
+hlsAllowOrigins: ['http://127.0.0.1:8800', 'http://localhost:8800']
+
+webrtc: yes
+webrtcAddress: :8889
+webrtcAllowOrigins: ['http://127.0.0.1:8800', 'http://localhost:8800']
+webrtcLocalUDPAddress: :8189
+webrtcAdditionalHosts: ['127.0.0.1']
+
+# Phân quyền: xem (HLS/WebRTC) cho mọi nguồn; API chỉ từ localhost + mạng docker (viewer, và host qua cổng 127.0.0.1). Không ai được publish.
+authInternalUsers:
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: read
+  - user: any
+    pass:
+    ips: ['127.0.0.1', '::1', '172.16.0.0/12']
+    permissions:
+      - action: api
+      - action: metrics
+
+# Mặc định cho mọi path: chỉ kéo luồng khi có người xem (tiết kiệm băng thông/CPU camera, không ghi hình).
+readTimeout: 20s   # chờ phản hồi RTSP của camera (mặc định 10s hay timeout qua WAN)
+
+pathDefaults:
+  rtspTransport: tcp
+  sourceOnDemand: yes
+  sourceOnDemandStartTimeout: 30s  # camera 2560x1440 H.265 cần vài giây để có keyframe; đường WAN chậm
+  sourceOnDemandCloseAfter: 20s

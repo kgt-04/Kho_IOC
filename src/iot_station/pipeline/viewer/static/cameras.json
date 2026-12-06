@@ -1,0 +1,11 @@
+[
+  {"path": "kt1", "name": "Chợ Kim Tân 1", "site": "Lào Cai"},
+  {"path": "kt2", "name": "Chợ Kim Tân 2", "site": "Lào Cai"},
+  {"path": "kt3", "name": "Chợ Kim Tân 3", "site": "Lào Cai"},
+  {"path": "kt4", "name": "Chợ Kim Tân 4", "site": "Lào Cai"},
+  {"path": "cl1", "name": "Cốc Lếu 1", "site": "Lào Cai"},
+  {"path": "cl2", "name": "Cốc Lếu 2", "site": "Lào Cai"},
+  {"path": "ty1", "name": "Trấn Yên 1", "site": "Trấn Yên"},
+  {"path": "ty2", "name": "Trấn Yên 2", "site": "Trấn Yên"},
+  {"path": "ty3", "name": "Trấn Yên 3", "site": "Trấn Yên"}
+]

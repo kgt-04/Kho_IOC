@@ -10,9 +10,12 @@
 <body>
 <header>
   <h1>IOC Lào Cai – Trạm quan trắc môi trường</h1>
+  <span id="alert-badge" class="badge" title="Số cảnh báo đang bật">cảnh báo: …</span>
   <span id="health" class="badge">đang tải…</span>
   <span id="updated" class="muted"></span>
 </header>
+
+<div id="alert-banner" class="alert-banner ok" role="status" aria-live="polite">đang tải cảnh báo…</div>
 
 <div class="grid">
   <section class="map-box"><div id="map"></div></section>
@@ -25,6 +28,26 @@
     </table>
     <h2 class="sub">Sức khỏe poller (heartbeat)</h2>
     <dl id="heartbeat" class="kv"></dl>
+  </section>
+
+  <section class="wide" id="alerts-panel">
+    <h2>Cảnh báo đang bật <span id="alerts-count" class="muted"></span></h2>
+    <ul id="alerts-firing" class="alert-list"></ul>
+    <h2 class="sub">Lịch sử cảnh báo</h2>
+    <div class="controls">
+      <select id="alert-hours" aria-label="Khoảng thời gian lịch sử">
+        <option value="6">6 giờ</option><option value="24" selected>24 giờ</option><option value="168">7 ngày</option><option value="720">30 ngày</option>
+      </select>
+      <select id="alert-sev" aria-label="Mức độ">
+        <option value="">Mọi mức độ</option><option value="critical">Nghiêm trọng</option><option value="warning">Cảnh báo</option>
+      </select>
+    </div>
+    <div class="scroll">
+      <table id="alerts-history" class="data">
+        <thead><tr><th>Thời điểm (giờ VN)</th><th>Trạng thái</th><th>Mức độ</th><th>Luật</th><th>Trạm / chỉ số</th><th>Giá trị</th><th>Ngưỡng</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
   </section>
 
   <section class="wide">
@@ -51,17 +74,29 @@
     <p class="muted">Giờ hiển thị: Việt Nam (UTC+7). Cơ sở dữ liệu lưu UTC.</p>
   </section>
 
-  <!-- Chừa chỗ gắn trình phát WebRTC/HLS (MediaMTX) khi có camera RTSP; chưa streaming. -->
-  <section class="wide">
-    <h2>Camera trực tiếp</h2>
-    <div id="camera-slot" class="camera-slot" data-stream-url="">
-      <span>Chưa kết nối camera. Khung này dành cho trình phát WebRTC/HLS (MediaMTX) ở giai đoạn sau.</span>
+  <!-- Camera trực tiếp: MediaMTX kéo RTSP -> HLS; trình phát riêng (hls.js) ở camera.js; danh sách camera: cameras.json -->
+  <section class="wide" id="camera-panel">
+    <h2>Camera trực tiếp <span id="cam-title" class="muted"></span></h2>
+    <div id="cam-stage" class="cam-stage">
+      <video id="cam-video" muted autoplay playsinline></video>
+      <div id="cam-overlay" class="cam-overlay">Chọn một camera bên dưới để xem.</div>
     </div>
+    <div class="cam-toolbar">
+      <button type="button" id="cam-fs">Toàn màn hình</button>
+      <button type="button" id="cam-mute">Bật tiếng</button>
+      <button type="button" id="cam-reload">Tải lại</button>
+      <button type="button" id="cam-check">Kiểm tra kết nối</button>
+      <span id="cam-note" class="muted"></span>
+    </div>
+    <div id="cam-list" class="cam-list"></div>
   </section>
 </div>
 
 <script src="libs/leaflet/leaflet.js"></script>
 <script src="libs/chart.umd.min.js"></script>
 <script src="app.js"></script>
+<script src="alerts.js"></script>
+<script src="libs/hls.min.js"></script>
+<script src="camera.js"></script>
 </body>
 </html>
