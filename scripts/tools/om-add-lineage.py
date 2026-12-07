@@ -5,7 +5,7 @@
 
 Bốn luồng: bảng Postgres ioc_laocai -> raw; biểu phẳng (cạnh đại diện); CDC report_* -> topic -> raw.cdc_ioc_*
 -> cdc_state; API trạm -> topic -> raw.iot__stations_raw; file và đoạn qua gateway do om-sync-gateway.py nối (chạy TRƯỚC script này).
-Có pipeline service ioc-airflow (om-sync-airflow.py) thì gắn thêm DAG nạp vào cạnh.
+Tên DAG nạp chỉ ghi vào MÔ TẢ cạnh (gắn pipeline lên cạnh làm lineage của DAG thành hình quạt không đọc được).
 """
 import importlib
 import sys
@@ -16,15 +16,8 @@ om = importlib.import_module("om-api-client")
 SRC, RAW, TOPIC = "ioc-laocai-nguon.ioc_laocai", "ioc-trino.iceberg.raw", "ioc-redpanda"
 API_SVC = "ioc-api-tram-quan-trac"
 CDC_TABLES = ["report_form", "report_sheet", "report_row", "report_cell"]
-REP_LIMIT = 8  # số bảng biểu phẳng đại diện mỗi kho (nối hết ~600 bảng thì đồ thị không đọc được)
-stats, pipelines = {}, {}
-
-
-def pipeline_ref(dag_id):
-    if dag_id not in pipelines:
-        p = om.call("GET", f"/pipelines/name/ioc-airflow.{dag_id}", missing_ok=True) if dag_id else None
-        pipelines[dag_id] = {"id": p["id"], "type": "pipeline"} if p else None
-    return pipelines[dag_id]
+REP_LIMIT = 8  # số bảng biểu phẳng đại diện mỗi kho; catalog chỉ nạp đúng các bảng này (om-trim-catalog.py)
+stats = {}
 
 
 def edge(group, src, dst, note, dag_id=None):
@@ -33,14 +26,12 @@ def edge(group, src, dst, note, dag_id=None):
     old = om.call("GET", f"/lineage/getLineageEdge/{src[1]['id']}/{dst[1]['id']}", missing_ok=True)
     details = (old or {}).get("edge", old or {})
     details = details.get("lineageDetails", details) or {}
-    pipe = pipeline_ref(dag_id)
+    note += f" DAG phụ trách: {dag_id}." if dag_id else ""
     if old and (details.get("source", "Manual") != "Manual"
-                or (details.get("description") == note and bool(details.get("pipeline")) == bool(pipe))):
+                or (details.get("description") == note and not details.get("pipeline"))):
         s["giữ nguyên"] += 1
         return
     new = {"source": "Manual", "description": note}
-    if pipe:
-        new["pipeline"] = pipe
     om.call("PUT", "/lineage", {"edge": {"fromEntity": {"id": src[1]["id"], "type": src[0]},
                                          "toEntity": {"id": dst[1]["id"], "type": dst[0]},
                                          "lineageDetails": new}})
@@ -71,8 +62,8 @@ def bieu_lineage(src, raw):
         data = [k for k in tables if not k[len(prefix):].startswith("_") and f"{RAW}.{schema}__{k[len(prefix):]}" not in raw]
         for key in data[:REP_LIMIT]:
             edge("biểu phẳng -> raw (đại diện)", ("table", src[key]), ("table", target),
-                 f"Cạnh đại diện {min(REP_LIMIT, len(data))}/{len(data)} bảng: mọi biểu phẳng của schema {schema} "
-                 "được unpivot vào bảng này.", "ingest_raw_bieu_phang")
+                 f"Cạnh đại diện ({len(data)} bảng mẫu): mọi biểu phẳng của schema {schema} được unpivot vào bảng này; "
+                 "các bảng biểu còn lại không nạp vào catalog nên không vẽ.", "ingest_raw_bieu_phang")
         for catalog, dest in (("_bieu", "bieu__danh_muc"), ("_cot", "bieu__cot")):
             if prefix + catalog in src and f"{RAW}.{dest}" in raw:
                 edge("danh mục biểu -> raw", ("table", src[prefix + catalog]), ("table", raw[f"{RAW}.{dest}"]),

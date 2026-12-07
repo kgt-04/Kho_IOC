@@ -1,6 +1,20 @@
 # Dùng OpenMetadata để theo dõi dữ liệu
 
-> http://127.0.0.1:8585 · tài khoản `admin@open-metadata.org` (đang dùng mật khẩu mặc định, nên đổi). Trạng thái ngày 03/12/2026: 187 bảng lakehouse + 904 bảng nguồn, 9 topic, 30 pipeline, 7 dashboard / 59 chart, 42 test (42 đạt), 7 Domain.
+> http://127.0.0.1:8585 · tài khoản `admin@open-metadata.org` (đang dùng mật khẩu mặc định, nên đổi). Trạng thái ngày 07/12/2026: 187 bảng lakehouse + 160 bảng nguồn (đã gọn từ 904), 9 topic, 30 pipeline, 7 dashboard / 59 chart, 42 test, 8 Domain, 9 Data Product.
+
+## 0. Bố cục 3 tầng: đọc từ trên xuống
+
+| Tầng | Cho ai | Xem gì | Mở ở đâu |
+|---|---|---|---|
+| 1. Bản đồ nghiệp vụ | Người quản lý, người không làm data | Chỉ vài ô: **Dữ liệu nguồn -> Kho chuẩn hóa dùng chung -> 7 sản phẩm theo lĩnh vực** (mỗi sản phẩm có dashboard) | **Govern -> Domains / Data Products**, hoặc **Lineage** của một Data Product |
+| 2. Bảng và ý nghĩa | Người dùng dữ liệu | Mô tả tiếng Việt, chủ sở hữu, thuật ngữ, nhãn dữ liệu cá nhân của từng bảng mart/dwh/silver | Trang bảng (Explore) |
+| 3. Chi tiết kỹ thuật | Kỹ sư dữ liệu | Lineage bảng, cột, tên DAG Airflow trên từng cạnh, test, profiler | Tab **Lineage**, **Data Observability** của bảng |
+
+**Cách mở lineage mức Data Product / Domain (ít ô nhất):** **Explore** -> mục **Data Products** (hoặc **Govern -> Domains**) -> mở một sản phẩm -> tab **Lineage**; hoặc vào trang **Lineage** chung, ô **Layer** chọn **Domain** hoặc **Data Product**. Sẽ thấy `nen_tang_du_lieu` nối sang 7 lĩnh vực; với Data Product: `du_lieu_nguon_da_nap -> kho_chuan_dung_chung ->` 7 sản phẩm. Muốn đi sâu thì mở từng ô rồi sang tầng 3.
+
+Cách đọc nhanh một Data Product (ví dụ `tien_do_bieu`): **Description** ghi *đầu vào* (bảng kho cấp) và *đầu ra* (bảng mart + dashboard công bố); tab **Assets** liệt kê mart, dashboard, chart, dataset Superset. (OM 2.1.1 chưa có trường input/output port riêng nên ghi trong mô tả; quan hệ giữa sản phẩm đặt bằng `consumesFrom`.)
+
+**Chủ sở hữu hiện là TẠM:** mọi bảng silver/dwh/dq/gov/mart, Data Product và Domain đều gán cho Team **Đội dữ liệu**, chờ chốt người phụ trách thật ở từng lĩnh vực (đổi trên giao diện, script không đè).
 
 ## 1. Dùng nó để trả lời câu hỏi gì
 
@@ -12,7 +26,9 @@
 | DAG nào, run gần nhất ra sao (ảnh chụp) | **Pipelines** (service `ioc-airflow`) |
 | Phân bố dữ liệu, tỷ lệ null, vài dòng mẫu | Bảng `mart_*`/`dwh` → **Data Observability → Profiler**, tab **Sample Data** |
 | Dữ liệu có đạt kiểm tra không | **Observability → Data Quality** |
-| Lĩnh vực này gồm bảng nào | **Govern → Domains** |
+| Lĩnh vực này gồm bảng nào | **Govern → Domains / Data Products** |
+| Từ này nghĩa là gì (biểu, tờ khai, kỳ báo cáo, CDC...) | **Govern → Glossary** `Thuật ngữ IOC Lào Cai` |
+| Bảng nào chứa dữ liệu cá nhân | Explore → lọc **Tag** `PII.Sensitive` |
 | Bảng raw nào nạp mà chưa ai dùng | Explore → lọc **Tag** `ChuaDungOTangSau` |
 
 Trạng thái DAG trong OM chỉ là **ảnh chụp** tại lần đồng bộ cuối: đang chạy hay lỗi lúc này thì xem ở Airflow.
@@ -33,7 +49,7 @@ Nếu danh sách toàn tên cột (`__deleted`, `_id`) và hàng trăm trang là
 | `raw` | Bản sao nguồn (còn vài bảng `cdc_public__*` của sandbox cũ, bỏ qua; bảng CDC mới là `cdc_ioc_*`) |
 | `dq`, `gov` | Lỗi dữ liệu, đối chiếu, nhật ký |
 
-Ngoài Trino còn các service: `ioc-laocai-nguon` (Postgres nguồn), `ioc-redpanda` (topic), `ioc-seaweedfs` (kho S3), `ioc-api-tram-quan-trac` (API trạm), `ioc-file-ngoai` (file), `ioc-airflow`, `ioc-superset`.
+Ngoài Trino còn các service: `ioc-laocai-nguon` (Postgres nguồn, chỉ **160 bảng** có đường đi vào raw; 744 bảng thừa đã xóa khỏi danh mục, xem `plans/reports/om-gon-danh-muc-da-xoa.txt`), `ioc-redpanda` (topic), `ioc-seaweedfs` (kho S3), `ioc-api-tram-quan-trac` (API trạm), `ioc-file-ngoai` (file), `ioc-airflow`, `ioc-superset`.
 
 ## 3. Đi một vòng với bảng phản ánh (5 phút, dùng để demo)
 
@@ -61,12 +77,12 @@ Cảnh báo chỉ nổ khi kết quả test **mới được nạp** (đồng b�
 
 ## 4b. Độ phủ test: vì sao "Not Covered" hơn một nghìn
 
-Số đo 03/12: 1.091 bảng, 19 có test.
+Số đo 03/12: 1.091 bảng, 19 có test. **Sau khi gọn danh mục (07/12): 347 bảng, vẫn 19 có test**, nên thẻ Not Covered giảm từ 1.072 xuống 328 và các bảng còn lại đều là bảng có ý nghĩa (bảng nguồn có đường vào raw, raw, silver...). Bảng nguồn/raw còn lại không đặt mục tiêu test.
 
 | Nhóm | Bảng | Có test | Cách quản |
 |---|---|---|---|
-| Nguồn: biểu phẳng `ioc_*_bieu` | 658 | 0 | Không viết test; đưa vào catalog để tra cứu |
-| Nguồn: các schema khác | 246 | 0 | Kiểm ở bước `kiem_tra_nguon` và đối chiếu, không test từng bảng |
+| Nguồn: biểu phẳng `ioc_*_bieu` | 658 (nay 72: bảng mẫu mỗi kho + `_bieu`, `_cot`) | 0 | Không viết test |
+| Nguồn: các schema khác | 246 (nay 88) | 0 | Kiểm ở bước `kiem_tra_nguon` và đối chiếu, không test từng bảng |
 | `raw` | 124 | 0 | Bảo đảm bằng đối chiếu nguồn ↔ raw (`gov.recon_result`), không hiện trong thẻ này |
 | `silver` | 21 | 7 | Tier3: bổ sung khóa chính cho bảng quan trọng |
 | `dwh` | 14 | 10 | Tier2: phủ đủ 14 |
@@ -97,11 +113,13 @@ Service `ioc-seaweedfs` (**Explore → Containers**): 2 bucket (`lakehouse`, `ba
 
 ## 5. Theo lĩnh vực
 
-**Govern → Domains**: `tien_do_bieu`, `dieu_hanh`, `chi_tieu`, `hoat_dong`, `moi_truong`, `tai_san_cong`, `chat_luong_du_lieu`. Mỗi domain liệt kê bảng mart của lĩnh vực đó. Nút **All Domains** trên đầu trang lọc toàn bộ giao diện theo một domain.
+**Govern → Domains**: 7 lĩnh vực `tien_do_bieu`, `dieu_hanh`, `chi_tieu`, `hoat_dong`, `moi_truong`, `tai_san_cong`, `chat_luong_du_lieu` + Domain **`nen_tang_du_lieu`** (phần dùng chung: nguồn, raw đang dùng, silver, dwh). Mỗi lĩnh vực có 1 Data Product gồm bảng mart, dashboard, chart, dataset Superset. 66 bảng raw chưa model nào dùng **không** thuộc domain/sản phẩm nào, chỉ có nhãn `ChuaDungOTangSau`. Dựng bằng `om-assign-domains.py` rồi `om-build-data-products.py` (cấu hình `infra/openmetadata/data-products.yaml`). Nút **All Domains** trên đầu trang lọc toàn bộ giao diện theo một domain.
 
-## 6. Làm giàu thông tin (làm tay trên UI)
+## 6. Làm giàu thông tin
 
-Trên trang bảng: bút chì cạnh **Description** để viết mô tả; **Owners** gán người chịu trách nhiệm; **Tier** đánh mức quan trọng; **Tags / Glossary Terms** gắn nhãn, thuật ngữ. Lưu ý: ingestion dbt ghi đè mô tả nếu model dbt đã có mô tả.
+Tự động: `python3 scripts/tools/om-enrich-catalog.py` đọc `infra/openmetadata/catalog-descriptions.yaml` (mô tả 63 bảng kho, mô tả cột của 18 mart, Glossary, Team `Đội dữ liệu` làm owner tạm) và nhãn `PII.Sensitive` theo sổ `gov.pii_register` (7 bảng: nguồn người dùng/phiên/tài sản và các bảng silver/dwh dẫn xuất). **Chỉ ghi vào chỗ đang trống**: mô tả/chủ sở hữu đã sửa tay trên giao diện được giữ nguyên; sửa file yaml xong muốn đè thì thêm `--force` (đè mô tả, không đè owner). Tên DAG: ghi vào **mô tả** bảng (dòng `DAG Airflow phụ trách`), mô tả Data Product và mô tả pipeline `ioc-airflow.<dag>` (bảng chữ liệt kê bảng nó sinh ra). **Không gắn pipeline lên cạnh lineage** vì mỗi DAG thành nút trung tâm 77-256 nút, không đọc được. `om-tidy-services.py` đặt tên hiển thị tiếng Việt, mô tả, owner tạm cho 10 service và tên dataset Superset.
+
+Làm tay trên UI, trang bảng: bút chì cạnh **Description** để viết mô tả; **Owners** gán người chịu trách nhiệm; **Tier** đánh mức quan trọng; **Tags / Glossary Terms** gắn nhãn, thuật ngữ. Lưu ý: ingestion dbt ghi đè mô tả nếu model dbt đã có mô tả.
 
 ## 7. Cập nhật dữ liệu
 
@@ -110,12 +128,13 @@ Một lệnh chạy tất cả theo thứ tự:
 bash scripts/tools/om-sync-all.sh                  # đầy đủ, gồm profiler + sample (profiler riêng ~11 phút)
 bash scripts/tools/om-sync-all.sh --no-profiler    # hằng ngày
 ```
-Thứ tự: `trino` → `dbt` (chạy dbt test) → `postgres` → `redpanda` → `om-sync-airflow.py` → `om-sync-gateway.py` → `om-add-lineage.py` → `superset` → `om-assign-domains.py` → [`profiler` → `om-push-sample-data.py`] → `om-setup-alerts.py`.
+Thứ tự: `trino` → `dbt` (chạy dbt test) → `postgres` (đã lọc 160 bảng) → `redpanda` → `s3` → `om-sync-airflow.py` → `om-sync-gateway.py` → `om-add-lineage.py` → `superset` → `om-assign-domains.py` → `om-build-data-products.py` → `om-enrich-catalog.py` → `om-tidy-services.py` → `om-refresh-lineage-edges.py` (ghi lại cạnh, gỡ pipeline, làm mới Domain View) → [`profiler` → `om-push-sample-data.py`] → `om-setup-alerts.py`.
 
 - Có khóa `/tmp/ioc-om-sync.lock`; trước **mỗi bước** hỏi Airflow, thấy run `ingest_raw_*`, `core_*`, `mart_*`, `demo_*` đang chạy/chờ thì dừng. `ingest_files_demo` (chạy liên tục) không tính.
 - Một bước lỗi không chặn bước sau; cuối cùng thoát mã 1 và liệt kê bước lỗi.
 - Chạy lẻ: `bash scripts/tools/om-ingest.sh <trino|dbt|postgres|redpanda|superset|profiler>`; script `.py` cần nạp `.env` trước.
 - Mỗi lần chỉ một container ingestion (giới hạn 900 MB).
+- Gọn lại danh mục nguồn khi raw đổi: `python3 scripts/tools/om-trim-catalog.py` (chạy thử) rồi thêm `--apply` (xóa cứng bảng thừa **khỏi OpenMetadata**, ghi lại bộ lọc vào `ingest-postgres.yaml`). Không nằm trong `om-sync-all.sh` vì có xóa; chạy sau `om-add-lineage.py`.
 
 **Lịch đã đặt** (03/12, `crontab -l` trên host). Pipeline đêm chạy 02:00, bảo trì 03:30:
 ```cron
@@ -130,8 +149,11 @@ Giờ theo máy host (+07). Trên WSL, cron chỉ chạy khi WSL đang bật.
 |---|---|
 | Cập nhật theo lịch | Cron 06:00 trên host; chỉ chạy khi máy bật, **chưa có lượt tự chạy nào** |
 | Cảnh báo ra ngoài | Chưa có webhook; chỉ báo trong OM |
-| Airflow | Không dùng connector chính thức (module bắt buộc `import airflow`; extra ghim `apache-airflow==3.3.2`, server là 3.4.0). Đồng bộ bằng script: DAG, task, 5 run gần nhất; không có log, owner, realtime. Chưa có lineage pipeline → bảng cho tầng core/mart (chỉ gắn DAG trên cạnh nguồn/file → raw) |
-| Biểu phẳng | Cạnh nguồn → `raw.bieu_so_lieu__<kho>` chỉ **đại diện** tối đa 8 bảng mỗi kho + `_bieu`, `_cot` |
+| Airflow | Không dùng connector chính thức (module bắt buộc `import airflow`; extra ghim `apache-airflow==3.3.2`, server là 3.4.0). Đồng bộ bằng script: DAG, task, 5 run gần nhất; không có log, owner, realtime. Không có lineage kiểu DAG -> bảng (cố ý, tránh hình quạt); tên DAG nằm trong mô tả. Dashboard Superset mở ra 14-24 nút (chart + dataset + mart) vì ingest Superset tự tạo, chưa giảm |
+| Biểu phẳng | Catalog nguồn chỉ giữ **8 bảng đại diện** mỗi kho + `_bieu`, `_cot`; ~600 bảng biểu phẳng còn lại không có trong OpenMetadata |
+| Owner | Team `Đội dữ liệu` là owner TẠM, chưa có người thật |
+| Data Product | OM 2.1.1 không có input/output port; ghi đầu vào/đầu ra trong mô tả, quan hệ bằng `consumesFrom`. Domain View của lineage cần chạy `om-refresh-lineage-edges.py` sau khi đổi domain (chỉ mục cạnh cũ) |
+| Giao diện | Chưa thấy tận mắt trên trình duyệt: kiểm chứng bằng API (Domain View 7 cạnh, Data Product View 8 cạnh) |
 | Lineage nguồn → raw | Mức bảng, khai báo tay theo quy ước tên; chưa có lineage cột |
 | IoT đường nóng | TimescaleDB/dashboard HTML chỉ ghi trong mô tả API endpoint |
 | File | Thực thể khai báo tay cho 3 file thử nghiệm, không có schema cột |

@@ -1,0 +1,228 @@
+# Mô tả tiếng Việt cho danh mục OpenMetadata. Sửa file này rồi chạy: python3 scripts/tools/om-enrich-catalog.py
+# Quy tắc: chỉ ghi vào chỗ ĐANG TRỐNG (không đè mô tả sửa tay trên giao diện); muốn ghi đè hết thêm --force.
+# Khóa bảng = <schema>.<bảng> trong catalog ioc-trino.iceberg. Nguồn: docs/guides/data-flow/05, 05b và mã SQL dbt.
+owner_team:
+  name: doi-du-lieu
+  displayName: Đội dữ liệu
+  description: "Chủ sở hữu TẠM của mọi bảng kho dữ liệu và sản phẩm dữ liệu, cho tới khi chốt được người phụ trách thật ở từng lĩnh vực."
+
+tables:
+  # ---- mart: tầng người dùng cuối nhìn thấy (đọc bằng Superset) ----
+  mart_tien_do_bieu.trang_thai_bieu: "Mỗi dòng là một tờ khai (một biểu của một đơn vị trong một kỳ) kèm trạng thái đang nhập, chờ duyệt, đã duyệt hay bị trả lại. Trả lời: bao nhiêu tờ khai đã duyệt, bao nhiêu đang chờ, mất bao lâu từ lúc trình đến lúc duyệt."
+  mart_tien_do_bieu.so_lieu_da_duyet: "Mỗi dòng là một ô số liệu của biểu đã được duyệt (biểu, kỳ, dòng, cột, giá trị). Trả lời: giá trị ô X của biểu B kỳ K là bao nhiêu và ai duyệt. Bảng rất lớn (hơn 1 triệu dòng)."
+  mart_tien_do_bieu.danh_sach_bieu: "Danh mục các biểu báo cáo (mã, tên, phòng phụ trách, loại kỳ) và biểu nào đã có bảng số liệu phẳng. Trả lời: có những biểu nào, thuộc kho nào."
+  mart_dieu_hanh.nhiem_vu: "Mỗi dòng là một nhiệm vụ điều hành (ngày giao, hạn, trạng thái, % hoàn thành). Trả lời: nhiệm vụ nào quá hạn, hoàn thành trễ, đơn vị nào chủ trì."
+  mart_dieu_hanh.phan_anh: "Mỗi dòng là một phản ánh hiện trường của người dân (lĩnh vực, khu vực, trạng thái, thời gian xử lý). Trả lời: phản ánh nào xử lý trễ, lĩnh vực nào nhiều phản ánh nhất."
+  mart_dieu_hanh.de_an_xhcn: "Báo cáo tiến độ Đề án xã hội hóa theo từng nhiệm vụ/tiêu chí và kỳ (phần trăm, trạng thái duyệt). Trả lời: đề án đang chậm ở nhiệm vụ nào."
+  mart_chi_tieu.tinh_uy: "Chỉ tiêu của Tỉnh ủy theo kỳ: kế hoạch năm, giá trị thực hiện và tỷ lệ đạt kế hoạch. Trả lời: chỉ tiêu nào đạt/chưa đạt, đơn vị nào chủ trì."
+  mart_chi_tieu.skhcn: "Chỉ tiêu của Sở Khoa học và Công nghệ: số nhập, số được duyệt theo kỳ. Trả lời: số liệu chỉ tiêu ngành KHCN đã duyệt chưa và bao nhiêu."
+  mart_hoat_dong.hoat_dong_ngay: "Số lượt thao tác và số người dùng theo ngày và loại hành động (đăng nhập, xem, nhập biểu...). Trả lời: hệ thống được dùng nhiều hay ít mỗi ngày."
+  mart_hoat_dong.nguoi_dung_theo_nhom: "Số tài khoản theo từng nhóm quyền (kể cả tài khoản đã xóa). Trả lời: mỗi nhóm quyền có bao nhiêu người."
+  mart_tai_san_cong.tai_san: "Mỗi dòng là một tài sản công (nhà, đất, xe...) với đơn vị quản lý, nguyên giá, giá trị còn lại, hao mòn. Trả lời: tài sản công của từng đơn vị trị giá bao nhiêu."
+  mart_moi_truong.gia_tri_moi_nhat: "Giá trị đo mới nhất của từng chỉ số tại từng trạm quan trắc môi trường, kèm số phút từ lần đo cuối. Trả lời: lúc này chỉ số nào đang bao nhiêu, trạm nào mất tín hiệu."
+  mart_moi_truong.theo_gio: "Giá trị trung bình, nhỏ nhất, lớn nhất của mỗi chỉ số quan trắc theo từng giờ. Trả lời: xu hướng chỉ số môi trường trong ngày."
+  mart_chat_luong_du_lieu.do_phu_bang_phang: "Mỗi kho (đơn vị nộp biểu) có bao nhiêu biểu và bao nhiêu biểu đã có bảng số liệu phẳng (tỷ lệ phần trăm). Trả lời: kho nào còn thiếu bảng phẳng."
+  mart_chat_luong_du_lieu.ket_qua_tong_hop: "Tổng hợp các phép kiểm tra chất lượng dữ liệu: kiểm tra nào, mức độ, số dòng lỗi trên tổng số dòng. Trả lời: dữ liệu đang có lỗi gì, nặng tới đâu."
+  mart_chat_luong_du_lieu.acl_mo_coi: "Danh sách quyền truy cập trỏ tới biểu không còn tồn tại (quyền mồ côi). Trả lời: quyền nào cần dọn."
+  mart_chat_luong_du_lieu.han_nop_mo_coi: "Danh sách hạn nộp báo cáo trỏ tới biểu không còn tồn tại. Trả lời: hạn nộp nào cần dọn."
+  mart_chat_luong_du_lieu.sheet_da_duyet_thieu_so_lieu: "Tờ khai đã duyệt nhưng không tìm thấy số liệu phẳng của kỳ đó. Trả lời: tờ khai nào duyệt rồi mà số liệu chưa về kho."
+  # ---- dwh: bảng chuẩn dùng chung (dim = danh mục, fct = sự kiện/số liệu) ----
+  dwh.dim_bieu: "Danh mục biểu báo cáo đã chuẩn hóa, một dòng một biểu, kèm cờ đã có bảng phẳng. Dùng nối với các bảng số liệu."
+  dwh.dim_don_vi: "Cây đơn vị hành chính/cơ quan (cấp, đường dẫn từ gốc). Dùng để gom số liệu theo đơn vị."
+  dwh.dim_ky: "Danh mục kỳ báo cáo (tháng, quý, năm) tách ngày, tháng, năm từ mã kỳ."
+  dwh.dim_nguoi_dung: "Danh mục người dùng hệ thống kèm đơn vị chính và nhóm quyền. Chứa thông tin cá nhân dạng tên tài khoản; đã loại mật khẩu, email, số điện thoại."
+  dwh.fct_trang_thai_bieu: "Tiến độ nhập, trình, duyệt của từng tờ khai (một biểu, một kỳ). Nguồn của mart tiến độ biểu."
+  dwh.fct_so_lieu_da_duyet: "Từng ô số liệu của biểu đã duyệt, đã gắn tên biểu và nhãn cột. Nguồn của mart số liệu đã duyệt."
+  dwh.fct_chi_tieu_tinh_uy: "Chỉ tiêu Tỉnh ủy theo kỳ, đã tính tỷ lệ đạt kế hoạch."
+  dwh.fct_chi_tieu_skhcn: "Chỉ tiêu Sở KHCN theo kỳ (số nhập, số duyệt), đã bỏ chỉ tiêu bị xóa."
+  dwh.fct_hoat_dong_nguoi_dung: "Số lượt thao tác của người dùng gom theo ngày, hành động, kết quả, kho. Nguồn của mart hoạt động."
+  dwh.fct_iot_measurements: "Mỗi dòng là một số đo của một chỉ số tại một trạm quan trắc tại một thời điểm."
+  dwh.fct_nhiem_vu: "Nhiệm vụ điều hành đã tính cờ quá hạn và hoàn thành trễ."
+  dwh.fct_phan_anh: "Phản ánh hiện trường đã tính giờ xử lý và cờ xử lý trễ."
+  dwh.fct_tien_do_de_an_xhcn: "Báo cáo tiến độ Đề án xã hội hóa, đã gắn tên nhiệm vụ hoặc tiêu chí."
+  dwh.fct_tai_san_cong: "Tài sản công một dòng một tài sản, đủ nguyên giá, giá trị còn lại, hao mòn."
+  # ---- silver: dữ liệu đã làm sạch, chưa nối ghép ----
+  silver.stg_report_form: "Biểu báo cáo đã làm sạch, gộp từ các kho nộp biểu (và bộ file ngoài thử nghiệm)."
+  silver.stg_report_sheet: "Tờ khai (biểu x kỳ x đơn vị) đã làm sạch với trạng thái chuẩn hóa."
+  silver.stg_bieu_danh_muc: "Danh mục biểu có bảng số liệu phẳng, gộp từ các kho."
+  silver.stg_bieu_so_lieu: "Số liệu từng ô của các biểu phẳng, gộp về một dạng chung (kho, biểu, kỳ, dòng, cột, giá trị)."
+  silver.stg_org_unit: "Đơn vị/cơ quan đã làm sạch."
+  silver.stg_user_org_unit: "Quan hệ người dùng thuộc đơn vị nào, chức vụ, chức danh."
+  silver.stg_nguoi_dung: "Tài khoản người dùng đã làm sạch; đã bỏ mật khẩu băm, email, điện thoại, CCCD, ảnh."
+  silver.stg_audit_record: "Nhật ký thao tác người dùng đã làm sạch; đã bỏ cột chi tiết văn bản tự do."
+  silver.stg_report_form_acl: "Quyền truy cập từng biểu theo người dùng."
+  silver.stg_report_han_nop: "Hạn nộp báo cáo theo biểu và chu kỳ."
+  silver.stg_tinh_uy_chi_tieu: "Số liệu chỉ tiêu Tỉnh ủy đã làm sạch."
+  silver.stg_skhcn_so_lieu: "Số liệu chỉ tiêu Sở KHCN, nối chỉ tiêu và số liệu."
+  silver.stg_dieu_hanh_nhiem_vu: "Nhiệm vụ điều hành đã làm sạch."
+  silver.stg_dieu_hanh_phan_anh: "Phản ánh hiện trường đã làm sạch."
+  silver.stg_de_an_xhcn_bao_cao: "Báo cáo Đề án xã hội hóa đã làm sạch."
+  silver.stg_tai_san_cong: "Tài sản công đã làm sạch; đã bỏ cột tên cá nhân người quản lý."
+  silver.stg_iot_measurements: "Số đo thô của trạm quan trắc đã tách thành từng chỉ số."
+  silver.ext_demo__report_form: "Biểu của bộ file ngoài THỬ NGHIỆM (ext_demo), cùng dạng với stg_report_form."
+  silver.ext_demo__report_sheet: "Tờ khai của bộ file ngoài thử nghiệm."
+  silver.ext_demo__bieu_danh_muc: "Danh mục biểu phẳng của bộ file ngoài thử nghiệm."
+  silver.ext_demo__bieu_so_lieu: "Số liệu ô của bộ file ngoài thử nghiệm."
+  # ---- dq / gov: kiểm tra và quản trị ----
+  dq.acl_mo_coi: "Phép kiểm tra: quyền truy cập trỏ tới biểu không tồn tại. Mỗi dòng là một lỗi."
+  dq.han_nop_mo_coi: "Phép kiểm tra: hạn nộp trỏ tới biểu không tồn tại. Mỗi dòng là một lỗi."
+  dq.sheet_da_duyet_thieu_so_lieu: "Phép kiểm tra: tờ khai đã duyệt mà thiếu số liệu phẳng. Mỗi dòng là một lỗi."
+  dq.sheet_thieu_trang_thai: "Phép kiểm tra: tờ khai không có trạng thái gốc (không tính dữ liệu seed)."
+  dq.so_lieu_phang_trung_o: "Phép kiểm tra: ô số liệu bị trùng dòng giống hệt trong bảng phẳng."
+  dq.ket_qua_tong_hop: "Tổng hợp kết quả các phép kiểm tra dq (số dòng lỗi trên tổng dòng)."
+  gov.ingest_log: "Nhật ký nạp dữ liệu vào kho: lần nạp nào, bảng nào, bao nhiêu dòng."
+  gov.pii_register: "Sổ cột nhạy cảm (dữ liệu cá nhân) đã bị loại khi đưa vào kho: cột nào, bảng nguồn nào, lý do."
+  gov.recon_result: "Kết quả đối chiếu số dòng giữa nguồn và bảng raw sau mỗi lần nạp."
+  gov.run_log: "Nhật ký chạy các bước xử lý (dbt) của pipeline."
+
+columns:
+  mart_tien_do_bieu.trang_thai_bieu:
+    kho: "Kho/đơn vị nộp biểu (ví dụ phường, sở)."
+    ma_bieu: "Mã biểu báo cáo."
+    ten_bieu: "Tên biểu."
+    ky: "Mã kỳ báo cáo."
+    trang_thai: "Trạng thái tờ khai: đang nhập, chờ duyệt, đã duyệt, trả lại."
+    submitted_at_utc: "Lúc đơn vị trình tờ khai (giờ UTC)."
+    approved_at_utc: "Lúc tờ khai được duyệt (giờ UTC)."
+    gio_tu_trinh_den_duyet: "Số giờ từ lúc trình đến lúc duyệt."
+    da_duyet: "Đúng nếu tờ khai đã duyệt."
+    bi_tra_lai: "Đúng nếu tờ khai bị trả lại."
+    cho_duyet: "Đúng nếu tờ khai đang chờ duyệt."
+  mart_tien_do_bieu.so_lieu_da_duyet:
+    kho: "Kho/đơn vị nộp biểu."
+    ma_bieu: "Mã biểu."
+    ky: "Mã kỳ báo cáo."
+    ma_dong: "Mã dòng trong biểu."
+    nhan_cot: "Tên cột (nhãn hiển thị)."
+    gia_tri_so: "Giá trị dạng số của ô."
+    gia_tri_chu: "Giá trị dạng chữ của ô."
+    duyet_luc: "Lúc duyệt số liệu."
+  mart_tien_do_bieu.danh_sach_bieu:
+    ma_bieu: "Mã biểu."
+    ten_bieu: "Tên biểu."
+    loai_ky: "Chu kỳ báo cáo (tháng, quý, năm...)."
+    has_bang_phang: "Đúng nếu biểu đã có bảng số liệu phẳng trong kho."
+  mart_dieu_hanh.nhiem_vu:
+    trich_yeu: "Nội dung tóm tắt của nhiệm vụ."
+    don_vi_chu_tri: "Đơn vị chủ trì thực hiện."
+    han_hoan_thanh: "Hạn phải hoàn thành."
+    trang_thai: "Trạng thái nhiệm vụ."
+    phan_tram: "Phần trăm hoàn thành."
+    qua_han: "Đúng nếu đã quá hạn mà chưa xong."
+    hoan_thanh_tre: "Đúng nếu hoàn thành nhưng sau hạn."
+  mart_dieu_hanh.phan_anh:
+    linh_vuc: "Lĩnh vực của phản ánh."
+    khu_vuc: "Khu vực phát sinh phản ánh."
+    trang_thai: "Trạng thái xử lý."
+    thoi_diem_tiep_nhan_utc: "Lúc tiếp nhận (UTC)."
+    han_xu_ly_utc: "Hạn xử lý (UTC)."
+    gio_xu_ly: "Số giờ từ tiếp nhận đến xử lý xong."
+    xu_ly_tre: "Đúng nếu xử lý quá hạn."
+  mart_dieu_hanh.de_an_xhcn:
+    ten_nhiem_vu: "Tên nhiệm vụ của đề án."
+    ten_tieu_chi: "Tên tiêu chí của đề án."
+    ky_ma: "Mã kỳ báo cáo."
+    pct: "Phần trăm hoàn thành."
+    trang_thai_duyet: "Trạng thái duyệt báo cáo."
+  mart_chi_tieu.tinh_uy:
+    ten_chi_tieu: "Tên chỉ tiêu."
+    don_vi_chu_tri: "Đơn vị chủ trì chỉ tiêu."
+    ke_hoach_nam: "Kế hoạch cả năm."
+    gia_tri: "Giá trị thực hiện của kỳ."
+    ty_le_dat_ke_hoach_pct: "Tỷ lệ đạt kế hoạch (%); trống nếu chưa có kế hoạch."
+  mart_chi_tieu.skhcn:
+    ten_chi_tieu: "Tên chỉ tiêu."
+    so_nhap: "Số do đơn vị nhập."
+    so_duyet: "Số đã được duyệt."
+    trang_thai: "Trạng thái số liệu (nhập, trình, duyệt)."
+  mart_hoat_dong.hoat_dong_ngay:
+    ngay: "Ngày phát sinh."
+    action: "Hành động cụ thể."
+    so_luot: "Số lượt thao tác."
+    so_nguoi_dung: "Số người dùng khác nhau."
+  mart_hoat_dong.nguoi_dung_theo_nhom:
+    ma_nhom_quyen: "Nhóm quyền ('Chưa gán' nếu chưa có)."
+    da_xoa: "Đúng nếu tài khoản đã bị xóa."
+    so_nguoi_dung: "Số tài khoản."
+  mart_tai_san_cong.tai_san:
+    ten_tai_san: "Tên tài sản."
+    ten_don_vi: "Đơn vị quản lý."
+    nguyen_gia: "Nguyên giá (đồng)."
+    gia_tri_con_lai: "Giá trị còn lại (đồng)."
+    hao_mon_luy_ke: "Hao mòn lũy kế."
+  mart_moi_truong.gia_tri_moi_nhat:
+    ten_tram: "Tên trạm quan trắc."
+    ten_chi_so: "Tên chỉ số đo."
+    gia_tri: "Giá trị đo gần nhất."
+    thoi_diem_do_vn: "Thời điểm đo (giờ Việt Nam)."
+    so_phut_tu_lan_do: "Số phút từ lần đo cuối đến nay."
+  mart_moi_truong.theo_gio:
+    gio_vn: "Giờ (múi giờ Việt Nam)."
+    gia_tri_tb: "Giá trị trung bình trong giờ."
+    gia_tri_min: "Giá trị nhỏ nhất."
+    gia_tri_max: "Giá trị lớn nhất."
+    so_lan_do: "Số lần đo trong giờ."
+  mart_chat_luong_du_lieu.do_phu_bang_phang:
+    kho: "Kho nộp biểu."
+    tong_bieu: "Tổng số biểu."
+    so_bieu_co_bang_phang: "Số biểu đã có bảng phẳng."
+    pct: "Tỷ lệ phủ (%)."
+  mart_chat_luong_du_lieu.ket_qua_tong_hop:
+    kiem_tra: "Tên phép kiểm tra."
+    muc_do: "Mức độ nghiêm trọng (cao, trung bình, thấp)."
+    so_dong_loi: "Số dòng bị lỗi."
+    tong_dong: "Tổng số dòng được kiểm."
+    chay_luc: "Lúc chạy kiểm tra."
+  mart_chat_luong_du_lieu.sheet_da_duyet_thieu_so_lieu:
+    nguyen_nhan: "Gợi ý nguyên nhân thiếu số liệu."
+  mart_chat_luong_du_lieu.acl_mo_coi:
+    kho: "Kho nơi quyền được cấp."
+    ma_bieu: "Mã biểu mà quyền trỏ tới nhưng biểu không còn tồn tại."
+    quyen: "Loại quyền (xem, nhập, duyệt)."
+  mart_chat_luong_du_lieu.han_nop_mo_coi:
+    kho: "Kho áp dụng hạn nộp."
+    ma_bieu: "Mã biểu mà hạn nộp trỏ tới nhưng biểu không còn tồn tại."
+    chu_ky: "Chu kỳ nộp (tháng, quý, năm...)."
+    dang_bat: "Đúng nếu quy tắc hạn nộp đang bật."
+
+glossary:
+  name: thuat-ngu-ioc
+  displayName: Thuật ngữ IOC Lào Cai
+  description: "Giải nghĩa các từ hay gặp trong kho dữ liệu, dành cho người không làm kỹ thuật."
+  terms:
+    - {name: bieu, displayName: Biểu, description: "Mẫu báo cáo số liệu mà đơn vị phải điền định kỳ (ví dụ biểu thống kê của phường, sở).", tables: [mart_tien_do_bieu.danh_sach_bieu, dwh.dim_bieu, silver.stg_report_form]}
+    - {name: to-khai, displayName: Tờ khai, description: "Một biểu của một đơn vị trong một kỳ cụ thể; có trạng thái đang nhập, chờ duyệt, đã duyệt, trả lại.", tables: [mart_tien_do_bieu.trang_thai_bieu, dwh.fct_trang_thai_bieu, silver.stg_report_sheet]}
+    - {name: ky-bao-cao, displayName: Kỳ báo cáo, description: "Khoảng thời gian số liệu thuộc về: tháng, quý, 6 tháng, năm.", tables: [dwh.dim_ky]}
+    - {name: kho-nop-bieu, displayName: Kho (đơn vị nộp biểu), description: "Nhóm đơn vị cùng nộp một bộ biểu (ví dụ Sở Tài chính, phường Lào Cai). Trong dữ liệu gọi là cột kho.", tables: [mart_chat_luong_du_lieu.do_phu_bang_phang]}
+    - {name: bang-phang, displayName: Bảng phẳng, description: "Dạng lưu số liệu biểu thành bảng cột thường, dễ truy vấn; một số biểu chưa có.", tables: [mart_chat_luong_du_lieu.do_phu_bang_phang, mart_chat_luong_du_lieu.sheet_da_duyet_thieu_so_lieu]}
+    - {name: da-duyet, displayName: Đã duyệt, description: "Số liệu đã được cấp có thẩm quyền xác nhận; chỉ số liệu đã duyệt mới đưa vào báo cáo chính thức.", tables: [mart_tien_do_bieu.so_lieu_da_duyet, dwh.fct_so_lieu_da_duyet]}
+    - {name: phan-anh-hien-truong, displayName: Phản ánh hiện trường, description: "Ý kiến, kiến nghị của người dân về một việc cần xử lý tại địa bàn, do bộ phận điều hành tiếp nhận.", tables: [mart_dieu_hanh.phan_anh, dwh.fct_phan_anh, silver.stg_dieu_hanh_phan_anh]}
+    - {name: nhiem-vu, displayName: Nhiệm vụ, description: "Việc được giao cho một đơn vị chủ trì kèm hạn hoàn thành.", tables: [mart_dieu_hanh.nhiem_vu, dwh.fct_nhiem_vu, silver.stg_dieu_hanh_nhiem_vu]}
+    - {name: chi-tieu, displayName: Chỉ tiêu, description: "Con số mục tiêu cần đạt trong năm (kế hoạch) và số thực hiện theo kỳ.", tables: [mart_chi_tieu.tinh_uy, mart_chi_tieu.skhcn, dwh.fct_chi_tieu_tinh_uy, dwh.fct_chi_tieu_skhcn]}
+    - {name: de-an-xhcn, displayName: Đề án xã hội hóa (XHCN), description: "Đề án có nhiều nhiệm vụ/tiêu chí, báo cáo tiến độ theo kỳ.", tables: [mart_dieu_hanh.de_an_xhcn, dwh.fct_tien_do_de_an_xhcn]}
+    - {name: tai-san-cong, displayName: Tài sản công, description: "Tài sản nhà nước giao đơn vị quản lý: nhà, đất, xe, thiết bị.", tables: [mart_tai_san_cong.tai_san, dwh.fct_tai_san_cong]}
+    - {name: tram-quan-trac, displayName: Trạm quan trắc, description: "Trạm đo môi trường (không khí, nước...) gửi số đo về hệ thống.", tables: [mart_moi_truong.gia_tri_moi_nhat, mart_moi_truong.theo_gio, dwh.fct_iot_measurements]}
+    - {name: kiem-tra-chat-luong, displayName: Kiểm tra chất lượng dữ liệu, description: "Các phép kiểm tự động tìm dữ liệu sai, thiếu, mồ côi. Dòng lỗi nằm ở schema dq.", tables: [mart_chat_luong_du_lieu.ket_qua_tong_hop, dq.ket_qua_tong_hop]}
+    - {name: mo-coi, displayName: Dữ liệu mồ côi, description: "Bản ghi trỏ tới đối tượng đã không còn (ví dụ quyền trỏ tới biểu đã xóa).", tables: [mart_chat_luong_du_lieu.acl_mo_coi, mart_chat_luong_du_lieu.han_nop_mo_coi]}
+    - {name: kho-du-lieu, displayName: Kho dữ liệu (lakehouse), description: "Nơi tập trung dữ liệu đã nạp từ các hệ thống nguồn, chia 4 tầng raw, silver, dwh, mart.", tables: []}
+    - {name: raw, displayName: Tầng raw, description: "Bản sao y nguyên dữ liệu nguồn, chưa chỉnh sửa. Chỉ dùng để đối chiếu và làm đầu vào cho tầng sau.", tables: []}
+    - {name: silver, displayName: Tầng silver, description: "Dữ liệu đã làm sạch, đổi tên cột dễ hiểu, loại cột nhạy cảm. Chưa nối ghép giữa các nguồn.", tables: [silver.stg_report_form, silver.stg_nguoi_dung]}
+    - {name: dwh, displayName: Tầng dwh (kho chuẩn), description: "Bảng danh mục (dim) và bảng số liệu (fct) đã nối ghép, dùng chung cho nhiều báo cáo.", tables: [dwh.dim_bieu, dwh.fct_trang_thai_bieu]}
+    - {name: mart, displayName: Tầng mart, description: "Bảng cuối cùng cho từng lĩnh vực, dashboard Superset đọc trực tiếp từ đây. Điểm khởi đầu để xem dữ liệu.", tables: []}
+    - {name: cdc, displayName: CDC (bắt thay đổi), description: "Cách đồng bộ gần thời gian thực: mọi thêm/sửa/xóa ở bảng nguồn được ghi lại và phát qua topic.", tables: []}
+    - {name: dim-fct, displayName: Dim và fct, description: "Dim = bảng danh mục (đơn vị, biểu, kỳ). Fct = bảng sự kiện/số liệu (tờ khai, nhiệm vụ, số đo).", tables: []}
+    - {name: du-lieu-ca-nhan, displayName: Dữ liệu cá nhân, description: "Thông tin định danh người (họ tên, email, điện thoại, CCCD). Cột loại khỏi kho được liệt kê ở gov.pii_register.", tables: []}
+
+# Service (connector): kind = loại API /services/<kind>; domain chỉ gán cho service KHÔNG chứa bảng của nhiều lĩnh vực
+# (ioc-trino, ioc-superset không gán domain vì con của chúng sẽ thừa kế và nuốt bảng raw chưa dùng / dashboard từng lĩnh vực).
+services:
+  ioc-laocai-nguon: {kind: databaseServices, displayName: "Hệ thống nguồn (Postgres IOC Lào Cai)", domain: nen_tang_du_lieu, description: "Cơ sở dữ liệu của ứng dụng IOC Lào Cai, chỉ đọc. Danh mục chỉ giữ 160 bảng có đường đi vào kho (raw); các bảng khác của nguồn không được nạp."}
+  ioc-trino: {kind: databaseServices, displayName: "Kho dữ liệu (Trino, Iceberg)", description: "Kho dữ liệu lakehouse gồm các tầng raw, silver, dwh, dq, gov và mart theo lĩnh vực. Bắt đầu từ schema mart_*."}
+  ioc-redpanda: {kind: messagingServices, displayName: "Luồng sự kiện (Redpanda)", domain: nen_tang_du_lieu, description: "Các topic chuyển dữ liệu thay đổi (CDC) và số đo trạm quan trắc từ nguồn vào kho."}
+  ioc-superset: {kind: dashboardServices, displayName: "Báo cáo (Superset)", description: "7 dashboard cho người dùng cuối, mỗi dashboard một lĩnh vực, đọc từ các bảng mart."}
+  ioc-airflow: {kind: pipelineServices, displayName: "Điều phối (Airflow)", domain: nen_tang_du_lieu, description: "Các DAG chạy hằng đêm: nạp raw, dựng silver/dwh, dựng mart. Trạng thái là ảnh chụp lần đồng bộ cuối; xem Airflow để biết lúc này."}
+  ioc-collector: {kind: pipelineServices, displayName: "Tool thu thập file", domain: nen_tang_du_lieu, description: "Tool trên máy cán bộ gửi file số liệu qua cổng; lịch sử nhận file nằm ở tab Executions."}
+  ioc-gateway: {kind: apiServices, displayName: "Cổng nhận dữ liệu ngoài", domain: nen_tang_du_lieu, description: "Cổng Nginx hiện tại: mọi nguồn ngoài (file, API đối tác, video) đi qua đây. Chưa có TLS."}
+  ioc-api-tram-quan-trac: {kind: apiServices, displayName: "API trạm quan trắc (đối tác)", domain: nen_tang_du_lieu, description: "API của đối tác cung cấp số đo trạm quan trắc môi trường."}
+  ioc-file-ngoai: {kind: storageServices, displayName: "File đơn vị ngoài (thử nghiệm)", domain: nen_tang_du_lieu, description: "Các file số liệu do đơn vị ngoài gửi, bộ thử nghiệm."}
+  ioc-seaweedfs: {kind: storageServices, displayName: "Kho tệp S3 (SeaweedFS)", domain: nen_tang_du_lieu, description: "Nơi lưu file Parquet của kho dữ liệu và bản sao lưu; chỉ hiện đến mức thư mục."}

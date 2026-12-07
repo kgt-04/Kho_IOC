@@ -31,9 +31,8 @@ def endpoint(name, url, method, text):
 
 
 def link(src, dst, note, pipeline=None):
-    details = {"source": "Manual", "description": note}
-    if pipeline:
-        details["pipeline"] = {"id": pipeline["id"], "type": "pipeline"}
+    # Không gắn pipeline lên cạnh (lineage của pipeline thành hình quạt); tên pipeline ghi vào mô tả cạnh.
+    details = {"source": "Manual", "description": note + (f" Pipeline: {pipeline['name']}." if pipeline else "")}
     om.call("PUT", "/lineage", {"edge": {"fromEntity": {"id": src[1]["id"], "type": src[0]},
             "toEntity": {"id": dst[1]["id"], "type": dst[0]}, "lineageDetails": details}})
 
