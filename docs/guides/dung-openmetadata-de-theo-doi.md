@@ -33,7 +33,7 @@ Nếu danh sách toàn tên cột (`__deleted`, `_id`) và hàng trăm trang là
 | `raw` | Bản sao nguồn (còn vài bảng `cdc_public__*` của sandbox cũ, bỏ qua; bảng CDC mới là `cdc_ioc_*`) |
 | `dq`, `gov` | Lỗi dữ liệu, đối chiếu, nhật ký |
 
-Ngoài Trino còn các service: `ioc-laocai-nguon` (Postgres nguồn), `ioc-redpanda` (topic), `ioc-api-tram-quan-trac` (API trạm), `ioc-file-ngoai` (file), `ioc-airflow`, `ioc-superset`.
+Ngoài Trino còn các service: `ioc-laocai-nguon` (Postgres nguồn), `ioc-redpanda` (topic), `ioc-seaweedfs` (kho S3), `ioc-api-tram-quan-trac` (API trạm), `ioc-file-ngoai` (file), `ioc-airflow`, `ioc-superset`.
 
 ## 3. Đi một vòng với bảng phản ánh (5 phút, dùng để demo)
 
@@ -85,6 +85,15 @@ Số đo 03/12: 1.091 bảng, 19 có test.
 | Đường đi của API trạm | bảng `raw.iot__stations_raw` → Lineage: `API đối tác → gateway → topic → raw` |
 
 OpenMetadata **chỉ theo dõi**: cấp và thu hồi mã vẫn bằng `scripts/tools/ingest-token.py`. Số liệu là của lần đồng bộ cuối (06:00 hoặc `set -a; . ./.env; set +a; python3 scripts/tools/om-sync-gateway.py`). Lịch sử giữ 50 sự kiện gần nhất mỗi nguồn. Video không có lineage vì không vào kho.
+
+## 4d. Kho S3 (SeaweedFS)
+
+Service `ioc-seaweedfs` (**Explore → Containers**): 2 bucket (`lakehouse`, `backup`) và 19 thư mục cấp schema trong `lakehouse/warehouse` (`raw`, `silver`, `dwh`, `dq`, `gov`, 7 `mart_*`, 7 `audit_mart_*`).
+
+- Chỉ ở mức **thư mục**, không có từng file Parquet và chưa có dung lượng, số object. Chi tiết từng bảng xem ở service `ioc-trino`.
+- Chưa có lineage giữa bảng Trino và thư mục S3 chứa nó.
+- Bản kê thư mục sinh tự động bằng `scripts/tools/om-s3-manifest.py`; chạy riêng: `bash scripts/tools/om-ingest.sh s3`. Đã nằm trong `om-sync-all.sh`.
+- Bucket `backup` hiện **trống**; các bản sao nằm ở `backups/lakehouse/` trên đĩa máy chủ, không phải trong S3.
 
 ## 5. Theo lĩnh vực
 

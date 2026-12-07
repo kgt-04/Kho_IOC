@@ -1,0 +1,99 @@
+{
+ "entries": [
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/audit_mart_chat_luong_du_lieu",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/audit_mart_chi_tieu",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/audit_mart_dieu_hanh",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/audit_mart_hoat_dong",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/audit_mart_moi_truong",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/audit_mart_tai_san_cong",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/audit_mart_tien_do_bieu",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/dq",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/dwh",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/gov",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/mart_chat_luong_du_lieu",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/mart_chi_tieu",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/mart_dieu_hanh",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/mart_hoat_dong",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/mart_moi_truong",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/mart_tai_san_cong",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/mart_tien_do_bieu",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/raw",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
+   "dataPath": "warehouse/silver",
+   "unstructuredData": true
+  }
+ ]
+}

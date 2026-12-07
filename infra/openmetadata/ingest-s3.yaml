@@ -1,0 +1,27 @@
+# Kho S3 SeaweedFS: bucket và thư mục (container) trong OpenMetadata. Biến dạng DOLLAR-ngoặc do om-ingest.sh điền từ .env.
+source:
+  type: s3
+  serviceName: ioc-seaweedfs
+  serviceConnection:
+    config:
+      type: S3
+      awsConfig:
+        awsAccessKeyId: ${S3_ACCESS_KEY}
+        awsSecretAccessKey: ${S3_SECRET_KEY}
+        awsRegion: us-east-1
+        endPointURL: http://seaweedfs:8333
+      bucketNames: ["lakehouse", "backup"]
+  sourceConfig:
+    config:
+      type: StorageMetadata
+      storageMetadataConfigSource:
+        manifestFilePath: /cfg/s3-manifest.json
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  openMetadataServerConfig:
+    hostPort: http://ioc-openmetadata:8585/api
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: ${OM_TOKEN}

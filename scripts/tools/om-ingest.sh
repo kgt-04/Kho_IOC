@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Chạy ingestion OpenMetadata một lần: bash scripts/tools/om-ingest.sh <trino|dbt|postgres|redpanda|superset|profiler>
+# Chạy ingestion OpenMetadata một lần: bash scripts/tools/om-ingest.sh <trino|dbt|postgres|redpanda|superset|s3|profiler>
 # Dùng container python:3.11-slim tạm + venv lưu ở volume ioc_om_ingest_venv (cài 1 lần). Không in mật khẩu/token.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -22,12 +22,13 @@ if [ "$KIND" = dbt ]; then
   d test >/dev/null || echo "CÓ TEST KHÔNG ĐẠT (xem trong OpenMetadata)"
 fi
 
+[ "$KIND" = s3 ] && python3 scripts/tools/om-s3-manifest.py
 CMD=ingest; [ "$KIND" = profiler ] && CMD=profile
-docker run --rm --memory 900m --network uat_cmc_default -e OM_TOKEN -e TRINO_ADMIN_PASSWORD -e DWH_SRC_READER_PASSWORD -e SUPERSET_ADMIN_PASSWORD \
+docker run --rm --memory 900m --network uat_cmc_default -e OM_TOKEN -e TRINO_ADMIN_PASSWORD -e DWH_SRC_READER_PASSWORD -e SUPERSET_ADMIN_PASSWORD -e S3_ACCESS_KEY -e S3_SECRET_KEY \
   -v ioc_om_ingest_venv:/venv -v "$PWD/infra/openmetadata:/cfg:ro" \
   -v "$PWD/infra/trino/secrets/trino-cert.pem:/certs/trino-cert.pem:ro" -v "$PWD/src/dbt_lakehouse:/dbt:ro" \
   python:3.11-slim bash -c '
     [ -x /venv/bin/pip ] || python -m venv /venv
-    /venv/bin/pip install -q "openmetadata-ingestion[trino,dbt,postgres,redpanda,superset]==2.1.1.0"
+    /venv/bin/pip install -q "openmetadata-ingestion[trino,dbt,postgres,redpanda,superset,s3]==2.1.1.0"
     /venv/bin/python -c "import os,string,sys;print(string.Template(open(sys.argv[1]).read()).substitute(os.environ))" /cfg/ingest-'"$KIND"'.yaml > /tmp/c.yaml
     /venv/bin/metadata '"$CMD"' -c /tmp/c.yaml'

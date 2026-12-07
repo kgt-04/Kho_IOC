@@ -9,7 +9,7 @@ exec 9>/tmp/ioc-om-sync.lock
 flock -n 9 || { echo "om-sync-all đang chạy ở tiến trình khác, bỏ qua."; exit 0; }
 set -a; . ./.env; set +a
 
-STEPS=("om-ingest.sh trino" "om-ingest.sh dbt" "om-ingest.sh postgres" "om-ingest.sh redpanda"
+STEPS=("om-ingest.sh trino" "om-ingest.sh dbt" "om-ingest.sh postgres" "om-ingest.sh redpanda" "om-ingest.sh s3"
        "om-sync-airflow.py" "om-sync-gateway.py" "om-add-lineage.py" "om-ingest.sh superset" "om-assign-domains.py")
 [ "${1:-}" = --no-profiler ] || STEPS+=("om-ingest.sh profiler" "om-push-sample-data.py")
 STEPS+=("om-setup-alerts.py")
