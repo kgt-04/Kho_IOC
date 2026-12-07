@@ -11,6 +11,7 @@ import sys
 sys.dont_write_bytecode = True
 om = importlib.import_module("om-api-client")
 
+TASK_SERVICE = "ioc-airflow-tac-vu."  # nút tác vụ riêng từng bảng (om-link-task-nodes.py): được giữ, mọi pipeline khác bị gỡ
 KEEP = ("sqlQuery", "columnsLineage", "source", "description", "expression")
 
 
@@ -24,10 +25,14 @@ def main():
             if not src:
                 continue
             new = {k: d[k] for k in KEEP if k in d}
+            pipe = d.get("pipeline") or {}
+            if pipe.get("fullyQualifiedName", "").startswith(TASK_SERVICE):
+                new["pipeline"] = {"id": pipe["id"], "type": "pipeline"}
+                pipe = {}
             om.call("PUT", "/lineage", {"edge": {"fromEntity": {"id": src["id"], "type": src["type"]},
                                                  "toEntity": {"id": t["id"], "type": "table"}, "lineageDetails": new}})
             done += 1
-            stripped += bool(d.get("pipeline"))
+            stripped += bool(pipe)
     print(f"Ghi lại {done} cạnh vào bảng lakehouse, gỡ pipeline khỏi {stripped} cạnh")
 
 

@@ -141,6 +141,19 @@ Mô tả có các mục cố định: **Làm gì** · **Kích hoạt / lịch** 
 
 Cách sinh: `scripts/tools/om-sync-airflow.py` (và `om-sync-gateway.py` cho `ioc-collector`) là nơi DUY NHẤT ghi mô tả pipeline. Phần viết tay (làm gì, gọi gì, khi lỗi, mô tả task) ở `infra/openmetadata/dag-descriptions.yaml`; lịch, task, tag, bật/tắt lấy từ API Airflow; bảng đọc/ghi lấy từ manifest dbt. DAG mới chưa có trong YAML vẫn được mô tả tự động (ghi "chưa có mô tả viết tay"). Chỉ khối giữa hai dòng ẩn `[//]: # (auto:begin)` và `[//]: # (auto:end)` bị thay mỗi lần đồng bộ; chữ bạn gõ thêm ngoài khối được giữ; mô tả task do bạn sửa tay cũng được giữ. Muốn sửa nội dung tự sinh thì sửa YAML (đừng sửa trong khối trên giao diện, sẽ bị ghi đè).
 
+## 6c. Từ một bảng, biết DAG nào sinh ra nó
+
+Xem DAG: **Explore → Pipelines** (service `ioc-airflow`: 31 DAG thật; `ioc-collector`: 1). Từ bảng đi ngược về DAG theo 4 cách, không cần lineage rối:
+
+| Cách | Làm gì |
+|---|---|
+| Dòng đầu **mô tả** bảng | "Sinh bởi: <DAG> · <lịch> · tác vụ <task>", bấm tên DAG để mở pipeline (khối giữa hai dòng ẩn `[//]: # (auto:begin dag)` và `[//]: # (auto:end dag)`; chữ bạn viết ngoài khối được giữ) |
+| Tag `DAG.<tên dag>` | **Explore → Tables**, bộ lọc **Tag** chọn `DAG.core_silver_dwh` (hoặc `DAG.mart_dieu_hanh`, `DAG.ingest_raw_public`...) ra mọi bảng của DAG đó (164 bảng có DAG) |
+| Tab **Custom Properties** của bảng | `sinh_boi_dag`, `lich_chay` (tiếng Việt), `tac_vu` (tên task) |
+| Tab **Lineage** | Trên mỗi cạnh vào bảng có một biểu tượng nhỏ giữa cạnh = nút **tác vụ riêng của bảng đích** (service `Tác vụ Airflow (từng bảng)`, tag `TacVu`, 97 nút: mọi bảng silver/dwh/dq/mart và 38 bảng raw đang được dùng). Bấm vào để đọc DAG, lịch, đọc từ, ghi vào, gọi gì, rồi sang pipeline DAG thật |
+
+Nút tác vụ KHÔNG có hình quạt: mỗi nút chỉ giữ các cạnh vào đúng một bảng, nằm ở service riêng nên danh sách 31 DAG ở `ioc-airflow` không lẫn. Bảng raw chưa model nào dùng (66) không có nút. Các trang lineage vốn đã rộng (vd `silver.stg_bieu_so_lieu`, `dwh.dim_ky`) là do nhiều bảng nguồn thật, không phải do nút tác vụ. Gỡ hẳn nút tác vụ: `python3 scripts/tools/om-link-task-nodes.py --remove`. Script: `om-tag-table-dag.py` (tag, thuộc tính, mô tả) và `om-link-task-nodes.py` (nút tác vụ), đều trong `om-sync-all.sh`.
+
 ## 7. Cập nhật dữ liệu
 
 Một lệnh chạy tất cả theo thứ tự:
@@ -148,7 +161,7 @@ Một lệnh chạy tất cả theo thứ tự:
 bash scripts/tools/om-sync-all.sh                  # đầy đủ, gồm profiler + sample (profiler riêng ~11 phút)
 bash scripts/tools/om-sync-all.sh --no-profiler    # hằng ngày
 ```
-Thứ tự: `trino` → `dbt` (chạy dbt test) → `postgres` (đã lọc 160 bảng) → `redpanda` → `s3` → `om-sync-airflow.py` → `om-sync-gateway.py` → `om-add-lineage.py` → `superset` → `om-assign-domains.py` → `om-build-data-products.py` → `om-enrich-catalog.py` → `om-tidy-services.py` → `om-refresh-lineage-edges.py` (ghi lại cạnh, gỡ pipeline, làm mới Domain View) → [`profiler` → `om-push-sample-data.py`] → `om-setup-alerts.py` -> `om-certify-tables.py` -> `om-export-host-status.py`. Thêm `om-assign-dq-dimensions.py` ngay sau ingest dbt và `om-build-metrics.py` sau `om-tidy-services.py`.
+Thứ tự: `trino` → `dbt` (chạy dbt test) → `postgres` (đã lọc 160 bảng) → `redpanda` → `s3` → `om-sync-airflow.py` → `om-sync-gateway.py` → `om-add-lineage.py` → `superset` → `om-assign-domains.py` → `om-build-data-products.py` → `om-enrich-catalog.py` → `om-tag-table-dag.py` → `om-tidy-services.py` → `om-refresh-lineage-edges.py` (ghi lại cạnh, gỡ pipeline lạ, giữ nút tác vụ, làm mới Domain View) → `om-link-task-nodes.py` (nút tác vụ từng bảng) → [`profiler` → `om-push-sample-data.py`] → `om-setup-alerts.py` -> `om-certify-tables.py` -> `om-export-host-status.py`. Thêm `om-assign-dq-dimensions.py` ngay sau ingest dbt và `om-build-metrics.py` sau `om-tidy-services.py`.
 
 - Có khóa `/tmp/ioc-om-sync.lock`; trước **mỗi bước** hỏi Airflow, thấy run `ingest_raw_*`, `core_*`, `mart_*`, `demo_*` đang chạy/chờ thì dừng. `ingest_files_demo` (chạy liên tục) không tính.
 - Một bước lỗi không chặn bước sau; cuối cùng thoát mã 1 và liệt kê bước lỗi.

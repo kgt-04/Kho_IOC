@@ -27,11 +27,14 @@ def edge(group, src, dst, note, dag_id=None):
     details = (old or {}).get("edge", old or {})
     details = details.get("lineageDetails", details) or {}
     note += f" DAG phụ trách: {dag_id}." if dag_id else ""
+    keep_pipe = details.get("pipeline") if (details.get("pipeline") or {}).get("fullyQualifiedName", "").startswith("ioc-airflow-tac-vu.") else None
     if old and (details.get("source", "Manual") != "Manual"
-                or (details.get("description") == note and not details.get("pipeline"))):
+                or (details.get("description") == note and (not details.get("pipeline") or keep_pipe))):
         s["giữ nguyên"] += 1
         return
     new = {"source": "Manual", "description": note}
+    if keep_pipe:  # nút tác vụ riêng của bảng đích (om-link-task-nodes.py) không bị gỡ
+        new["pipeline"] = {"id": keep_pipe["id"], "type": "pipeline"}
     om.call("PUT", "/lineage", {"edge": {"fromEntity": {"id": src[1]["id"], "type": src[0]},
                                          "toEntity": {"id": dst[1]["id"], "type": dst[0]},
                                          "lineageDetails": new}})
