@@ -1,4 +1,5 @@
-"""DAG iceberg_maintenance: 03:30 giờ VN, `dbt run-operation iceberg_maintenance` (optimize + expire_snapshots + remove_orphan_files)."""
+"""DAG iceberg_maintenance: 03:30 giờ VN, `dbt run-operation iceberg_maintenance` (optimize + expire_snapshots + remove_orphan_files),
+rồi gov_compact: dựng lại bảng nhật ký gov khi quá 300 snapshot (xem macros/governance/gov-compact.sql)."""
 import os
 
 from airflow.sdk import DAG
@@ -15,7 +16,7 @@ with DAG(
     default_args=DEFAULT_ARGS,
     tags=["lakehouse", "maintenance"],
 ):
-    DbtRunOperationLocalOperator(
+    maintenance = DbtRunOperationLocalOperator(
         task_id="iceberg_maintenance",
         macro_name="iceberg_maintenance",
         args={"retention": os.getenv("ICEBERG_RETENTION", "7d")},
@@ -24,3 +25,13 @@ with DAG(
         dbt_executable_path=str(EXECUTION_CONFIG.dbt_executable_path),
         **OPERATOR_ARGS,
     )
+    compact = DbtRunOperationLocalOperator(
+        task_id="gov_compact",
+        macro_name="gov_compact",
+        args={"snapshots_over": int(os.getenv("GOV_COMPACT_SNAPSHOTS", "300"))},
+        project_dir=str(PROJECT_CONFIG.dbt_project_path),
+        profile_config=PROFILE_CONFIG,
+        dbt_executable_path=str(EXECUTION_CONFIG.dbt_executable_path),
+        **OPERATOR_ARGS,
+    )
+    maintenance >> compact
