@@ -1,0 +1,19 @@
+body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:#f4f6f8;color:#1c2733;font-size:15px}
+header{background:#12355b;color:#fff;padding:14px 20px}
+h1{margin:0;font-size:22px}
+.nho{font-size:12.5px;color:#5b6773}header .nho{color:#c5d3e3}footer{padding:14px 20px}
+.tong{margin:14px 20px;padding:14px 18px;border-radius:8px;font-size:18px;font-weight:600}
+.lien-ket{margin:0 20px 6px}.lien-ket a{display:inline-block;margin:0 8px 8px 0;padding:6px 12px;background:#fff;border:1px solid #c9d2db;border-radius:6px;color:#12355b;text-decoration:none}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,1fr));gap:14px;margin:0 20px}
+.khoi{background:#fff;border:1px solid #d6dde4;border-radius:8px;padding:12px 14px;border-top:5px solid #9aa5b1}
+.khoi h2{margin:0 0 4px;font-size:17px}.khoi .y{margin:0 0 8px;color:#445;font-size:14px}
+.khoi.xanh{border-top-color:#2e9d57}.khoi.vang{border-top-color:#e0a800}.khoi.do{border-top-color:#d6362f}
+.the.xanh{background:#dff3e6;color:#17612f}.the.vang{background:#fff2c9;color:#7a5b00}
+.the.do{background:#fbdad8;color:#8d1c17}.the.xam{background:#e6e9ed;color:#4a5560}.the.xanhduong{background:#d8e8fb;color:#16478a}
+.the{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.tong.xanh{background:#dff3e6;color:#17612f}.tong.vang{background:#fff2c9;color:#7a5b00}.tong.do{background:#fbdad8;color:#8d1c17}.tong.xam{background:#e6e9ed}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{text-align:left;color:#5b6773;font-weight:600;border-bottom:1px solid #d6dde4;padding:3px 6px}
+td{padding:3px 6px;border-bottom:1px solid #eef1f4;vertical-align:top}tr.do td:first-child{border-left:4px solid #d6362f}tr.vang td:first-child{border-left:4px solid #e0a800}
+.cuon{max-height:480px;overflow:auto}.thanh{display:inline-block;width:80px;height:8px;background:#e6e9ed;border-radius:4px;vertical-align:middle}
+.thanh i{display:block;height:8px;border-radius:4px;background:#2e9d57}.thanh.vang i{background:#e0a800}.thanh.do i{background:#d6362f}
+h3{font-size:14px;margin:10px 0 4px}

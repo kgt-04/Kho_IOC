@@ -73,3 +73,4 @@ docs/**/*.docx
 
 # Cổng nhận file: mã kích hoạt (băm), nhật ký, file chờ / cách ly (không commit)
 data/ingest/
+data/status/

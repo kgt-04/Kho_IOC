@@ -2,6 +2,7 @@
 
 POST /v1/files  (Authorization: Bearer, X-File-Name URL-encoded, X-Sha256, body nhị phân)
 GET  /v1/me     GET /v1/history     GET /health
+GET  /trang-thai/  (trang tình trạng hệ thống, xem status_page.py)
 """
 import hashlib
 import json
@@ -11,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
 import file_store as store
+import status_page
 import token_store
 
 MAX_BYTES = int(os.environ.get("INGEST_MAX_MB", "20")) * 1024 * 1024
@@ -47,6 +49,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             return self.reply(200, status="ok")
+        if self.path.startswith("/trang-thai/"):          # trang tình trạng hệ thống: chỉ đọc, không cần mã
+            return status_page.serve(self)
         token_id, rec, error = self.authenticate()
         if error:
             store.log(source=rec and rec["source"], token_id=token_id, action=self.path[:60], status="denied",

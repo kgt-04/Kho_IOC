@@ -9,11 +9,11 @@ exec 9>/tmp/ioc-om-sync.lock
 flock -n 9 || { echo "om-sync-all đang chạy ở tiến trình khác, bỏ qua."; exit 0; }
 set -a; . ./.env; set +a
 
-STEPS=("om-ingest.sh trino" "om-ingest.sh dbt" "om-ingest.sh postgres" "om-ingest.sh redpanda" "om-ingest.sh s3"
+STEPS=("om-ingest.sh trino" "om-ingest.sh dbt" "om-assign-dq-dimensions.py" "om-ingest.sh postgres" "om-ingest.sh redpanda" "om-ingest.sh s3"
        "om-sync-airflow.py" "om-sync-gateway.py" "om-add-lineage.py" "om-ingest.sh superset" "om-assign-domains.py"
-       "om-build-data-products.py" "om-enrich-catalog.py" "om-tidy-services.py" "om-refresh-lineage-edges.py")
+       "om-build-data-products.py" "om-enrich-catalog.py" "om-tidy-services.py" "om-build-metrics.py" "om-refresh-lineage-edges.py")
 [ "${1:-}" = --no-profiler ] || STEPS+=("om-ingest.sh profiler" "om-push-sample-data.py")
-STEPS+=("om-setup-alerts.py")
+STEPS+=("om-setup-alerts.py" "om-certify-tables.py" "om-export-host-status.py")
 
 FAILED=()
 for step in "${STEPS[@]}"; do

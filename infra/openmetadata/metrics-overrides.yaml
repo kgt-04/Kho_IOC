@@ -1,0 +1,24 @@
+# Chỉnh KPI (Metric) tự sinh bởi scripts/tools/om-build-metrics.py. TẤT CẢ KPI hiện là BẢN NHÁP, chờ nghiệp vụ duyệt.
+# Khóa = tiêu đề chart trong Superset. Mặc định mỗi chart dạng "số lớn" (scalar) thành 1 KPI; chart khác (cột, đường, bảng)
+# là cách chia nhỏ của KPI nên bỏ qua, trừ khi khai `them: true` ở dưới (đo riêng, không trùng KPI nào).
+# Trường tùy chọn (khai ở đây thì LUÔN thắng, chạy lại script sẽ áp lại; không khai thì chỉ điền chỗ đang trống,
+# nên sửa tay trên giao diện OpenMetadata không bị ghi đè):
+#   ten        tên hiển thị KPI          mo_ta      mô tả 1-2 câu
+#   cong_thuc  công thức/SQL ghi lại      chu_so_huu tên Team hoặc tên đăng nhập người dùng trong OM
+#   bo: true   không tạo KPI từ chart này (không xóa KPI đã tạo)
+charts:
+  "Giờ trung bình từ trình đến duyệt – theo phòng":
+    them: true
+    ten: Giờ trung bình từ trình đến duyệt biểu
+  "Đề án XHCN – % tiến độ trung bình theo kỳ":
+    them: true
+    ten: Tiến độ trung bình Đề án XHCN (%)
+  "Tỷ lệ lỗi theo kiểm tra (%)":
+    them: true
+    ten: Tỷ lệ dòng lỗi của phép kiểm tra dữ liệu (%)
+  "Độ phủ bảng phẳng theo kho (% biểu có số liệu đã duyệt dạng phẳng)":
+    them: true
+    ten: Độ phủ bảng phẳng (% biểu đã duyệt có số liệu dạng phẳng)
+  "Bụi PM2.5 / PM10 trung bình theo giờ (µg/m³)":
+    them: true
+    ten: Bụi PM2.5 / PM10 trung bình (µg/m³)

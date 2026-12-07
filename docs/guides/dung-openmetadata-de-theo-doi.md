@@ -111,6 +111,18 @@ Service `ioc-seaweedfs` (**Explore → Containers**): 2 bucket (`lakehouse`, `ba
 - Bản kê thư mục sinh tự động bằng `scripts/tools/om-s3-manifest.py`; chạy riêng: `bash scripts/tools/om-ingest.sh s3`. Đã nằm trong `om-sync-all.sh`.
 - Bucket `backup` hiện **trống**; các bản sao nằm ở `backups/lakehouse/` trên đĩa máy chủ, không phải trong S3.
 
+## 4e. Chiều chất lượng, chứng nhận, KPI, trang tình trạng
+
+**Chiều chất lượng (Dimension):** connector dbt không đọc `meta.dimension`, nên `om-assign-dq-dimensions.py` (chạy sau ingest dbt) gán chiều ở mức định nghĩa test: `not_null` Completeness, `unique` Uniqueness, `accepted_values` Validity, `relationships` Integrity, test đối chiếu mart theo `meta.dimension` trong file `.sql` (Consistency/Uniqueness), `assert_no_pii_columns` Validity. Kết quả 145 test: Completeness 78, Uniqueness 32, Consistency 18, Validity 13, Integrity 4, không còn "No Dimension". Xem: **Data Quality -> Summary** (Dimensions). Chưa dùng Accuracy và SQL.
+
+**Chứng nhận (Certification):** `om-certify-tables.py` (cuối `om-sync-all`) đọc kết quả test trong OM. Bảng mart/dwh/silver có test mà **toàn bộ test Success** được gắn: mart có test đối chiếu mức bảng = **Gold**, mart khác và dwh = **Silver**, silver = **Bronze**. Có test Failed/Aborted/chưa chạy thì gỡ chứng nhận. OM tự hết hạn sau 30 ngày; chạy lại sẽ gia hạn. Hiện: Gold 17, Silver 10, Bronze 7; `mart_tai_san_cong.tai_san` không có chứng nhận vì test `ten_tai_san` không rỗng đang lỗi (đúng thực tế dữ liệu).
+
+**Metrics = từ điển KPI, KHÔNG phải kiểm tra dữ liệu:** mục **Govern -> Metrics** (hoặc Explore). Có 31 KPI **BẢN NHÁP** tự sinh từ chart Superset (26 chart "số lớn" + 5 chart đo riêng) bằng `om-build-metrics.py`: tên theo tiêu đề chart, mô tả ý nghĩa/đơn vị/bảng mart/công thức rút từ SQL, công thức SQL, Domain, chủ sở hữu tạm `Đội dữ liệu`, nhãn **Bản nháp - chờ nghiệp vụ duyệt**. Chưa có liên kết trực tiếp tới bảng/chart (OM 2.1.1 không có trường này); tên bảng và chart nằm trong mô tả. Nghiệp vụ chỉnh trên giao diện (script chỉ điền chỗ trống, không đè) hoặc ghi vào `infra/openmetadata/metrics-overrides.yaml` (tên, mô tả, công thức, chủ sở hữu; mục khai ở đây luôn được áp lại). Duyệt xong thì gỡ nhãn Bản nháp. Số đo đúng/sai của KPI vẫn do test dbt và dashboard bảo đảm.
+
+**Insights (Data Insights app):** đã bật, chạy 03:00 hằng ngày, 2 lần gần nhất thành công. **Có số liệu**: độ phủ mô tả tài sản 51,0% (07/12; ngày 05/12 ghi 0 do lần chạy lỗi/trống), độ phủ chủ sở hữu 23,7% (07/12, trước đó 0; mới tăng sau khi gán owner `Đội dữ liệu`, chưa phản ánh hết 2 lượt gán). Đọc: **Insights** -> mục *Data Assets* (tỷ lệ có mô tả, có owner theo loại tài sản); số chỉ cập nhật sau lần chạy 03:00 kế tiếp, không tức thời. Tỷ lệ thấp phần lớn do bảng nguồn/raw không có mô tả (không đặt mục tiêu).
+
+**Trang tình trạng hệ thống** cho người không vào OM/Airflow: http://127.0.0.1:8090/trang-thai/ (xem `trang-tinh-trang-he-thong.md`).
+
 ## 5. Theo lĩnh vực
 
 **Govern → Domains**: 7 lĩnh vực `tien_do_bieu`, `dieu_hanh`, `chi_tieu`, `hoat_dong`, `moi_truong`, `tai_san_cong`, `chat_luong_du_lieu` + Domain **`nen_tang_du_lieu`** (phần dùng chung: nguồn, raw đang dùng, silver, dwh). Mỗi lĩnh vực có 1 Data Product gồm bảng mart, dashboard, chart, dataset Superset. 66 bảng raw chưa model nào dùng **không** thuộc domain/sản phẩm nào, chỉ có nhãn `ChuaDungOTangSau`. Dựng bằng `om-assign-domains.py` rồi `om-build-data-products.py` (cấu hình `infra/openmetadata/data-products.yaml`). Nút **All Domains** trên đầu trang lọc toàn bộ giao diện theo một domain.
@@ -128,7 +140,7 @@ Một lệnh chạy tất cả theo thứ tự:
 bash scripts/tools/om-sync-all.sh                  # đầy đủ, gồm profiler + sample (profiler riêng ~11 phút)
 bash scripts/tools/om-sync-all.sh --no-profiler    # hằng ngày
 ```
-Thứ tự: `trino` → `dbt` (chạy dbt test) → `postgres` (đã lọc 160 bảng) → `redpanda` → `s3` → `om-sync-airflow.py` → `om-sync-gateway.py` → `om-add-lineage.py` → `superset` → `om-assign-domains.py` → `om-build-data-products.py` → `om-enrich-catalog.py` → `om-tidy-services.py` → `om-refresh-lineage-edges.py` (ghi lại cạnh, gỡ pipeline, làm mới Domain View) → [`profiler` → `om-push-sample-data.py`] → `om-setup-alerts.py`.
+Thứ tự: `trino` → `dbt` (chạy dbt test) → `postgres` (đã lọc 160 bảng) → `redpanda` → `s3` → `om-sync-airflow.py` → `om-sync-gateway.py` → `om-add-lineage.py` → `superset` → `om-assign-domains.py` → `om-build-data-products.py` → `om-enrich-catalog.py` → `om-tidy-services.py` → `om-refresh-lineage-edges.py` (ghi lại cạnh, gỡ pipeline, làm mới Domain View) → [`profiler` → `om-push-sample-data.py`] → `om-setup-alerts.py` -> `om-certify-tables.py` -> `om-export-host-status.py`. Thêm `om-assign-dq-dimensions.py` ngay sau ingest dbt và `om-build-metrics.py` sau `om-tidy-services.py`.
 
 - Có khóa `/tmp/ioc-om-sync.lock`; trước **mỗi bước** hỏi Airflow, thấy run `ingest_raw_*`, `core_*`, `mart_*`, `demo_*` đang chạy/chờ thì dừng. `ingest_files_demo` (chạy liên tục) không tính.
 - Một bước lỗi không chặn bước sau; cuối cùng thoát mã 1 và liệt kê bước lỗi.
