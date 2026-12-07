@@ -2,6 +2,7 @@
 # Đồng bộ toàn bộ OpenMetadata theo đúng thứ tự: bash scripts/tools/om-sync-all.sh [--no-profiler]
 # Có khóa chống chạy chồng; bỏ qua nếu pipeline raw/core/mart/demo đang chạy. Một bước lỗi không chặn bước sau;
 # thoát mã 1 nếu có bước lỗi. Không trigger DAG, không ghi vào nguồn.
+# Mô tả pipeline (+ mô tả task) do om-sync-airflow.py (ioc-airflow) và om-sync-gateway.py (ioc-collector) ghi, sau ingest dbt (cần manifest).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 export PYTHONDONTWRITEBYTECODE=1

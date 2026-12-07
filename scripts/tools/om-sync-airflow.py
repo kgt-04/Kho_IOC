@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Đưa DAG Airflow vào OpenMetadata (pipeline service ioc-airflow): task, phụ thuộc, trạng thái các run gần nhất.
+"""Đưa DAG Airflow vào OpenMetadata (pipeline service ioc-airflow): task, phụ thuộc, mô tả, trạng thái các run gần nhất.
+ĐÂY là nơi DUY NHẤT ghi mô tả pipeline ioc-airflow (soạn bởi om-pipeline-description.py + infra/openmetadata/dag-descriptions.yaml).
 
   set -a; . ./.env; set +a; python3 scripts/tools/om-sync-airflow.py     (chỉ ĐỌC Airflow, không trigger; --check-busy: chỉ kiểm pipeline đang chạy)
 
@@ -16,6 +17,7 @@ import urllib.request
 
 sys.dont_write_bytecode = True
 om = importlib.import_module("om-api-client")
+desc = importlib.import_module("om-pipeline-description")  # MỘT nơi soạn mô tả pipeline (mô tả + mô tả task)
 
 URL = f"http://127.0.0.1:{os.getenv('AIRFLOW_PORT') or 8085}"
 RUNS = int(os.getenv("OM_AIRFLOW_RUNS", "5"))
@@ -42,12 +44,15 @@ def millis(value):
 def sync(dag):
     dag_id = dag["dag_id"]
     tasks = af(f"/api/v2/dags/{dag_id}/tasks")["tasks"]
-    schedule = dag.get("timetable_summary") or "không đặt lịch"
+    details = af(f"/api/v2/dags/{dag_id}/details")
+    old = om.call("GET", f"/pipelines/name/{om.q(f'{SERVICE}.{dag_id}')}?fields=tasks", missing_ok=True) or {}
+    old_tasks = {t["name"]: t.get("description") for t in old.get("tasks") or []}
+    task_text = desc.task_descriptions(dag_id, tasks)
     om.call("PUT", "/pipelines", {
         "name": dag_id, "service": SERVICE, "sourceUrl": f"{URL}/dags/{dag_id}",
-        "description": (dag.get("description") or f"DAG `{dag_id}`") +
-                       f"\n\nLịch: {schedule}. {'ĐANG TẠM DỪNG.' if dag.get('is_paused') else 'Đang bật.'}",
+        "description": desc.merge(old.get("description"), desc.build(dag_id, details, tasks)),
         "tasks": [{"name": t["task_id"], "taskType": t.get("operator_name") or "task",
+                   "description": desc.keep_task_text(old_tasks.get(t["task_id"]), task_text[t["task_id"]]),
                    "downstreamTasks": t.get("downstream_task_ids") or [],
                    "sourceUrl": f"{URL}/dags/{dag_id}/tasks/{t['task_id']}"} for t in tasks]})
     known = {t["task_id"] for t in tasks}

@@ -20,8 +20,7 @@ CFG = yaml.safe_load((ROOT / "infra" / "openmetadata" / "catalog-descriptions.ya
 PII_CSV = ROOT / "src" / "dbt_lakehouse" / "seeds" / "gov" / "pii_register.csv"
 ICE, FORCE, PII_TAG = "ioc-trino.iceberg", "--force" in sys.argv, "PII.Sensitive"
 GLOSS = CFG["glossary"]["name"]
-n = {"mô tả bảng": 0, "mô tả cột": 0, "owner": 0, "thuật ngữ": 0, "PII bảng": 0, "PII cột": 0, "mô tả pipeline": 0}
-MARK = "**Bảng do DAG này sinh ra"
+n = {"mô tả bảng": 0, "mô tả cột": 0, "owner": 0, "thuật ngữ": 0, "PII bảng": 0, "PII cột": 0}
 
 
 def patch(kind, entity, ops):
@@ -37,26 +36,6 @@ def dag_of(schema):
     if schema in ("silver", "dwh"):
         return "core_silver_dwh"
     return "mart_chat_luong_du_lieu" if schema == "dq" else schema if schema.startswith("mart_") else None
-
-
-def describe_pipelines(by_schema):
-    """Mô tả pipeline entity ioc-airflow.<dag>: liệt kê bảng nó sinh ra (bảng chữ, không lineage)."""
-    owned = {"core_silver_dwh": by_schema["silver"] + by_schema["dwh"]}
-    for schema, names in by_schema.items():
-        if schema.startswith("mart_"):
-            owned[schema] = names + (by_schema["dq"] if schema == "mart_chat_luong_du_lieu" else [])
-    raw = by_schema["raw"]
-    for p in om.listing("/pipelines?service=ioc-airflow"):
-        name = p["name"]
-        if name.startswith("ingest_raw_"):
-            key = name.removeprefix("ingest_raw_")
-            owned[name] = [t for t in raw if t.startswith(("bieu__", "bieu_so_lieu__") if key == "bieu_phang" else (key + "__",))]
-        if owned.get(name):
-            head = (p.get("description") or "").split(MARK)[0].rstrip()
-            text = f"{head}\n\n{MARK} ({len(owned[name])}):** " + ", ".join(f"`{t}`" for t in sorted(owned[name]))
-            if text != p.get("description"):
-                patch("pipelines", p, [{"op": "add", "path": "/description", "value": text}])
-                n["mô tả pipeline"] += 1
 
 
 def setup_team():
@@ -146,7 +125,6 @@ def main():
                       else [{"op": "add", "path": "/tags", "value": [tag_ref(fqn, source)]}])
                 have.add(fqn)
                 n["thuật ngữ" if source == "Glossary" else "PII bảng"] += 1
-    describe_pipelines({k: v for k, v in by_schema.items()} | {k: by_schema.get(k, []) for k in ("silver", "dwh", "dq", "raw")})
     for kind in ("dataProducts", "domains"):
         for e in om.listing(f"/{kind}?fields=owners"):
             if not e.get("owners"):

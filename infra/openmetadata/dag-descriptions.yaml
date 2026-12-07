@@ -1,0 +1,242 @@
+# Phần VIẾT TAY của mô tả pipeline OpenMetadata. Phần còn lại (lịch, task, tag, bật/tắt, bảng đọc/ghi từ manifest dbt)
+# tự sinh bởi scripts/tools/om-pipeline-description.py và được om-sync-airflow.py / om-sync-gateway.py ghi.
+# DAG mới chưa có ở mục `dag:` vẫn được mô tả tự động (ghi "chưa có mô tả viết tay").
+# Trường: lam_gi, goi_gi, lay_tu, ghi_vao, cho, bao, khi_loi, ghi_chu, tasks {task_id: 1 câu}.
+# Chỉ khối `[//]: # (auto:begin)` ... `[//]: # (auto:end)` (OM xóa chú thích HTML nên dùng dạng này) bị thay; chữ người dùng sửa tay ngoài khối được giữ.
+
+mau_task:   # regex áp cho mọi DAG (task do Cosmos/dbt sinh theo từng bảng)
+  - {khop: '^raw\.(?P<ten>.+?)[._]run$', mo_ta: 'Chép bảng `{ten}` từ nguồn sang Iceberg (raw), bỏ cột nhạy cảm, đối chiếu số dòng ngay sau khi ghi.'}
+  - {khop: '^raw\.(?P<ten>.+?)[._]test$', mo_ta: 'Kiểm tra bảng raw `{ten}` (khóa trùng, giá trị bắt buộc).'}
+  - {khop: '^core\.(?P<ten>.+?)[._]run$', mo_ta: 'Dựng bảng `{ten}` ở tầng silver/dwh bằng dbt.'}
+  - {khop: '^core\.(?P<ten>.+?)[._]test$', mo_ta: 'Kiểm tra `{ten}` (khóa trùng, thiếu giá trị, liên kết giữa các bảng).'}
+  - {khop: '^core\.(?P<ten>.+?)\.seed$', mo_ta: 'Nạp seed `{ten}` (sổ cột dữ liệu cá nhân) vào kho.'}
+  - {khop: '^dq\.(?P<ten>.+?)[._]run$', mo_ta: 'Dựng bảng chất lượng dữ liệu `{ten}` (tầng dq).'}
+  - {khop: '^dq\.(?P<ten>.+?)[._]test$', mo_ta: 'Kiểm tra bảng chất lượng `{ten}`.'}
+
+nhom:   # mặc định theo tiền tố tên DAG
+  ingest_raw_:
+    goi_gi: 'dbt (qua Cosmos, mỗi bảng một task), Python `lakehouse_source_check` (kiểm nguồn), Trino/Iceberg để ghi raw'
+    khi_loi: 'Tự thử lại 2 lần, cách nhau 30 giây. Hết lần thử: task đỏ, ghi log `PIPELINE LỖI` và gửi webhook nếu cấu hình. Nhóm lỗi không chặn nhóm nguồn khác; `core_silver_dwh` chỉ chạy khi đủ cả 12 nhóm xong. Kiểm nguồn chặn nếu nguồn mất hoặc số dòng tụt (trừ khi bật tham số `cho_phep_tut_so_dong`).'
+    tasks:
+      kiem_tra_nguon: 'Kiểm nguồn còn đó và số dòng không bị tụt so với lần trước; không đạt thì chặn nạp.'
+      cong_bo_raw: 'Báo (Asset) cho `core_silver_dwh` rằng nhóm raw này đã nạp xong.'
+  mart_:
+    goi_gi: 'dbt build + dbt run-operation `publish_marts` (qua Cosmos)'
+    khi_loi: 'Tự thử lại 2 lần, cách nhau 30 giây. Test lỗi ở bước ghi thì KHÔNG công bố: bảng mart đang phục vụ báo cáo giữ nguyên bản cũ. Log `PIPELINE LỖI` và webhook nếu cấu hình.'
+    tasks:
+      ghi_va_kiem_tra: 'Dựng bảng mart vào schema audit_* rồi chạy test (Write-Audit-Publish, bước Write+Audit).'
+      cong_bo_mart: 'Chỉ khi test đạt: đổi bản audit_* thành bảng mart_* đang phục vụ báo cáo (bước Publish).'
+
+dag:
+  # ---- Nạp raw (12) ----
+  ingest_raw_public:
+    lam_gi: 'Chép dữ liệu hệ thống lõi và kho Sở Tài chính (người dùng, đơn vị, biểu, tờ khai, dòng, ô số liệu, nhật ký) từ DB nguồn sang vùng raw của lakehouse.'
+  ingest_raw_bieu_phang:
+    lam_gi: 'Chép số liệu biểu phẳng đã duyệt của 7 kho (chuyển từ bảng ngang sang dạng dài, phép unpivot chạy ngay trên DB nguồn) và danh mục biểu, cột.'
+  ingest_raw_tinh_uy:
+    lam_gi: 'Chép chỉ tiêu, kế hoạch, báo cáo của Tỉnh ủy sang raw.'
+  ingest_raw_skhcn:
+    lam_gi: 'Chép chỉ tiêu và nhiệm vụ của Sở Khoa học và Công nghệ sang raw.'
+  ingest_raw_ioc_dieu_hanh:
+    lam_gi: 'Chép dữ liệu điều hành (phản ánh hiện trường, nhiệm vụ) sang raw.'
+  ingest_raw_ioc_dean_xhcn:
+    lam_gi: 'Chép dữ liệu đề án xã hội chủ nghĩa (tiến độ, báo cáo) sang raw.'
+  ingest_raw_ioc_stc_bieu:
+    lam_gi: 'Chép bảng chuyên đề Sở Tài chính (tài sản công, tuyến đường) sang raw.'
+  ingest_raw_khcnbc:
+    lam_gi: 'Chép kho báo cáo Khoa học và Công nghệ (biểu, tờ khai, dòng, ô số liệu) sang raw.'
+  ingest_raw_phuonglaocai:
+    lam_gi: 'Chép kho báo cáo phường Lào Cai sang raw.'
+  ingest_raw_snnmt:
+    lam_gi: 'Chép kho báo cáo Sở Nông nghiệp và Môi trường sang raw.'
+  ingest_raw_syt:
+    lam_gi: 'Chép kho báo cáo Sở Y tế sang raw.'
+  ingest_raw_xatranyen:
+    lam_gi: 'Chép kho báo cáo xã Trấn Yên sang raw.'
+
+  # ---- Lõi ----
+  core_silver_dwh:
+    lam_gi: 'Biến dữ liệu thô thành mô hình dùng chung: làm sạch (silver), dựng bảng danh mục (dim) và sự kiện (fct) ở dwh; kiểm khóa trùng, thiếu giá trị, không lọt cột nhạy cảm.'
+    lay_tu: 'Các bảng raw do 12 DAG `ingest_raw_*` nạp, cộng file ngoài `ext_demo__*` (do loader file nạp) và sổ cột cá nhân (seed).'
+    goi_gi: 'dbt (qua Cosmos, mỗi bảng một task chạy rồi một task kiểm), test dbt `assert_recon_latest_ok` và `assert_no_pii_columns`'
+    khi_loi: 'Thử lại 2 lần, cách nhau 30 giây. Có bảng raw đối chiếu không khớp thì chặn từ đầu (`kiem_tra_doi_chieu`), không dựng silver. Lọt cột nhạy cảm thì `kiem_tra_pii` đỏ và KHÔNG báo cho các mart. Log `PIPELINE LỖI` và webhook nếu cấu hình.'
+    tasks:
+      kiem_tra_doi_chieu: 'Chặn cả DAG nếu có bảng raw mà đối chiếu mới nhất với nguồn không đạt.'
+      kiem_tra_pii: 'Kiểm không có cột dữ liệu cá nhân lọt vào silver/dwh/mart.'
+      cong_bo_core: 'Báo (Asset) cho 7 DAG `mart_*` rằng lõi đã dựng xong.'
+  mart_chat_luong_du_lieu:
+    lam_gi: 'Cho biết dữ liệu sai ở đâu: quyền mồ côi, hạn nộp mồ côi, tờ đã duyệt thiếu số liệu, số liệu phẳng trùng ô... (có thêm các task `dq.*` dựng tầng dq trước khi ghi mart).'
+    ghi_chu: 'Tầng dq ghi thẳng, không qua Write-Audit-Publish; chỉ phần mart_chat_luong_du_lieu đi qua audit rồi công bố.'
+
+  # ---- Mart (mô tả câu hỏi nghiệp vụ) ----
+  mart_tien_do_bieu:
+    lam_gi: 'Trả lời: biểu nào đã nộp, đã duyệt, bị trả lại; số liệu đã duyệt là bao nhiêu.'
+  mart_dieu_hanh:
+    lam_gi: 'Trả lời: phản ánh hiện trường xử lý đến đâu, trễ không; nhiệm vụ nào quá hạn; đề án xã hội chủ nghĩa tiến độ ra sao.'
+  mart_chi_tieu:
+    lam_gi: 'Trả lời: thực hiện chỉ tiêu của Tỉnh ủy và Sở Khoa học và Công nghệ đến đâu.'
+  mart_hoat_dong:
+    lam_gi: 'Trả lời: ai dùng hệ thống, hoạt động theo ngày ra sao.'
+  mart_tai_san_cong:
+    lam_gi: 'Cung cấp danh mục tài sản công.'
+  mart_moi_truong:
+    lam_gi: 'Cung cấp giá trị trạm quan trắc môi trường mới nhất và theo giờ.'
+
+  # ---- Vận hành ----
+  ingest_files_demo:
+    lam_gi: 'Nhận file CSV/XLSX của đơn vị ngoài (bộ thử nghiệm `demo`): thư mục inbox đổi thì kiểm hợp đồng cột, ghi raw rồi dựng các model phía sau đến mart.'
+    kich_hoat: 'Chạy liên tục: xong vòng này tự mở vòng kế (`@continuous`). Trạng thái Running là đang chờ file; chờ quá 1 giờ thì vòng đó bị bỏ qua (skipped).'
+    lay_tu: 'Thư mục `data/inbox/demo/` (file do tool thu thập `ioc-collector` chuyển sang sau khi cổng kiểm tra đủ bộ); hợp đồng cột ở `data/contracts/demo.yml`.'
+    ghi_vao: 'Iceberg `raw.ext_demo__forms`, `ext_demo__sheets`, `ext_demo__values` (mỗi dòng mang tên file và mã băm), nhật ký `gov.ingest_log`, rồi mọi model phía sau (`ext_demo__*+`: silver, dwh, mart). Có thể ghi trùng bảng với pipeline đêm.'
+    goi_gi: 'Python loader `load_files.py` (kiểm hợp đồng, ghi Iceberg), dbt build (qua Cosmos)'
+    cho: 'Không chờ DAG nào; chờ file mới trong inbox (kiểm mỗi 60 giây).'
+    bao: 'Không phát Asset.'
+    khi_loi: 'Sensor không thử lại (hết hạn thì skipped). `load_files` và `dbt_build_downstream` dùng mặc định Airflow, không thử lại tự động; file sai hợp đồng bị từ chối, dữ liệu đang có không đổi.'
+    tasks:
+      wait_inbox_change: 'Mỗi 60 giây xem thư mục inbox có đổi (tên, kích thước, giờ sửa) không; chờ tối đa 1 giờ.'
+      load_files: 'Kiểm file theo hợp đồng cột rồi ghi vào raw Iceberg; file sai bị từ chối, file trùng bị bỏ qua.'
+      dbt_build_downstream: 'Chạy dbt cho các model phía sau file vừa nạp (silver, dwh, mart) và kiểm tra.'
+  connect_watchdog:
+    lam_gi: 'Canh Kafka Connect (CDC, IoT): task bị FAILED thì tự khởi động lại, đồng thời bật cảnh báo trên trang IoT.'
+    lay_tu: 'Kafka Connect REST (`GET /connectors?expand=status`) và Airflow Variable giữ số lần đã restart.'
+    ghi_vao: 'Gọi `POST /connectors/{tên}/tasks/{id}/restart`; ghi cảnh báo `connect-task-failed` (critical) lên trang IoT :8800 (/api/alerts); trạng thái ở Airflow Variable.'
+    goi_gi: 'Kafka Connect REST, API cảnh báo trang IoT, webhook nếu cấu hình'
+    cho: 'Không phụ thuộc DAG nào.'
+    bao: 'Không phát Asset; báo bằng cảnh báo trang IoT.'
+    khi_loi: 'Mỗi task Connect lỗi được restart tối đa 3 lần liên tiếp, sau đó dừng restart nhưng GIỮ cảnh báo đến khi hết lỗi (rồi báo khôi phục). DAG tự thử lại 1 lần sau 30 giây. Không đụng connector đang RUNNING/PAUSED. Không canh độ trễ slot CDC.'
+    tasks:
+      watch: 'Hỏi Kafka Connect, restart task FAILED (tối đa 3 lần), bật/tắt cảnh báo trên trang IoT.'
+  iot_alerts:
+    lam_gi: 'Cảnh báo trạm quan trắc IoT (thay 8 alert Grafana): trạm offline hoặc quá 15 phút không có số đo, poller ngừng quá 5 phút, PM2.5/PM10 tăng đột biến, nhiệt độ/độ ẩm/áp suất biến động mạnh, PM2.5 cao (ngưỡng tạm 100).'
+    lay_tu: 'TimescaleDB IoT bằng role chỉ-đọc `reader`; 8 luật ở `iot_alert_rules.py`.'
+    ghi_vao: 'TimescaleDB IoT bảng `alert_events`, `alert_state` (role `alert_writer`; hiện trên trang IoT :8800); log `IOT_ALERT`; Airflow Variable `iot_alerts_state`; webhook nếu có `ALERT_WEBHOOK_URL`.'
+    goi_gi: 'psql/psycopg2 vào TimescaleDB IoT, webhook (kênh phụ)'
+    cho: 'Không phụ thuộc DAG nào.'
+    bao: 'Không phát Asset; báo bằng trang IoT, log và webhook.'
+    khi_loi: 'Không tự thử lại (lần sau 5 phút tính lại). Lưu DB lỗi thì task đỏ TRƯỚC khi báo và cập nhật trạng thái, nên không mất sự kiện. Chỉ báo khi trạng thái đổi, báo cả khi khôi phục. Webhook hiện chưa cấu hình.'
+    tasks:
+      check_alerts: 'Chạy 8 luật trên dữ liệu IoT, so với trạng thái lần trước, lưu sự kiện mới và báo khôi phục.'
+  iceberg_maintenance:
+    lam_gi: 'Bảo trì kho Iceberg: gom file nhỏ, xóa snapshot và file thừa cũ hơn 7 ngày; dựng lại bảng nhật ký gov khi quá nhiều snapshot.'
+    lay_tu: 'Các bảng Iceberg ở schema raw, silver, dwh, dq, gov, mart, audit (qua Trino).'
+    ghi_vao: 'Chính các bảng đó (optimize, expire_snapshots, remove_orphan_files); bảng nhật ký `gov.*` được dựng lại gọn khi trên 300 snapshot (`gov_compact`).'
+    goi_gi: 'dbt run-operation `iceberg_maintenance` và `gov_compact` (qua Cosmos) vào Trino'
+    cho: 'Không phụ thuộc DAG nào (lịch 03:30, sau pipeline đêm).'
+    bao: 'Không phát Asset.'
+    khi_loi: 'Thử lại 2 lần, cách nhau 30 giây; `gov_compact` chỉ chạy khi bước bảo trì đạt. Log `PIPELINE LỖI` và webhook nếu cấu hình.'
+    ghi_chu: 'Sau 7 ngày không rollback được về snapshot cũ hơn. Giữ ổ S3 gọn (đã dọn 12,2 xuống 3,1 GB).'
+    tasks:
+      iceberg_maintenance: 'Gom file nhỏ, xóa snapshot và file mồ côi cũ hơn 7 ngày cho mọi schema lakehouse.'
+      gov_compact: 'Dựng lại bảng nhật ký gov nếu có quá 300 snapshot để kho nhẹ đi.'
+  trang_thai_he_thong:
+    lam_gi: 'Gom tình trạng hệ thống (DAG, IoT, Kafka Connect, kết quả test) ra một file JSON cho trang http://127.0.0.1:8090/trang-thai/.'
+    lay_tu: 'REST API Airflow, TimescaleDB IoT (role đọc), Kafka Connect REST, bảng `gov.run_log` qua Trino.'
+    ghi_vao: 'Một file JSON cho trang tình trạng (ghi nguyên tử). Không ghi vào nguồn.'
+    goi_gi: 'Airflow REST, psycopg2 (TimescaleDB), Kafka Connect REST, Trino (1 truy vấn nhỏ)'
+    cho: 'Không phụ thuộc DAG nào.'
+    bao: 'Không phát Asset.'
+    khi_loi: 'Không thử lại, quá 3 phút thì dừng; mỗi khối thu thập lỗi riêng, không làm hỏng khối khác. Nhẹ, không dùng pool dbt_heavy.'
+    tasks:
+      thu_thap: 'Thu thập tình trạng các hệ thống và ghi file JSON cho trang tình trạng.'
+  alert_drill:
+    lam_gi: 'Diễn tập cảnh báo: CỐ Ý dùng sai mật khẩu Trino để task lỗi, kiểm tra đường báo lỗi hoạt động.'
+    lay_tu: 'Không đọc dữ liệu thật (gọi macro `gov_setup` với mật khẩu sai).'
+    ghi_vao: 'Không ghi dữ liệu. Chỉ sinh log lỗi và gửi webhook nếu có `ALERT_WEBHOOK_URL`.'
+    goi_gi: 'dbt run-operation `gov_setup` (qua Cosmos), `on_failure_callback` (log + webhook)'
+    cho: 'Chạy tay, không phụ thuộc DAG nào.'
+    bao: 'Không phát Asset.'
+    khi_loi: 'ĐỎ LÀ ĐÚNG THIẾT KẾ: thử lại 2 lần (30 giây) rồi ghi log và POST webhook.'
+    tasks:
+      fail_on_purpose: 'Cố ý dùng sai mật khẩu Trino để task lỗi, kích hoạt cảnh báo.'
+
+  # ---- Demo (bấm tay) ----
+  demo_a_db_batch:
+    lam_gi: 'DEMO luồng A: đi theo phản ánh hiện trường từ DB nguồn qua raw, silver, dwh đến mart, so số dòng từng tầng.'
+    lay_tu: 'Postgres nguồn `ioc_laocai` (chỉ đọc) bảng `ioc_dieu_hanh.phan_anh`.'
+    ghi_vao: 'Ghi lại các bảng thật của chuỗi phản ánh (raw, silver `stg_dieu_hanh_phan_anh`, dwh `fct_phan_anh`, mart_dieu_hanh `phan_anh`), cùng kết quả như pipeline đêm. Không tạo dữ liệu thử riêng, nên không có gì cần dọn.'
+    goi_gi: 'dbt (chạy, test) và Trino để đếm số dòng từng tầng'
+    cho: 'Chạy tay (Trigger), không chờ DAG nào.'
+    bao: 'Không phát Asset.'
+    khi_loi: 'Mỗi bước không thử lại (retries=0): bước đỏ thì các bước sau không chạy, xem log task. Ô `chi_buoc` chọn `tat_ca` hoặc chạy riêng một bước.'
+    tasks:
+      b1_xem_nguon: 'Xem số phản ánh tại nguồn (chỉ đọc).'
+      b2_nap_raw: 'Nạp lại raw phản ánh, đối chiếu số dòng với nguồn.'
+      b3_silver: 'Dựng silver phản ánh, số dòng không mất không nhân.'
+      b4_dwh: 'Dựng dwh: tính thời gian xử lý và cờ trễ hạn.'
+      b5_mart: 'Dựng mart phản ánh cho báo cáo.'
+      b6_kiem_thu: 'Chạy test và đối chiếu: số ở mart khớp số ở nguồn.'
+  demo_b_file:
+    lam_gi: 'DEMO luồng B: file CSV/XLSX mẫu đi qua hợp đồng cột, raw, silver đến mart; thử cả file sai và file gửi trùng.'
+    lay_tu: 'File mẫu `data/samples/demo` (forms.csv, sheets.csv, values.xlsx).'
+    ghi_vao: 'Xóa rồi nạp lại raw `ext_demo__forms/sheets/values`, dựng silver ext_demo/stg và mart_tien_do_bieu (kho `demo`), nhật ký `gov.ingest_log`. File sai được tạo ở `data/inbox/_demo_b_bad` và TỰ XÓA ngay sau khi thử; dữ liệu demo ở lakehouse không được dọn (lần chạy sau nạp lại từ đầu).'
+    goi_gi: 'Python loader `load_files.py` (hợp đồng cột, ghi raw), dbt, Trino'
+    cho: 'Chạy tay (Trigger), không chờ DAG nào.'
+    bao: 'Không phát Asset.'
+    khi_loi: 'Mỗi bước không thử lại (retries=0): bước đỏ thì các bước sau không chạy, xem log task. Ô `chi_buoc` chọn `tat_ca` hoặc chạy riêng một bước.'
+    tasks:
+      b1_xem_file: 'Xem 3 file mẫu và dung lượng; hợp đồng quy định cột, kiểu.'
+      b2_nap_hop_le: 'Xóa dữ liệu demo cũ rồi nạp 3 file hợp lệ; mỗi dòng mang tên file và mã băm.'
+      b3_tu_choi_file_sai: 'Tạo bản file thiếu cột bắt buộc, gửi vào loader: bị từ chối, raw không đổi (thư mục thử tự xóa).'
+      b4_gui_lai_trung: 'Gửi lại đúng file đã nạp: bị bỏ qua, không nhân đôi số liệu.'
+      b5_silver: 'Dựng silver cho ext_demo và stg, so số tờ khai raw với silver.'
+      b6_mart: 'Dựng mart tiến độ biểu cho kho demo, so số tờ khai với raw.'
+      b7_nhat_ky: 'Chạy test và xem nhật ký nhận file.'
+  demo_c_cdc:
+    lam_gi: 'DEMO luồng C: nhập, sửa, xóa vài ô ở DB IOC bản dựng tại máy rồi xem thay đổi chảy qua Debezium, Redpanda vào lakehouse.'
+    lay_tu: 'Postgres nguồn `ioc_laocai` (bản dựng tại máy, nhánh CDC); Debezium và Kafka Connect đã chạy sẵn.'
+    ghi_vao: 'GHI vào DB nguồn bản dựng tại máy các dòng thử tiền tố `demo_cdc_` (biểu, tờ, dòng, ô) bằng role `demo`; lakehouse: changelog CDC rồi trạng thái hiện tại (tag `cdc`). Mỗi lần chạy xóa dòng `demo_cdc_` cũ trước khi tạo mới; dòng của lần cuối vẫn còn.'
+    ghi_chu: 'Cần Airflow Connection `cdc_ioc_demo`. Chưa có mart đọc kết quả. Nhánh CDC bị loại khỏi DAG đêm.'
+    goi_gi: 'psql vào DB nguồn bản dựng tại máy (role `demo`), Kafka Connect/Debezium, dbt, Trino'
+    cho: 'Chạy tay (Trigger), không chờ DAG nào.'
+    bao: 'Không phát Asset.'
+    khi_loi: 'Mỗi bước không thử lại (retries=0): bước đỏ thì các bước sau không chạy, xem log task. Ô `chi_buoc` chọn `tat_ca` hoặc chạy riêng một bước.'
+    tasks:
+      b1_kiem_tra_connector: 'Kiểm Debezium (Kafka Connect) đang RUNNING.'
+      b2_nhap_lieu: 'Tạo biểu thử, sửa một ô, xóa một ô, thêm một ô ở DB nguồn (dòng `demo_cdc_`).'
+      b3_changelog: 'Chờ đủ 5 sự kiện (c/u/d) trong changelog lakehouse (trễ khoảng một phút).'
+      b4_dbt_merge: 'Chạy dbt tag cdc, gộp changelog thành trạng thái hiện tại.'
+      b5_doi_chieu: 'So ô demo giữa nguồn và lakehouse, rồi đối chiếu toàn bảng CDC.'
+  demo_d_iot:
+    lam_gi: 'DEMO luồng D: dữ liệu trạm quan trắc từ API đối tác tới TimescaleDB (đường nóng), Redpanda, Iceberg và mart môi trường.'
+    lay_tu: 'TimescaleDB IoT (`latest_measurements`, `poller_heartbeat`), API cảnh báo trang IoT, Iceberg `raw.iot__stations_raw`.'
+    ghi_vao: 'Chỉ đọc là chính; bước 4 dựng lại `mart_moi_truong` (gia_tri_moi_nhat, theo_gio) và các model phía trước. Không tạo dữ liệu thử.'
+    goi_gi: 'psycopg2 vào TimescaleDB IoT, API trang IoT, dbt, Trino'
+    cho: 'Chạy tay (Trigger), không chờ DAG nào.'
+    bao: 'Không phát Asset.'
+    khi_loi: 'Mỗi bước không thử lại (retries=0): bước đỏ thì các bước sau không chạy, xem log task. Ô `chi_buoc` chọn `tat_ca` hoặc chạy riêng một bước.'
+    tasks:
+      b1_duong_nong: 'Xem giá trị mới nhất và nhịp poller lấy API (phải trong 120 giây).'
+      b2_canh_bao: 'Xem cảnh báo đang bật trên trang IoT.'
+      b3_vao_iceberg: 'Chờ bản tin mới từ Redpanda xuất hiện trong Iceberg.'
+      b4_mart: 'Dựng mart môi trường (giá trị mới nhất, theo giờ).'
+      b5_doi_chieu: 'So đường nóng với mart: các giá trị mới nhất phải khớp.'
+  demo_e2e:
+    lam_gi: 'DEMO tổng: bấm một lần chạy lần lượt cả bốn demo A, B, C, D rồi báo kết quả chung.'
+    lay_tu: 'Gọi các DAG `demo_a_db_batch`, `demo_b_file`, `demo_c_cdc`, `demo_d_iot` (mỗi cái đọc nguồn riêng của nó).'
+    ghi_vao: 'Không tự ghi; dữ liệu do 4 DAG demo ghi (xem mô tả từng DAG). Không dọn.'
+    goi_gi: 'TriggerDagRun (chờ từng DAG xong)'
+    cho: 'Chạy tay; bên trong chờ lần lượt từng DAG demo.'
+    bao: 'Không phát Asset.'
+    khi_loi: 'Không thử lại; chạy tiếp các DAG sau dù DAG trước lỗi, `ket_qua_chung` đỏ nếu có DAG lỗi.'
+    tasks:
+      demo_a_db_batch: 'Chạy demo A và chờ xong.'
+      demo_b_file: 'Chạy demo B và chờ xong.'
+      demo_c_cdc: 'Chạy demo C và chờ xong.'
+      demo_d_iot: 'Chạy demo D và chờ xong.'
+      ket_qua_chung: 'Tổng hợp: đạt chỉ khi cả bốn demo đạt.'
+
+# Pipeline `ioc-collector.thu-thap-demo` (om-sync-gateway.py ghi, thêm bảng đơn vị được cấp mã)
+collector:
+  thu-thap-demo:
+    lam_gi: 'Tool `ioc-collector` trên máy cán bộ gửi file nguồn `demo` qua gateway. Đủ bộ 3 file mới chuyển sang `data/inbox/demo` cho DAG `ingest_files_demo`.'
+    kich_hoat: 'Mỗi lần cán bộ chạy tool gửi file (không có lịch). Mỗi lần kết thúc ở cổng = 1 lần chạy (Executions).'
+    lay_tu: 'File CSV/XLSX trên máy cán bộ (forms.csv, sheets.csv, values.xlsx).'
+    ghi_vao: '`data/inbox/demo` (khi đủ bộ và hợp lệ); file lạ vào thư mục cách ly; nhật ký cổng `data/ingest/access.log.jsonl`.'
+    goi_gi: 'Gateway Nginx `ioc-gateway` (HTTP localhost, chưa TLS), kiểm mã đơn vị, đuôi file, dung lượng, sha256'
+    cho: 'Không chờ DAG nào.'
+    bao: 'DAG `ingest_files_demo` (thấy inbox đổi thì tự chạy).'
+    khi_loi: 'Cổng chặn (rejected, denied) hoặc cách ly (quarantined) được ghi là lần chạy lỗi; dữ liệu đang có không đổi. Cấp/thu hồi mã bằng `scripts/tools/ingest-token.py` (OpenMetadata chỉ theo dõi).'
+    tasks:
+      tool_gui_file: 'Tool trên máy cán bộ gửi từng file lên gateway kèm mã đơn vị.'
+      cong_kiem_tra: 'Gateway kiểm mã đơn vị, đuôi file, dung lượng, sha256; file lạ vào cách ly.'
+      du_bo_chuyen_inbox: 'Đủ bộ file hợp lệ thì chuyển sang thư mục inbox cho DAG `ingest_files_demo`.'

@@ -23,7 +23,7 @@ Cách đọc nhanh một Data Product (ví dụ `tien_do_bieu`): **Description**
 | Có những bảng nào, cột gì | **Explore** |
 | Bảng này lấy từ đâu, sửa nó ảnh hưởng gì | Trang bảng → tab **Lineage** (từ nguồn đến dashboard) |
 | Dashboard Superset dùng mart nào | **Dashboards** (service `ioc-superset`) |
-| DAG nào, run gần nhất ra sao (ảnh chụp) | **Pipelines** (service `ioc-airflow`) |
+| DAG nào, run gần nhất ra sao (ảnh chụp); DAG làm gì, chạy khi nào, đọc/ghi bảng nào | **Pipelines** (service `ioc-airflow`) → chọn DAG → phần **mô tả** (xem mục 6b) |
 | Phân bố dữ liệu, tỷ lệ null, vài dòng mẫu | Bảng `mart_*`/`dwh` → **Data Observability → Profiler**, tab **Sample Data** |
 | Dữ liệu có đạt kiểm tra không | **Observability → Data Quality** |
 | Lĩnh vực này gồm bảng nào | **Govern → Domains / Data Products** |
@@ -129,9 +129,17 @@ Service `ioc-seaweedfs` (**Explore → Containers**): 2 bucket (`lakehouse`, `ba
 
 ## 6. Làm giàu thông tin
 
-Tự động: `python3 scripts/tools/om-enrich-catalog.py` đọc `infra/openmetadata/catalog-descriptions.yaml` (mô tả 63 bảng kho, mô tả cột của 18 mart, Glossary, Team `Đội dữ liệu` làm owner tạm) và nhãn `PII.Sensitive` theo sổ `gov.pii_register` (7 bảng: nguồn người dùng/phiên/tài sản và các bảng silver/dwh dẫn xuất). **Chỉ ghi vào chỗ đang trống**: mô tả/chủ sở hữu đã sửa tay trên giao diện được giữ nguyên; sửa file yaml xong muốn đè thì thêm `--force` (đè mô tả, không đè owner). Tên DAG: ghi vào **mô tả** bảng (dòng `DAG Airflow phụ trách`), mô tả Data Product và mô tả pipeline `ioc-airflow.<dag>` (bảng chữ liệt kê bảng nó sinh ra). **Không gắn pipeline lên cạnh lineage** vì mỗi DAG thành nút trung tâm 77-256 nút, không đọc được. `om-tidy-services.py` đặt tên hiển thị tiếng Việt, mô tả, owner tạm cho 10 service và tên dataset Superset.
+Tự động: `python3 scripts/tools/om-enrich-catalog.py` đọc `infra/openmetadata/catalog-descriptions.yaml` (mô tả 63 bảng kho, mô tả cột của 18 mart, Glossary, Team `Đội dữ liệu` làm owner tạm) và nhãn `PII.Sensitive` theo sổ `gov.pii_register` (7 bảng: nguồn người dùng/phiên/tài sản và các bảng silver/dwh dẫn xuất). **Chỉ ghi vào chỗ đang trống**: mô tả/chủ sở hữu đã sửa tay trên giao diện được giữ nguyên; sửa file yaml xong muốn đè thì thêm `--force` (đè mô tả, không đè owner). Tên DAG: ghi vào **mô tả** bảng (dòng `DAG Airflow phụ trách`) và mô tả Data Product (mô tả pipeline do `om-sync-airflow.py` ghi, mục 6b). **Không gắn pipeline lên cạnh lineage** vì mỗi DAG thành nút trung tâm 77-256 nút, không đọc được. `om-tidy-services.py` đặt tên hiển thị tiếng Việt, mô tả, owner tạm cho 10 service và tên dataset Superset.
 
 Làm tay trên UI, trang bảng: bút chì cạnh **Description** để viết mô tả; **Owners** gán người chịu trách nhiệm; **Tier** đánh mức quan trọng; **Tags / Glossary Terms** gắn nhãn, thuật ngữ. Lưu ý: ingestion dbt ghi đè mô tả nếu model dbt đã có mô tả.
+
+## 6b. Đọc mô tả pipeline (không dùng lineage)
+
+Mở http://127.0.0.1:8585 → **Pipelines** → chọn DAG (service `ioc-airflow`, 31 DAG; `ioc-collector` 1 pipeline) → đọc **phần mô tả ngay đầu trang**, rồi sang tab **Tasks** (mỗi task có 1 câu giải thích). Tab **Executions** là các lần chạy gần nhất.
+
+Mô tả có các mục cố định: **Làm gì** · **Kích hoạt / lịch** (diễn giải: "Hằng ngày 02:00 giờ VN", "Mỗi 5 phút", "Tự chạy khi ... xong (Asset)", "Chạy liên tục", "Bấm tay"; kèm số lần chạy cùng lúc, pool, số lần thử lại) · **Lấy dữ liệu từ** · **Ghi vào** · **Gọi những gì** · **Các bước** · **Chờ DAG nào** / **Báo cho** · **Khi lỗi** · **Xem ở đâu** (link Airflow và trang tình trạng). DAG `ingest_raw_*` liệt kê rõ bảng nguồn đã dùng và bảng chưa model nào dùng (tag `co_model_chua_dung`). DAG `demo_*` ghi rõ là demo, bấm tay, ghi dữ liệu thử vào đâu và có dọn không.
+
+Cách sinh: `scripts/tools/om-sync-airflow.py` (và `om-sync-gateway.py` cho `ioc-collector`) là nơi DUY NHẤT ghi mô tả pipeline. Phần viết tay (làm gì, gọi gì, khi lỗi, mô tả task) ở `infra/openmetadata/dag-descriptions.yaml`; lịch, task, tag, bật/tắt lấy từ API Airflow; bảng đọc/ghi lấy từ manifest dbt. DAG mới chưa có trong YAML vẫn được mô tả tự động (ghi "chưa có mô tả viết tay"). Chỉ khối giữa hai dòng ẩn `[//]: # (auto:begin)` và `[//]: # (auto:end)` bị thay mỗi lần đồng bộ; chữ bạn gõ thêm ngoài khối được giữ; mô tả task do bạn sửa tay cũng được giữ. Muốn sửa nội dung tự sinh thì sửa YAML (đừng sửa trong khối trên giao diện, sẽ bị ghi đè).
 
 ## 7. Cập nhật dữ liệu
 

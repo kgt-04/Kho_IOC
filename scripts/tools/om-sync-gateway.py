@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 om = importlib.import_module("om-api-client")
+desc = importlib.import_module("om-pipeline-description")  # soạn mô tả pipeline (khối auto + giữ chữ sửa tay)
 
 ROOT = Path(__file__).resolve().parents[2]
 GW, TOOL, FILES, API = "ioc-gateway", "ioc-collector", "ioc-file-ngoai", "ioc-api-tram-quan-trac"
@@ -50,14 +51,16 @@ def units(source):
 
 
 def collector(source):
+    name = f"thu-thap-{source}"
+    old = om.call("GET", f"/pipelines/name/{om.q(f'{TOOL}.{name}')}?fields=tasks", missing_ok=True) or {}
+    old_tasks = {t["name"]: t.get("description") for t in old.get("tasks") or []}
+    cfg_tasks = desc.manual(name, "collector")["tasks"]
+    order = list(cfg_tasks)
     pipe = om.call("PUT", "/pipelines", {
-        "name": f"thu-thap-{source}", "service": TOOL, "sourceUrl": f"{BASE}/ingest/health",
-        "description": f"Tool `ioc-collector` trên máy cán bộ gửi file nguồn `{source}` qua gateway. Đủ bộ mới chuyển sang "
-                       f"`data/inbox/{source}` cho DAG `ingest_files_{source}`.\n\n**Đơn vị được cấp mã** (cấp/thu hồi bằng "
-                       f"`scripts/tools/ingest-token.py`):\n\n{units(source)}",
-        "tasks": [{"name": "tool_gui_file", "downstreamTasks": ["cong_kiem_tra"]},
-                  {"name": "cong_kiem_tra", "downstreamTasks": ["du_bo_chuyen_inbox"]},
-                  {"name": "du_bo_chuyen_inbox"}]})
+        "name": name, "service": TOOL, "sourceUrl": f"{BASE}/ingest/health",
+        "description": desc.merge(old.get("description"), desc.build_collector(name, units(source))),
+        "tasks": [{"name": t, "description": desc.keep_task_text(old_tasks.get(t), cfg_tasks[t] + desc.TASK_MARK),
+                   "downstreamTasks": order[i + 1:i + 2]} for i, t in enumerate(order)]})
     # Mỗi sự kiện kết thúc ở cổng = 1 lần chạy: complete = đạt; bị chặn/cách ly = lỗi.
     done = {"complete": ("Successful", "Successful", "Successful"), "rejected": ("Successful", "Failed", "Skipped"),
             "quarantined": ("Successful", "Failed", "Skipped"), "denied": ("Successful", "Failed", "Skipped")}
