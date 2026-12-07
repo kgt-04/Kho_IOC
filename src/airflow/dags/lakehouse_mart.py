@@ -32,7 +32,8 @@ def build(dag_id: str, members: list) -> DAG:
                          execution_config=EXECUTION_CONFIG, operator_args=OPERATOR_ARGS,
                          render_config=RenderConfig(load_method=LoadMode.DBT_MANIFEST,
                                                     test_behavior=TestBehavior.AFTER_EACH,
-                                                    select=groups.select_paths(dq))) >> write_audit
+                                                    select=groups.select_paths(dq),
+                                                    exclude=groups.mart_tests())) >> write_audit
     return dag
 
 

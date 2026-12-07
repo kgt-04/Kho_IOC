@@ -29,7 +29,7 @@ def check_source(spec: dict, **context) -> None:
 
 
 def source_spec(dag_id: str, members: list) -> dict:
-    ids = {dep for n in members for dep in n["depends_on"]["nodes"] if dep.startswith("source.")}
+    ids = {dep for n in members for dep in n["depends_on"]["nodes"] if dep.startswith("source.") and ".src_ioc__" in dep}
     # source id: source.<project>.src_ioc__<schema>.<bảng>
     sources = sorted([i.split(".")[2].removeprefix("src_ioc__"), i.split(".")[3]] for i in ids)
     flat = [n["name"].split("__", 1)[1] for n in members if n["name"].startswith("raw_bieu_so_lieu__")]
@@ -46,15 +46,17 @@ def build(dag_id: str, members: list) -> DAG:
              params={"cho_phep_tut_so_dong": Param(False, type="boolean",
                                                    description="Bỏ chặn khi số dòng nguồn giảm có chủ đích")},
              tags=["lakehouse", "raw"] + (["co_model_chua_dung"] if unused else [])) as dag:
-        check = PythonOperator(task_id="kiem_tra_nguon", python_callable=check_source, pool=DBT_POOL,
-                               op_kwargs={"spec": source_spec(dag_id, members)})
+        spec = source_spec(dag_id, members)
         raw = DbtTaskGroup(
             group_id="raw", project_config=PROJECT_CONFIG, profile_config=PROFILE_CONFIG,
             execution_config=EXECUTION_CONFIG, operator_args=OPERATOR_ARGS,
             render_config=RenderConfig(load_method=LoadMode.DBT_MANIFEST, test_behavior=TestBehavior.AFTER_EACH,
                                        select=groups.select_paths(members)))
         done = EmptyOperator(task_id="cong_bo_raw", outlets=[raw_asset(dag_id)])
-        check >> raw >> done
+        raw >> done
+        if spec["sources"] or spec["flat_kho"]:  # nhóm CDC đọc changelog Iceberg, không đọc DB nguồn nên không có bước kiểm nguồn
+            PythonOperator(task_id="kiem_tra_nguon", python_callable=check_source, pool=DBT_POOL,
+                           op_kwargs={"spec": spec}) >> raw
     return dag
 
 

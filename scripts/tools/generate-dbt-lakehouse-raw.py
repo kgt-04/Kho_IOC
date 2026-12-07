@@ -57,9 +57,16 @@ def load_modes(pks: dict) -> dict:
     return modes
 
 
+def cdc_switch(alias: str) -> str:
+    """4 bảng báo cáo của kho stc đã có CDC liên tục (dbt var cdc_enabled) thì không nạp batch."""
+    table = alias.removeprefix("public__")
+    return f"enabled=not (var('cdc_enabled', false) and '{table}' in var('cdc_tables', [])), " if alias.startswith("public__report_") else ""
+
+
 def table_model(alias: str, ref: str, excl: list, key: list, mode: tuple | None) -> str:
+    sw = cdc_switch(alias)
     if mode is None:
-        return (f"{{{{ config(alias='{alias}', post_hook=\"{{{{ reconcile({ref}, {key!r}) }}}}\") }}}}\n"
+        return (f"{{{{ config(alias='{alias}', {sw}post_hook=\"{{{{ reconcile({ref}, {key!r}) }}}}\") }}}}\n"
                 f"{{{{ select_except({ref}, {excl!r}) }}}}\n")
     kind, k, wm = mode
     watermark = kind == "incremental_watermark"
@@ -67,7 +74,7 @@ def table_model(alias: str, ref: str, excl: list, key: list, mode: tuple | None)
     hooks.append(f"{{{{ reconcile_incremental({ref}, '{k}', '{wm}') }}}}")
     strategy = "merge" if watermark else "append"
     return (f"-- Cách nạp: {kind} (khóa {k}, mốc {wm})\n"
-            f"{{{{ config(alias='{alias}', materialized='incremental', incremental_strategy='{strategy}', unique_key='{k}',\n"
+            f"{{{{ config(alias='{alias}', {sw}materialized='incremental', incremental_strategy='{strategy}', unique_key='{k}',\n"
             "    on_schema_change='append_new_columns', views_enabled=false,\n"
             "    full_refresh=(true if var('full_refresh', false) else none),\n"
             f"    post_hook=[{', '.join(chr(34) + h + chr(34) for h in hooks)}]) }}}}\n"

@@ -16,6 +16,10 @@ vars:
   kho_engines: [public, phuonglaocai, xatranyen, khcnbc, snnmt, syt]
   # Nguồn ngoài (file/DB khác) có adapter ext_<nguon>__* và hợp đồng data/contracts/<nguon>.yml
   ext_sources: [demo]
+  # CDC liên tục (Debezium -> Redpanda -> Iceberg changelog -> raw_cdc_state_*): 4 bảng báo cáo của kho stc đọc từ trạng thái CDC,
+  # KHÔNG nạp batch nữa. Tắt (false) = quay về nạp batch raw_public__report_*.
+  cdc_enabled: true
+  cdc_tables: [report_form, report_sheet, report_row, report_cell]
 
 # Governance (pha 03): tạo bảng gov.* trước mỗi lần chạy, ghi nhật ký mọi node sau khi chạy
 on-run-start:

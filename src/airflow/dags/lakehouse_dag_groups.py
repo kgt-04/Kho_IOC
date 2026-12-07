@@ -21,10 +21,8 @@ PII_TEST = "assert_no_pii_columns"      # sau khi dựng xong silver/dwh
 
 @lru_cache(maxsize=1)
 def nodes() -> dict:
-    """Node trong manifest, bỏ nhánh CDC (tag `cdc`, tắt mặc định, do demo_c_cdc chạy) và test của nó."""
-    all_nodes = json.loads(MANIFEST.read_text())["nodes"]
-    cdc = {k for k, n in all_nodes.items() if "cdc" in n.get("tags", [])}
-    return {k: n for k, n in all_nodes.items() if k not in cdc and not cdc & set(n["depends_on"].get("nodes", []))}
+    """Node trong manifest (gồm nhánh CDC khi var cdc_enabled bật: model raw_cdc_state_* nằm trong ingest_raw_cdc_ioc)."""
+    return json.loads(MANIFEST.read_text())["nodes"]
 
 
 def dag_of(node: dict) -> str | None:
@@ -33,6 +31,8 @@ def dag_of(node: dict) -> str | None:
         return CORE_DAG
     path = node["original_file_path"]
     name = node["name"]
+    if path.startswith("models/raw/cdc/"):
+        return RAW_PREFIX + "cdc_ioc"
     if path.startswith("models/raw/"):
         if name.startswith(("raw_bieu_so_lieu__", "raw_bieu_cot", "raw_bieu_danh_muc")):
             return RAW_PREFIX + "bieu_phang"
@@ -75,6 +75,14 @@ def foreign_tests(dag_id: str) -> list[str]:
         if dag_id in owners and any(_rank(o) > _rank(dag_id) for o in owners):
             out.append(n["name"])
     return sorted(out)
+
+
+def mart_tests() -> list[str]:
+    """Test có model mart làm cha: chạy ở bước ghi-và-kiểm của mart (WAP), không chạy ở nhóm dq (khi đó mart còn là bản cũ)."""
+    all_nodes = nodes()
+    return sorted(n["name"] for n in all_nodes.values() if n["resource_type"] == "test"
+                  and any(p in all_nodes and all_nodes[p].get("original_file_path", "").startswith("models/mart/")
+                          for p in n["depends_on"]["nodes"]))
 
 
 def select_paths(members: list[dict]) -> list[str]:

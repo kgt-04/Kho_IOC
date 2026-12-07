@@ -1,9 +1,10 @@
 {# Hợp nhất 1 bảng report_* của 6 engine (public = kho stc) thành 1 relation có cột `kho`.
    Chọn cột theo TÊN nên không phụ thuộc thứ tự cột giữa các schema. #}
+{# Kho 'public' + bảng có CDC (var cdc_tables): đọc trạng thái hiện tại raw_cdc_state_*, không đọc bản batch. #}
 {% macro union_engines(table, cols) -%}
 {% for e in var('kho_engines') %}
 select cast('{{ 'stc' if e == 'public' else e }}' as varchar) as kho, {{ cols | join(', ') }}
-from {{ ref('raw_' ~ e ~ '__' ~ table) }}
+from {{ ref('raw_cdc_state_ioc_public__' ~ table) if (e == 'public' and var('cdc_enabled', false) and table in var('cdc_tables', [])) else ref('raw_' ~ e ~ '__' ~ table) }}
 {% if not loop.last %}union all{% endif %}
 {% endfor %}
 {%- endmacro %}
