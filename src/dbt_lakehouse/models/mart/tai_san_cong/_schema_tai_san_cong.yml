@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: mart_tai_san_cong__tai_san
+    columns:
+      - name: ma_tai_san
+        data_tests:
+          - unique:
+              config:
+                tags: [dq_uniqueness]
+                meta: {dimension: uniqueness, description: "Cột ma_tai_san là khóa duy nhất của bảng mart"}
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_tai_san bắt buộc có giá trị"}
+      - name: ten_tai_san
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ten_tai_san bắt buộc có giá trị"}

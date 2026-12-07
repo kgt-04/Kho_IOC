@@ -1,0 +1,75 @@
+version: 2
+
+models:
+  - name: mart_chi_tieu__skhcn
+    columns:
+      - name: so_lieu_id
+        data_tests:
+          - unique:
+              config:
+                tags: [dq_uniqueness]
+                meta: {dimension: uniqueness, description: "Cột so_lieu_id là khóa duy nhất của bảng mart"}
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột so_lieu_id bắt buộc có giá trị"}
+      - name: ma_chi_tieu
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_chi_tieu bắt buộc có giá trị"}
+      - name: ky_ma
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ky_ma bắt buộc có giá trị"}
+      - name: trang_thai
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [nhap, cho_duyet, da_duyet, tra_lai]
+              config:
+                tags: [dq_validity]
+                meta: {dimension: validity, description: "Cột trang_thai chỉ nhận các giá trị đã biết: nhap, cho_duyet, da_duyet, tra_lai"}
+  - name: mart_chi_tieu__tinh_uy
+    columns:
+      - name: fact_id
+        data_tests:
+          - unique:
+              config:
+                tags: [dq_uniqueness]
+                meta: {dimension: uniqueness, description: "Cột fact_id là khóa duy nhất của bảng mart"}
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột fact_id bắt buộc có giá trị"}
+      - name: chi_tieu_ma
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột chi_tieu_ma bắt buộc có giá trị"}
+      - name: ky_ma
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ky_ma bắt buộc có giá trị"}
+      - name: loai_so_lieu
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [uoc_tinh, chinh_thuc]
+              config:
+                tags: [dq_validity]
+                meta: {dimension: validity, description: "Cột loai_so_lieu chỉ nhận các giá trị đã biết: uoc_tinh, chinh_thuc"}
+      - name: loai_ky
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [thang, quy, 6thang, 9thang, nam]
+              config:
+                tags: [dq_validity]
+                meta: {dimension: validity, description: "Cột loai_ky chỉ nhận các giá trị đã biết: thang, quy, 6thang, 9thang, nam"}

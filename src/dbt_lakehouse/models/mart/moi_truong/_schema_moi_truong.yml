@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: mart_moi_truong__theo_gio
+    columns:
+      - name: ma_tram
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_tram bắt buộc có giá trị"}
+      - name: ma_chi_so
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_chi_so bắt buộc có giá trị"}
+      - name: gio_utc
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột gio_utc bắt buộc có giá trị"}
+      - name: so_lan_do
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột so_lan_do bắt buộc có giá trị"}
+  - name: mart_moi_truong__gia_tri_moi_nhat
+    columns:
+      - name: ma_tram
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_tram bắt buộc có giá trị"}
+      - name: ma_chi_so
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_chi_so bắt buộc có giá trị"}
+      - name: thoi_diem_do_vn
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột thoi_diem_do_vn bắt buộc có giá trị"}
+      - name: gia_tri
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột gia_tri bắt buộc có giá trị"}

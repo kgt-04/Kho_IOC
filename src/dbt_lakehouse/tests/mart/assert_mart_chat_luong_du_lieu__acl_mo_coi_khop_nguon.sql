@@ -1,0 +1,6 @@
+{{ config(tags=['dq_consistency'], meta={'dimension': 'consistency', 'description': 'Số dòng mart_chat_luong_du_lieu__acl_mo_coi bằng dq_acl_mo_coi và không rỗng'}) }}
+-- Mart là bản sao 1-1 của dq_acl_mo_coi: số dòng phải bằng nhau và không rỗng
+select m.n as mart_rows, d.n as nguon_rows
+from (select count(*) as n from {{ ref('mart_chat_luong_du_lieu__acl_mo_coi') }}) m
+cross join (select count(*) as n from {{ ref('dq_acl_mo_coi') }}) d
+where m.n <> d.n or m.n = 0

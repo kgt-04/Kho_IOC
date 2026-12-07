@@ -1,0 +1,109 @@
+version: 2
+
+models:
+  - name: mart_dieu_hanh__phan_anh
+    columns:
+      - name: phan_anh_id
+        data_tests:
+          - unique:
+              config:
+                tags: [dq_uniqueness]
+                meta: {dimension: uniqueness, description: "Cột phan_anh_id là khóa duy nhất của bảng mart"}
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột phan_anh_id bắt buộc có giá trị"}
+      - name: ma_co_quan
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_co_quan bắt buộc có giá trị"}
+      - name: trang_thai
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột trang_thai bắt buộc có giá trị"}
+          - accepted_values:
+              arguments:
+                values: [dang_xu_ly, da_xu_ly]
+              config:
+                tags: [dq_validity]
+                meta: {dimension: validity, description: "Cột trang_thai chỉ nhận các giá trị đã biết: dang_xu_ly, da_xu_ly"}
+      - name: thoi_diem_tiep_nhan_utc
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột thoi_diem_tiep_nhan_utc bắt buộc có giá trị"}
+  - name: mart_dieu_hanh__de_an_xhcn
+    columns:
+      - name: bao_cao_id
+        data_tests:
+          - unique:
+              config:
+                tags: [dq_uniqueness]
+                meta: {dimension: uniqueness, description: "Cột bao_cao_id là khóa duy nhất của bảng mart"}
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột bao_cao_id bắt buộc có giá trị"}
+      - name: ma
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma bắt buộc có giá trị"}
+      - name: ky_ma
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ky_ma bắt buộc có giá trị"}
+      - name: loai
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [nv, tc]
+              config:
+                tags: [dq_validity]
+                meta: {dimension: validity, description: "Cột loai chỉ nhận các giá trị đã biết: nv, tc"}
+      - name: trang_thai_duyet
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [nhap, cho, da_duyet]
+              config:
+                tags: [dq_validity]
+                meta: {dimension: validity, description: "Cột trang_thai_duyet chỉ nhận các giá trị đã biết: nhap, cho, da_duyet"}
+  - name: mart_dieu_hanh__nhiem_vu
+    columns:
+      - name: nhiem_vu_id
+        data_tests:
+          - unique:
+              config:
+                tags: [dq_uniqueness]
+                meta: {dimension: uniqueness, description: "Cột nhiem_vu_id là khóa duy nhất của bảng mart"}
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột nhiem_vu_id bắt buộc có giá trị"}
+      - name: ma_co_quan
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_co_quan bắt buộc có giá trị"}
+      - name: trang_thai
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột trang_thai bắt buộc có giá trị"}
+          - accepted_values:
+              arguments:
+                values: [dang_thuc_hien, hoan_thanh]
+              config:
+                tags: [dq_validity]
+                meta: {dimension: validity, description: "Cột trang_thai chỉ nhận các giá trị đã biết: dang_thuc_hien, hoan_thanh"}

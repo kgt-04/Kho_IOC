@@ -48,6 +48,21 @@ dbt run-operation publish_marts --args '{models: [<mart>]}'   # chỉ khi test �
 - `publish_marts` không tự kiểm tra kết quả test; người gọi (DAG) phải bảo đảm. Bảng audit được giữ lại sau publish, nên chỉ publish sau khi `run` của chính lần đó thành công.
 - Không dùng `--indirect-selection cautious` khi test: test so mart với dwh sẽ bị bỏ qua.
 
+### Test của mart (bước Audit)
+
+Cả 18 bảng mart đều có test, khai báo ở `models/mart/<lĩnh vực>/_schema_<lĩnh vực>.yml` (test chung) và `tests/mart/` (test singular), chạy trong `ghi_va_kiem_tra` trên bản `audit_*` trước khi công bố:
+
+| Loại | Test | Dimension (meta) |
+|---|---|---|
+| Khóa | `unique` cột khóa; khóa kết hợp (hoat_dong_ngay, nguoi_dung_theo_nhom, theo_gio, gia_tri_moi_nhat, so_lieu_da_duyet) dùng test singular `*_khoa_ket_hop_duy_nhat` | uniqueness |
+| Bắt buộc | `not_null` cho cột luôn có giá trị | completeness |
+| Giá trị | `accepted_values` cho cột trạng thái/phân loại | validity |
+| Đối chiếu | `assert_mart_*_khop_nguon`: số dòng (hoặc tổng/số tổ hợp với mart tổng hợp) khớp bảng dwh/dq nguồn và không rỗng | consistency |
+
+Mỗi test có `meta.dimension`, `meta.description` và tag `dq_<dimension>`. Test lỗi do dữ liệu bẩn không được sửa cho qua mà đặt `severity: warn` (hiện: `not_null` của `mart_tai_san_cong__tai_san.ten_tai_san`, 12 dòng thiếu tên). Kết quả chạy trên bản đang công bố: `plans/reports/test-mart-results.md`.
+
+OpenMetadata 2.1.1 (connector dbt) chỉ đọc `description` (hoặc `meta.description`) của test; `meta.dimension` và tag của test không được đọc, nên thẻ Data Quality không tự phân loại Dimension từ dbt. Dimension phải gán ở mức TestDefinition trong OpenMetadata (một định nghĩa dùng chung cho mọi test cùng loại: `unique`, `not_null`, `accepted_values`, test singular theo tên).
+
 ## 3. Dry run khi sửa code
 
 ```bash

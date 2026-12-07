@@ -17,6 +17,7 @@ select {{ cols | join(', ') }} from {{ ref('ext_' ~ s ~ '__' ~ entity) }}
 {% endfor %}
 {%- endmacro %}
 
+
 {# Tương đương Postgres md5(x)::uuid: md5 hex chữ thường, chèn gạch nối 8-4-4-4-12 rồi cast uuid #}
 {% macro md5_uuid(expr) -%}
 cast(regexp_replace(lower(to_hex(md5(to_utf8({{ expr }})))), '^(.{8})(.{4})(.{4})(.{4})(.{12})$', '$1-$2-$3-$4-$5') as uuid)

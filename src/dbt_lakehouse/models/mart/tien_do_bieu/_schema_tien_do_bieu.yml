@@ -1,0 +1,95 @@
+version: 2
+
+models:
+  - name: mart_tien_do_bieu__danh_sach_bieu
+    columns:
+      - name: form_key
+        data_tests:
+          - unique:
+              config:
+                tags: [dq_uniqueness]
+                meta: {dimension: uniqueness, description: "Cột form_key là khóa duy nhất của bảng mart"}
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột form_key bắt buộc có giá trị"}
+      - name: kho
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột kho bắt buộc có giá trị"}
+      - name: ma_bieu
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_bieu bắt buộc có giá trị"}
+  - name: mart_tien_do_bieu__so_lieu_da_duyet
+    columns:
+      - name: kho
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột kho bắt buộc có giá trị"}
+      - name: ma_bieu
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_bieu bắt buộc có giá trị"}
+      - name: ky
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ky bắt buộc có giá trị"}
+      - name: ma_dong
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_dong bắt buộc có giá trị"}
+      - name: cot
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột cot bắt buộc có giá trị"}
+  - name: mart_tien_do_bieu__trang_thai_bieu
+    columns:
+      - name: sheet_key
+        data_tests:
+          - unique:
+              config:
+                tags: [dq_uniqueness]
+                meta: {dimension: uniqueness, description: "Cột sheet_key là khóa duy nhất của bảng mart"}
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột sheet_key bắt buộc có giá trị"}
+      - name: form_key
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột form_key bắt buộc có giá trị"}
+      - name: ky
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ky bắt buộc có giá trị"}
+      - name: trang_thai
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột trang_thai bắt buộc có giá trị"}
+          - accepted_values:
+              arguments:
+                values: [nhap, cho_duyet, da_duyet, tra_lai, chua_phat_sinh]
+              config:
+                tags: [dq_validity]
+                meta: {dimension: validity, description: "Cột trang_thai chỉ nhận các giá trị đã biết: nhap, cho_duyet, da_duyet, tra_lai, chua_phat_sinh"}

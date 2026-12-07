@@ -1,0 +1,51 @@
+version: 2
+
+models:
+  - name: mart_hoat_dong__hoat_dong_ngay
+    columns:
+      - name: ngay
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ngay bắt buộc có giá trị"}
+      - name: action
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột action bắt buộc có giá trị"}
+      - name: so_luot
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột so_luot bắt buộc có giá trị"}
+      - name: ket_qua
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [ok, denied]
+              config:
+                tags: [dq_validity]
+                meta: {dimension: validity, description: "Cột ket_qua chỉ nhận các giá trị đã biết: ok, denied"}
+  - name: mart_hoat_dong__nguoi_dung_theo_nhom
+    columns:
+      - name: ma_nhom_quyen
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_nhom_quyen bắt buộc có giá trị"}
+      - name: da_xoa
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột da_xoa bắt buộc có giá trị"}
+      - name: so_nguoi_dung
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột so_nguoi_dung bắt buộc có giá trị"}

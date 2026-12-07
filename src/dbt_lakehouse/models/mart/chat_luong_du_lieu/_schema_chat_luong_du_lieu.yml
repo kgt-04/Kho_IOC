@@ -1,0 +1,125 @@
+version: 2
+
+models:
+  - name: mart_chat_luong_du_lieu__ket_qua_tong_hop
+    columns:
+      - name: kiem_tra
+        data_tests:
+          - unique:
+              config:
+                tags: [dq_uniqueness]
+                meta: {dimension: uniqueness, description: "Cột kiem_tra là khóa duy nhất của bảng mart"}
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột kiem_tra bắt buộc có giá trị"}
+      - name: muc_do
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột muc_do bắt buộc có giá trị"}
+          - accepted_values:
+              arguments:
+                values: [cao, trung_binh, thap]
+              config:
+                tags: [dq_validity]
+                meta: {dimension: validity, description: "Cột muc_do chỉ nhận các giá trị đã biết: cao, trung_binh, thap"}
+      - name: so_dong_loi
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột so_dong_loi bắt buộc có giá trị"}
+      - name: tong_dong
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột tong_dong bắt buộc có giá trị"}
+  - name: mart_chat_luong_du_lieu__acl_mo_coi
+    columns:
+      - name: acl_id
+        data_tests:
+          - unique:
+              config:
+                tags: [dq_uniqueness]
+                meta: {dimension: uniqueness, description: "Cột acl_id là khóa duy nhất của bảng mart"}
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột acl_id bắt buộc có giá trị"}
+      - name: ma_bieu
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_bieu bắt buộc có giá trị"}
+  - name: mart_chat_luong_du_lieu__han_nop_mo_coi
+    columns:
+      - name: han_nop_id
+        data_tests:
+          - unique:
+              config:
+                tags: [dq_uniqueness]
+                meta: {dimension: uniqueness, description: "Cột han_nop_id là khóa duy nhất của bảng mart"}
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột han_nop_id bắt buộc có giá trị"}
+      - name: ma_bieu
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_bieu bắt buộc có giá trị"}
+  - name: mart_chat_luong_du_lieu__sheet_da_duyet_thieu_so_lieu
+    columns:
+      - name: sheet_key
+        data_tests:
+          - unique:
+              config:
+                tags: [dq_uniqueness]
+                meta: {dimension: uniqueness, description: "Cột sheet_key là khóa duy nhất của bảng mart"}
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột sheet_key bắt buộc có giá trị"}
+      - name: ma_bieu
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ma_bieu bắt buộc có giá trị"}
+      - name: ky
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột ky bắt buộc có giá trị"}
+      - name: nguyen_nhan
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [bieu_chua_co_bang_phang]
+              config:
+                tags: [dq_validity]
+                meta: {dimension: validity, description: "Cột nguyen_nhan chỉ nhận các giá trị đã biết: bieu_chua_co_bang_phang"}
+  - name: mart_chat_luong_du_lieu__do_phu_bang_phang
+    columns:
+      - name: kho
+        data_tests:
+          - unique:
+              config:
+                tags: [dq_uniqueness]
+                meta: {dimension: uniqueness, description: "Cột kho là khóa duy nhất của bảng mart"}
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột kho bắt buộc có giá trị"}
+      - name: tong_bieu
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột tong_bieu bắt buộc có giá trị"}

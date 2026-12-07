@@ -9,7 +9,7 @@
 |---|---|
 | Việc | Pipeline dbt raw → silver → dwh → dq → mart, chia thành 20 DAG nối bằng Airflow Asset |
 | Lịch | Chỉ `ingest_raw_*` có lịch `0 2 * * *` giờ VN (biến `LAKEHOUSE_CRON`); `core_silver_dwh` và `mart_*` tự chạy khi DAG trước phát Asset |
-| Task | 208 trên 20 DAG; 164 model/seed và 43 test, mỗi cái thuộc đúng một DAG (`check-dag-coverage.py`) |
+| Task | 212 trên 20 DAG; 164 model/seed và 146 test, mỗi cái thuộc đúng một DAG (`check-dag-coverage.py`) |
 | Đồng thời | Pool `dbt_heavy` 2 slot (gồm cả `kiem_tra_nguon`); mỗi DAG tối đa 1 run |
 | Thử lại | 2 lần, cách 30 giây; hết lượt thì ghi log `PIPELINE LỖI` và POST `ALERT_WEBHOOK_URL` (nếu đặt) |
 | Nơi tính toán | dbt (trong `ioc-airflow`) sinh SQL; **Trino** thực thi; kết quả là bảng Iceberg trên SeaweedFS |
@@ -53,7 +53,7 @@ Thêm schema nguồn mới trong `models/raw/generated/` hoặc thư mục `mode
 | core: `core.*` | seed, silver, dim, fact (Cosmos, test ngay sau từng model; test `relationships` chạy sau khi đủ model cha) | contract, `unique`, `not_null`, `relationships` | Model phía sau bị chặn |
 | core: `kiem_tra_pii`, `cong_bo_core` | `assert_no_pii_columns`, phát Asset | Cột trong sổ PII không được xuất hiện | Không phát Asset, mart không chạy |
 | mart: `dq.*` (chỉ chất lượng dữ liệu) | Dựng `dq_*`, ghi thẳng | severity warn/error | warn không chặn |
-| mart: `ghi_va_kiem_tra` | `dbt build --vars '{wap: true}'`: ghi vào `audit_<schema>` và test (gồm `assert_mart_phan_anh_khop_dwh`) | test | Bảng `mart_*` giữ bản cũ |
+| mart: `ghi_va_kiem_tra` | `dbt build --vars '{wap: true}'`: ghi vào `audit_<schema>` và test (gồm test từng bảng mart: khóa, not_null, giá trị hợp lệ, `assert_mart_*_khop_*`) | test | Bảng `mart_*` giữ bản cũ |
 | mart: `cong_bo_mart` | `dbt run-operation publish_marts`: chép audit sang `mart_*` | Chỉ khi bước trước đạt | Nguyên tử theo từng bảng, không cho cả nhóm |
 
 Hạn chế của test trong core: silver/dwh/dq vẫn ghi thẳng, test chạy sau khi ghi. Chỉ tầng mart có Write–Audit–Publish.
