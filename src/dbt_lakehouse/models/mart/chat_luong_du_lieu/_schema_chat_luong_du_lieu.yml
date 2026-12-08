@@ -101,10 +101,10 @@ models:
         data_tests:
           - accepted_values:
               arguments:
-                values: [bieu_chua_co_bang_phang]
+                values: [bieu_chua_co_bang_phang, thieu_so_lieu_ky]
               config:
                 tags: [dq_validity]
-                meta: {dimension: validity, description: "Cột nguyen_nhan chỉ nhận các giá trị đã biết: bieu_chua_co_bang_phang"}
+                meta: {dimension: validity, description: "Cột nguyen_nhan chỉ nhận các giá trị đã biết: bieu_chua_co_bang_phang, thieu_so_lieu_ky"}
   - name: mart_chat_luong_du_lieu__do_phu_bang_phang
     columns:
       - name: kho
