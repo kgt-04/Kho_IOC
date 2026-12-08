@@ -29,6 +29,10 @@ Ban đêm `cdc_lam_moi` không chạy để nhường pipeline đêm.
 | `connect_watchdog` | 5 phút | task Kafka Connect FAILED (tự restart tối đa 3 lần) |
 | `cdc_slot_watchdog` | 5 phút | slot không active, hoặc WAL giữ > 500 MB (`CDC_SLOT_WARN_MB`; trần cứng 2 GB `max_slot_wal_keep_size`, vượt thì slot bị huỷ và phải snapshot lại) |
 
+Mỗi lần `cdc_lam_moi` còn chạy task `doi_chieu_cdc`: so số dòng nguồn với `cdc_state` của cả 4 bảng (script `cdc_recon_counts.py`), lỗi nếu lệch quá `CDC_RECON_TOLERANCE` (mặc định 50 dòng, vì nguồn vẫn đổi trong lúc so). Task này không chặn công bố mart, chỉ báo.
+
+Đã thử sự cố (08/12/2026): tạm dừng connector Debezium (`PUT /connectors/cdc-ioc-source/pause`), ghi 10 thao tác vào nguồn, bật lại (`resume`). Slot bắt kịp trong vài giây, không mất sự kiện, phiên bản từng sheet ở nguồn và changelog khớp. Chưa thử dừng hẳn container Kafka Connect hay Redpanda.
+
 Trên OpenMetadata: dịch vụ `ioc-kafka-connect` (2 connector kèm trạng thái, độ trễ slot) và lineage một đường thẳng cho từng bảng; cập nhật bởi `scripts/tools/om-sync-cdc.py` (cron 06:00).
 
 ## Cấu hình và quay về batch
