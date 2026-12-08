@@ -1,0 +1,4 @@
+# Cấu hình bí mật và dữ liệu crawl: không bao giờ commit
+.env
+data/
+logs/

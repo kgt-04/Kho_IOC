@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crawler — analytics.laocai.gov.vn</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Crawler <small>chỉ đọc</small></h1>
+  <nav>
+    <a href="#/overview" data-tab="overview">Tổng quan</a>
+    <a href="#/jobs" data-tab="jobs">Jobs</a>
+    <a href="#/dbs" data-tab="dbs">CSDL</a>
+  </nav>
+  <div id="token"></div><button id="tokenBtn" title="Dán token mới vào .env">Đổi token</button><button id="autoBtn" title="Cấu hình tự làm mới token">Tự động token</button>
+</header>
+<main id="view"></main>
+<div id="toast"></div>
+<script src="/static/util.js"></script>
+<script src="/static/view-overview.js"></script>
+<script src="/static/view-jobs.js"></script>
+<script src="/static/view-job-detail.js"></script>
+<script src="/static/view-table-viewer.js"></script>
+<script src="/static/view-dbs.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
