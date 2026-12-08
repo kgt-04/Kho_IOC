@@ -6,31 +6,28 @@ Cách đọc: Trino catalog src_ioc (truy vấn truyền thẳng) -> pg_replicat
 (cùng đường cảnh báo với các DAG khác). Connector FAILED do connect_watchdog lo; DAG này lo phần dung lượng WAL.
 Ngưỡng: CDC_SLOT_WARN_MB (mặc định 500).
 """
+import json
 import logging
 import os
+import subprocess
 from datetime import datetime
+from pathlib import Path
 
 from airflow.providers.standard.operators.python import PythonOperator
 from airflow.sdk import DAG
 
-from ioc_lakehouse_common import DEFAULT_ARGS
+from ioc_lakehouse_common import DEFAULT_ARGS, PY_BIN
 
 log = logging.getLogger(__name__)
 SLOT = "dbz_ioc_cdc"
-SLOT_SQL = (f"select active, coalesce(pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn), 0)::bigint as lag_bytes "
-            f"from pg_replication_slots where slot_name = '{SLOT}'")
 
 
 def slot_status() -> tuple[bool, int] | None:
-    import trino  # có sẵn ở venv công cụ; import trong hàm để DAG parse nhanh
-    conn = trino.dbapi.connect(
-        host=os.environ.get("TRINO_HOST", "trino"), port=int(os.environ.get("TRINO_PORT", "8443")), user="dbt",
-        http_scheme="https", auth=trino.auth.BasicAuthentication("dbt", os.environ["TRINO_DBT_PASSWORD"]),
-        verify=os.environ.get("TRINO_CERT", "/certs/trino-cert.pem"))
-    cur = conn.cursor()
-    cur.execute("select * from table(src_ioc.system.query(query => '" + SLOT_SQL.replace("'", "''") + "'))")
-    row = cur.fetchone()
-    return (bool(row[0]), int(row[1])) if row else None
+    r = subprocess.run([PY_BIN, str(Path(__file__).with_name("cdc_slot_status.py"))], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError("Không đọc được slot qua Trino: " + r.stderr[-500:])
+    data = json.loads(r.stdout.strip().splitlines()[-1])
+    return (data["active"], data["lag_bytes"]) if data else None
 
 
 def check():
