@@ -43,6 +43,9 @@ dashboards:
   "6. Tài sản công": "Thống kê tài sản công theo đơn vị và loại tài sản. Đọc mart_tai_san_cong."
   "7. Môi trường – trạm quan trắc": "Số đo môi trường từ trạm quan trắc: giá trị mới nhất và theo giờ. Đọc mart_moi_truong."
 tables:
+  ext_analytics__csdl_mo_thong_tin_cho__tbl_mo_thongtin_cho: "Thông tin các chợ (tên, địa chỉ, hạng chợ, diện tích, vốn đầu tư, PCCC). Crawl chỉ đọc từ analytics.laocai.gov.vn, CSDL Mở - Thông tin Chợ."
+  ext_analytics__csdl_mo_cau_ham_duong_bo__tbl_mo_thongtin_cauham_duongbo: "Cầu, hầm đường bộ (tuyến, lý trình, tải trọng, kết cấu, tọa độ, tình trạng). Crawl chỉ đọc từ analytics.laocai.gov.vn, CSDL Mở - Cầu hầm đường bộ."
+  ext_analytics__csdl_mo_an_toan_thuc_pham__tbl_mo_antoanthucpham: "Cơ sở thực phẩm và giấy chứng nhận an toàn thực phẩm. CÓ DỮ LIỆU CÁ NHÂN (tên chủ cơ sở, điện thoại, địa chỉ): không đưa lên báo cáo khi chưa được phép. Crawl chỉ đọc từ analytics.laocai.gov.vn."
   access_daily: "Số lượt truy cập hệ thống IOC tổng hợp theo ngày."
   AspNetRoles: "Danh sách vai trò (quyền) của hệ thống đăng nhập ASP.NET Identity."
   AspNetUserRoles: "Bảng nối người dùng với vai trò (ASP.NET Identity)."
