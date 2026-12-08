@@ -62,7 +62,7 @@ def write_table(cur, source, entity, columns, rows, file_name, run_id, digest) -
 
 
 def lit(v) -> str:
-    return "'" + str(v).replace("'", "''") + "'"
+    return "null" if v is None else "'" + str(v).replace("'", "''") + "'"
 
 
 def loaded_sha(cur, source, entity):
