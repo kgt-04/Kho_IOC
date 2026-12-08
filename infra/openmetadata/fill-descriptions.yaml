@@ -1,0 +1,160 @@
+# Mô tả cho các thực thể OpenMetadata còn trống (đọc bởi scripts/tools/om-fill-descriptions.py). Chỉ ghi vào chỗ ĐANG TRỐNG.
+databases:
+  ioc_laocai: >-
+    Cơ sở dữ liệu nghiệp vụ của hệ thống IOC Lào Cai (Postgres 18), bản khôi phục từ dump ngày 26/11/2026. Gồm các schema của từng kho
+    (sở, phường, xã) và các bảng biểu báo cáo. Đây là NGUỒN: kho dữ liệu chỉ đọc, không ghi ngược. 4 bảng report_* của schema public
+    được lấy liên tục bằng CDC.
+  iceberg: >-
+    Catalog Iceberg trên SeaweedFS (S3) do Trino quản lý: nơi chứa mọi tầng của kho dữ liệu (raw, silver, dwh, dq, mart, gov).
+schemas:
+  raw: "Tầng thô: bản sao nguyên trạng từ nguồn (batch hằng đêm hoặc CDC liên tục), chưa làm sạch. Dùng để đối soát với nguồn."
+  silver: "Tầng đã làm sạch: đổi tên cột, chuẩn kiểu dữ liệu, gộp nhiều kho thành một khuôn chung (stg_*, ext_*). Do DAG core_silver_dwh dựng."
+  dwh: "Tầng mô hình: bảng danh mục (dim_*) và bảng sự kiện (fct_*) dùng chung cho mọi báo cáo. Do DAG core_silver_dwh dựng."
+  dq: "Tầng chất lượng dữ liệu: các bảng liệt kê dòng vi phạm quy tắc (thiếu số liệu, mồ côi, thiếu trạng thái...). Do DAG mart_chat_luong_du_lieu dựng."
+  gov: "Nhật ký quản trị của pipeline: lịch sử chạy từng model (run_log), kết quả đối chiếu với nguồn (recon_result), nhật ký nạp (ingest_log)."
+  mart_tien_do_bieu: "Mart tiến độ nhập và duyệt biểu: trạng thái từng biểu, số liệu đã duyệt, danh sách biểu. Nguồn cho dashboard \"Tiến độ nhập – duyệt biểu\"."
+  mart_chat_luong_du_lieu: "Mart chất lượng dữ liệu: kết quả các quy tắc DQ (thiếu số liệu, ACL mồ côi, hạn nộp mồ côi, độ phủ bảng phẳng). Nguồn cho dashboard DQ."
+  mart_chi_tieu: "Mart chỉ tiêu: chỉ tiêu Tỉnh ủy và chỉ tiêu Sở Khoa học và Công nghệ. Nguồn cho dashboard \"Chỉ tiêu Tỉnh ủy\"."
+  mart_dieu_hanh: "Mart điều hành: nhiệm vụ và Đề án XHCN. Nguồn cho dashboard \"Điều hành & Đề án XHCN\"."
+  mart_hoat_dong: "Mart hoạt động hệ thống: số lượt truy cập theo ngày và người dùng theo nhóm. Nguồn cho dashboard \"Hoạt động hệ thống\"."
+  mart_moi_truong: "Mart môi trường: số đo trạm quan trắc (giá trị mới nhất, theo giờ). Nguồn cho dashboard \"Môi trường – trạm quan trắc\"."
+  mart_tai_san_cong: "Mart tài sản công. Nguồn cho dashboard \"Tài sản công\"."
+  ioc_syt_bieu: "Schema biểu phẳng của kho Sở Y tế ở DB nguồn: mỗi biểu một bảng, cột là chỉ tiêu của biểu."
+topics:
+  iot.stations.raw: "Dữ liệu thô từ API trạm quan trắc (JSON gốc), do ioc-iot-poller lấy 30 giây một lần qua gateway rồi đẩy lên đây trước khi vào TimescaleDB và Iceberg."
+  cdc_ioc: >-
+    Sự kiện thay đổi (thêm, sửa, xóa) của bảng {t} trong DB nguồn ioc_laocai, do Debezium (connector cdc-ioc-source) đọc từ WAL.
+    Iceberg sink (iceberg-sink-raw-cdc-ioc) ghi tiếp vào bảng changelog cdc_ioc_public__{t}.
+  cdc_old: "Topic CDC của lần dựng trước (nguồn sandbox), không còn dùng. Chờ duyệt để xóa."
+containers:
+  backup: "Bucket sao lưu: bản dump Postgres và bản chép tăng dần của S3 (scripts/ops/backup-lakehouse.sh). Chưa có lịch chạy tự động."
+  lakehouse: "Bucket chính của kho dữ liệu trên SeaweedFS (S3); thư mục warehouse/ chứa dữ liệu Iceberg theo từng schema."
+  warehouse_audit: "Vùng nháp của Write–Audit–Publish: mart được ghi và kiểm ở đây (audit_mart_*) rồi mới công bố sang bảng chính. Thư mục này là tạm thời."
+  warehouse_schema: "Thư mục dữ liệu Iceberg của schema {s} (tệp Parquet và metadata), do Trino ghi."
+api_collections:
+  cong-nguon-ngoai: "Các cổng nhận dữ liệu nguồn ngoài của gateway Nginx (nhận file từ tool thu thập, proxy API trạm quan trắc, video camera)."
+  open-v1: "API mở của đối tác trạm quan trắc (phiên bản v1), được gọi qua gateway."
+dashboards:
+  "1. Tiến độ nhập – duyệt biểu": "Theo dõi tiến độ các đơn vị nhập và duyệt biểu: số tờ khai theo trạng thái, theo kho, số duyệt theo ngày, biểu chờ duyệt và bị trả lại. Đọc mart_tien_do_bieu."
+  "2. Chất lượng dữ liệu (DQ)": "Tổng hợp kết quả kiểm chất lượng dữ liệu: số vi phạm theo quy tắc và mức độ, danh sách dòng cần xử lý. Đọc mart_chat_luong_du_lieu."
+  "3. Chỉ tiêu Tỉnh ủy": "Theo dõi các chỉ tiêu của Tỉnh ủy và của Sở Khoa học và Công nghệ. Đọc mart_chi_tieu."
+  "4. Hoạt động hệ thống": "Mức sử dụng hệ thống IOC: lượt truy cập theo ngày, người dùng theo nhóm. Đọc mart_hoat_dong."
+  "5. Điều hành & Đề án XHCN": "Theo dõi nhiệm vụ điều hành và tiến độ Đề án xây dựng chủ nghĩa xã hội. Đọc mart_dieu_hanh."
+  "6. Tài sản công": "Thống kê tài sản công theo đơn vị và loại tài sản. Đọc mart_tai_san_cong."
+  "7. Môi trường – trạm quan trắc": "Số đo môi trường từ trạm quan trắc: giá trị mới nhất và theo giờ. Đọc mart_moi_truong."
+tables:
+  access_daily: "Số lượt truy cập hệ thống IOC tổng hợp theo ngày."
+  AspNetRoles: "Danh sách vai trò (quyền) của hệ thống đăng nhập ASP.NET Identity."
+  AspNetUserRoles: "Bảng nối người dùng với vai trò (ASP.NET Identity)."
+  AspNetUsers: "Tài khoản người dùng của hệ thống IOC (ASP.NET Identity). Chứa dữ liệu cá nhân, không đưa lên báo cáo."
+  audit_record: "Nhật ký thao tác của người dùng trên hệ thống (ai làm gì, lúc nào)."
+  auth_session: "Phiên đăng nhập của người dùng."
+  background_job_run: "Lịch sử chạy các tác vụ nền của ứng dụng IOC."
+  ioc_permission_group: "Nhóm quyền của ứng dụng IOC."
+  ioc_site: "Danh mục site (đơn vị triển khai) của ứng dụng IOC."
+  ioc_xa: "Danh mục xã, phường."
+  org_position: "Danh mục chức vụ trong cơ cấu tổ chức."
+  org_title: "Danh mục chức danh trong cơ cấu tổ chức."
+  org_unit: "Cây đơn vị tổ chức (sở, phòng, phường, xã)."
+  platform_tenant: "Danh sách đơn vị thuê (tenant) của nền tảng."
+  report_cell: "Từng ô số liệu của biểu báo cáo (cột col_key, giá trị số hoặc chữ). Bảng lớn nhất (khoảng 1,4 triệu dòng). Đi qua CDC liên tục."
+  report_cell_change: "Lịch sử sửa từng ô số liệu (giá trị cũ, mới, người sửa). Chỉ ghi thêm."
+  report_chuoi_duyet: "Chuỗi các bước duyệt của một biểu."
+  report_form: "Danh mục biểu báo cáo (mã, tên, phòng ban, loại kỳ). Đi qua CDC liên tục."
+  report_form_phien_ban: "Các phiên bản cấu trúc của biểu báo cáo."
+  report_han_nop: "Hạn nộp của từng biểu theo kỳ."
+  report_row: "Từng dòng của tờ khai (thứ tự, loại dòng, cấp). Đi qua CDC liên tục."
+  report_sheet: "Tờ khai: một biểu ở một kỳ, kèm trạng thái (nhap, cho_duyet, da_duyet, tra_lai) và người trình, người duyệt. Đi qua CDC liên tục."
+  report_version: "Các phiên bản đã lưu của tờ khai."
+  user_org_unit: "Bảng nối người dùng với đơn vị tổ chức."
+  ext_demo__forms: "Danh mục biểu do đơn vị ngoài gửi qua tool thu thập (bộ thử nghiệm demo), nạp từ file forms.csv."
+  ext_demo__sheets: "Tờ khai do đơn vị ngoài gửi qua tool thu thập (bộ thử nghiệm demo), nạp từ file sheets.csv."
+  ext_demo__values: "Giá trị ô của biểu do đơn vị ngoài gửi qua tool thu thập (bộ thử nghiệm demo), nạp từ file values.xlsx."
+cdc_changelog: >-
+  Nhật ký thay đổi (changelog CDC) của bảng {t} trong DB nguồn: mỗi sự kiện Debezium một dòng (thêm, sửa, xóa, snapshot), chỉ thêm không sửa.
+  Cột kỹ thuật: _op (r=snapshot, c=thêm, u=sửa, d=xóa), _lsn, _ts_ms. Dùng để dựng bảng cdc_state_ioc_public__{t}.
+cdc_state: >-
+  Trạng thái HIỆN TẠI của bảng {t} dựng từ changelog CDC (dbt gộp, mỗi khóa lấy sự kiện cuối, bỏ dòng đã xóa). Khớp DB nguồn, được làm mới 15 phút một lần
+  bởi DAG cdc_lam_moi. Silver đọc bảng này thay cho nạp batch.
+cdc_old_table: Bảng CDC của lần dựng trước (nguồn sandbox), không còn dùng. Chờ duyệt để xóa.
+# ----- cột: tên chính xác -> mô tả (áp dụng cho cột đang trống) -----
+columns_exact:
+  id: "Khóa chính của dòng (UUID hoặc số, duy nhất trong bảng)."
+  _op: "Loại sự kiện CDC cuối của dòng (snapshot, c = thêm, u = sửa, d = xóa)."
+  _loaded_at: "Thời điểm dbt nạp dòng này vào kho (cột kỹ thuật)."
+  _run_id: "Mã lần chạy dbt đã nạp dòng này (cột kỹ thuật, dùng để truy vết)."
+  created_at_utc: "Thời điểm tạo dòng (giờ UTC)."
+  updated_at_utc: "Thời điểm sửa dòng gần nhất (giờ UTC)."
+  kind: "Loại của dòng (phân loại theo bảng, ví dụ loại dòng trong tờ khai)."
+  sheet_id: "Mã tờ khai (tham chiếu report_sheet.id)."
+  form_id: "Mã biểu (tham chiếu report_form.id)."
+  row_id: "Mã dòng của tờ khai (tham chiếu report_row.id)."
+  kho: "Kho nguồn của dữ liệu (stc, phuonglaocai, xatranyen, khcnbc, snnmt, syt...)."
+  version: "Số phiên bản."
+  thu_tu: "Thứ tự hiển thị."
+  sort_order: "Thứ tự sắp xếp hiển thị."
+  ten: "Tên."
+  ma: "Mã."
+  name: "Tên."
+  code: "Mã."
+  action: "Hành động được ghi nhận."
+  bang: "Tên bảng phẳng chứa số liệu của biểu."
+  cot: "Tên cột của bảng phẳng."
+  col_key: "Khóa cột của ô số liệu trong biểu (định danh chỉ tiêu)."
+  loai_ky: "Loại kỳ báo cáo (ngày, tháng, quý, năm)."
+  ngay_so_lieu: "Ngày của số liệu."
+  ma_bieu: "Mã biểu báo cáo."
+  status: "Trạng thái xử lý."
+  trang_thai: "Trạng thái xử lý (nhap, cho_duyet, da_duyet, tra_lai, chua_phat_sinh với tờ khai)."
+  at_utc: "Thời điểm xảy ra (giờ UTC)."
+  phien_ban: "Số phiên bản."
+  chi_tieu_id: "Mã chỉ tiêu."
+  ky: "Kỳ báo cáo (ví dụ D2026-12-07 là kỳ ngày, T2026-11 là kỳ tháng)."
+  submitted_by: "Người trình tờ khai."
+  submitted_at_utc: "Thời điểm trình (giờ UTC)."
+  submitted_version: "Phiên bản đã trình."
+  submitted_to: "Người hoặc đơn vị nhận trình."
+  approved_by: "Người duyệt."
+  approved_at_utc: "Thời điểm duyệt (giờ UTC)."
+  approved_version: "Phiên bản đã duyệt."
+  returned_by: "Người trả lại."
+  returned_at_utc: "Thời điểm trả lại (giờ UTC)."
+  current_version: "Phiên bản hiện hành của tờ khai."
+  gia_tri_chu: "Giá trị dạng chữ của ô số liệu."
+  gia_tri_so: "Giá trị dạng số của ô số liệu."
+  num_value: "Giá trị số của ô."
+  text_value: "Giá trị chữ của ô."
+  stt: "Số thứ tự dòng trong biểu."
+  user_name: "Tên đăng nhập của người dùng."
+  tenant_id: "Mã đơn vị thuê (tenant)."
+  sheet_key: "Khóa tờ khai gộp nhiều kho (kho:mã tờ khai)."
+  form_key: "Khóa biểu gộp nhiều kho (kho:mã biểu)."
+  is_free: "Cờ biểu tự do (không theo mẫu cố định)."
+  cong_thuc_v: "Phiên bản công thức của biểu."
+  changed_by: "Người sửa gần nhất."
+  changed_at_utc: "Thời điểm sửa gần nhất (giờ UTC)."
+  source: "Nguồn tạo dòng (api, seed, ...)."
+  nguon_tao: "Nguồn tạo tờ khai."
+  display_code: "Mã hiển thị của biểu."
+  dept_code: "Mã phòng ban."
+  dept_name: "Tên phòng ban."
+  group_code: "Mã nhóm biểu."
+  group_name: "Tên nhóm biểu."
+  period: "Kỳ báo cáo của tờ khai."
+  period_type: "Loại kỳ báo cáo."
+  base_period: "Kỳ cơ sở của biểu."
+  ordinal: "Thứ tự dòng trong tờ khai."
+  level: "Cấp của dòng trong cây dòng của biểu."
+  note: "Ghi chú."
+columns_patterns:   # (regex, mô tả; {n} = tên cột) — kiểm lần lượt, khớp đầu tiên thì dùng
+  - ['_id$', 'Mã tham chiếu tới bản ghi liên quan ({n}).']
+  - ['_key$', 'Khóa gộp nhiều kho ({n}).']
+  - ['_(at|time)_utc$', 'Thời điểm ({n}), giờ UTC.']
+  - ['_(at|time)$', 'Thời điểm ({n}).']
+  - ['^ngay_', 'Ngày ({n}).']
+  - ['^(is|has)_', 'Cờ đúng/sai ({n}).']
+  - ['^(so|tong)_', 'Số lượng hoặc tổng ({n}).']
+  - ['^(ten|name)_', 'Tên ({n}).']
+  - ['^(ma|code)_', 'Mã ({n}).']
+  - ['_json$', 'Dữ liệu cấu trúc dạng JSON ({n}).']
+  - ['_by$', 'Người thực hiện ({n}).']
