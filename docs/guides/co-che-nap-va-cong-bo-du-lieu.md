@@ -10,7 +10,7 @@ Cấu hình: `scripts/tools/lakehouse-raw-load-modes.json` (kèm lý do từng b
 | `append` | `public.audit_record`, `public.report_cell_change`, `phuonglaocai.report_cell_change` | Thêm dòng có mốc >= max đích trừ `append_lookback_days` (3) và chưa có khóa |
 | `full` (mặc định) | còn lại | `CREATE OR REPLACE` cả bảng |
 
-`report_cell`, `report_row` không có cột thời gian nên giữ full (đã có CDC riêng). `ioc_stc_bieu.tsc_*`, `tinh_uy.fact_data_model` giữ full vì chưa chứng minh được mốc đổi khi sửa dòng.
+`report_form`, `report_sheet`, `report_row`, `report_cell` của kho stc (schema `public`) **không nạp batch nữa** (từ 07/12/2026): đọc từ CDC, xem `docs/guides/cdc-lien-tuc-den-dashboard.md`. `ioc_stc_bieu.tsc_*`, `tinh_uy.fact_data_model` giữ full vì chưa chứng minh được mốc đổi khi sửa dòng.
 
 Giới hạn:
 - Watermark: sửa dòng mà **không đổi mốc** thì không được nạp; chỉ checksum toàn bảng phát hiện.
