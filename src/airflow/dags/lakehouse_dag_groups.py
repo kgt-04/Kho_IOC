@@ -22,7 +22,10 @@ PII_TEST = "assert_no_pii_columns"      # sau khi dựng xong silver/dwh
 @lru_cache(maxsize=1)
 def nodes() -> dict:
     """Node trong manifest (gồm nhánh CDC khi var cdc_enabled bật: model raw_cdc_state_* nằm trong ingest_raw_cdc_ioc)."""
-    return json.loads(MANIFEST.read_text())["nodes"]
+    all_nodes = json.loads(MANIFEST.read_text())["nodes"]
+    # nhánh `crawl` do DAG nap_crawl_analytics dựng (cần token, chạy tay): không vào core/mart đêm
+    crawl = {k for k, n in all_nodes.items() if "crawl" in n.get("tags", [])}
+    return {k: n for k, n in all_nodes.items() if k not in crawl and not crawl & set(n["depends_on"].get("nodes", []))}
 
 
 def dag_of(node: dict) -> str | None:

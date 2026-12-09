@@ -1,0 +1,11 @@
+version: 2
+models:
+  - name: mart_dia_ban__cho
+    description: Chợ trên địa bàn (hạng, tình trạng, PCCC, vốn đầu tư).
+  - name: mart_dia_ban__cau
+    description: Cầu đường bộ (tuyến, tình trạng, tải trọng, tọa độ).
+  - name: mart_dia_ban__attp
+    description: Số cơ sở thực phẩm và tình trạng giấy chứng nhận ATTP theo xã, loại hình (không có dữ liệu cá nhân).
+    columns:
+      - name: so_co_so
+        data_tests: [not_null]

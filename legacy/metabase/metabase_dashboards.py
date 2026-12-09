@@ -205,6 +205,29 @@ DASHBOARDS = [
                  "order by gio_vn desc, ten_tram, ten_chi_so limit 500", "table", 24, 7),
         ],
     },
+    {
+        # Dữ liệu crawl chỉ đọc từ analytics.laocai.gov.vn (DAG nap_crawl_analytics -> mart_dia_ban)
+        "name": "8. Địa bàn – chợ, cầu, an toàn thực phẩm",
+        "cards": [
+            scalar("Số chợ", "select count(*) as so from mart_dia_ban.cho"),
+            scalar("Chợ chưa có PCCC", "select count(*) as so from mart_dia_ban.cho where he_thong_pccc = 'Chưa có'"),
+            scalar("Số cầu", "select count(*) as so from mart_dia_ban.cau"),
+            scalar("Cầu yếu và rất yếu", "select count(*) as so from mart_dia_ban.cau where lower(tinh_trang) like '%yếu%'"),
+            scalar("Cơ sở thực phẩm", "select sum(so_co_so) as so from mart_dia_ban.attp"),
+            scalar("GCN ATTP đã hết hạn", "select sum(gcn_het_han) as so from mart_dia_ban.attp"),
+            card("Chợ theo hạng", "select hang_cho, count(*) as so from mart_dia_ban.cho group by 1", "pie", 8, 6),
+            card("Cầu theo tình trạng", "select tinh_trang, count(*) as so from mart_dia_ban.cau group by 1", "pie", 8, 6),
+            card("Cơ sở thực phẩm theo loại hình",
+                 "select loai_hinh, sum(so_co_so) as so from mart_dia_ban.attp group by 1", "pie", 8, 6),
+            card("Cầu yếu cần lưu ý",
+                 "select ten_cau, ten_tuyen, ly_trinh, xa_phuong, tinh_trang, nam_xay_dung from mart_dia_ban.cau "
+                 "where lower(tinh_trang) like '%yếu%' order by tinh_trang, ten_tuyen", "table", 12, 7),
+            card("ATTP theo xã, phường: hết hạn và sắp hết hạn",
+                 "select xa_phuong, sum(so_co_so) as co_so, sum(gcn_het_han) as het_han, "
+                 "sum(gcn_sap_het_han_90_ngay) as sap_het_han from mart_dia_ban.attp group by 1 order by 3 desc, 2 desc",
+                 "table", 12, 7),
+        ],
+    },
 ]
 
 # Câu hỏi tra cứu có tham số (không nằm trong dashboard)

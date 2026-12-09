@@ -1,0 +1,17 @@
+{{ config(tags=['crawl']) }}
+select
+    ten_cau,
+    ten_tuyen,
+    ly_trinh_tim_chu                                          as ly_trinh,
+    json_extract_scalar(try(json_parse(xa)), '$.ten')         as xa_phuong,
+    coalesce(tinh_trang_ten, 'Chưa đánh giá')                 as tinh_trang,
+    loai_ket_cau_ten                                          as loai_ket_cau,
+    cap_ky_thuat_ten                                          as cap_ky_thuat,
+    tai_trong_thiet_ke_ten                                    as tai_trong_thiet_ke,
+    han_che_tai_trong = 'true'                                as han_che_tai_trong,
+    cast(try_cast(nam_xay_dung as double) as integer)         as nam_xay_dung,
+    try_cast(chieu_dai as double)                             as chieu_dai_m,
+    try_cast(vi_do as double)                                 as vi_do,
+    try_cast(kinh_do as double)                               as kinh_do,
+    _loaded_at
+from {{ source('crawl_analytics', 'ext_analytics__csdl_mo_cau_ham_duong_bo__tbl_mo_thongtin_cauham_duongbo') }}

@@ -49,6 +49,8 @@ models:
     # có GRANT_SELECT trên bảng dwh — rules.json hiện không cấp, nên không dùng view.
     mart:
       +materialized: table
+      dia_ban:
+        +schema: mart_dia_ban
       tien_do_bieu:
         +schema: mart_tien_do_bieu
       chat_luong_du_lieu:

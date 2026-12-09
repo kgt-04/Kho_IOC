@@ -1,0 +1,21 @@
+version: 2
+# Bảng do loader crawl (src/data_loader/load_crawl.py) ghi. Model dùng chúng mang tag `crawl`: chỉ DAG nap_crawl_analytics dựng,
+# pipeline đêm không phụ thuộc (máy chưa crawl vẫn chạy bình thường).
+sources:
+  - name: crawl_analytics
+    database: iceberg
+    schema: raw
+    tables:
+      - name: ext_analytics__csdl_mo_thong_tin_cho__tbl_mo_thongtin_cho
+      - name: ext_analytics__csdl_mo_cau_ham_duong_bo__tbl_mo_thongtin_cauham_duongbo
+      - name: ext_analytics__csdl_mo_an_toan_thuc_pham__tbl_mo_antoanthucpham
+models:
+  - name: stg_analytics_cho
+    description: Chợ trên địa bàn, đã ép kiểu số (CSDL Mở - Thông tin Chợ).
+    columns:
+      - name: ten_cho
+        data_tests: [not_null: {config: {severity: warn}}]
+  - name: stg_analytics_cau
+    description: Cầu trên đường bộ, đã ép kiểu và tách tên xã (CSDL Mở - Cầu hầm đường bộ).
+  - name: stg_analytics_attp
+    description: Cơ sở thực phẩm, ĐÃ BỎ cột cá nhân (tên chủ cơ sở, tên cơ sở, điện thoại, địa chỉ).

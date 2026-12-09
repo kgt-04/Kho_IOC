@@ -83,10 +83,11 @@ def ensure_database():
     return api("POST", "/api/v1/database/", body)["id"]
 
 
-def cleanup():
-    for d in find("dashboard", "slug", "ioc-d", "sw"):
+def cleanup(only=None):
+    """only = số dashboard: chỉ xóa/dựng lại đúng dashboard đó (giữ nguyên id các dashboard khác)."""
+    for d in [x for x in find("dashboard", "slug", f"ioc-d{only or ''}", "sw")]:
         api("DELETE", f"/api/v1/dashboard/{d['id']}")
-    datasets = find("dataset", "table_name", "ioc_d", "sw")
+    datasets = find("dataset", "table_name", f"ioc_d{only}_" if only else "ioc_d", "sw")
     ids = {d["id"] for d in datasets}
     for c in api("GET", "/api/v1/chart/", query="(page_size:500)")["result"]:
         if (c.get("datasource_id") in ids) and c.get("datasource_type") == "table":
@@ -113,9 +114,12 @@ def main():
     global errors
     login()
     db_id = ensure_database()
-    cleanup()
+    only = int(sys.argv[sys.argv.index("--only") + 1]) if "--only" in sys.argv else None
+    cleanup(only)
     all_ds = []
     for di, dname, cards in specs():
+        if only and di != only:
+            continue
         print(f"Dashboard {dname}")
         dash = api("POST", "/api/v1/dashboard/", {"dashboard_title": dname, "slug": f"ioc-d{di}", "published": True})
         items = []
@@ -139,6 +143,9 @@ def main():
                 print(f"  LỖI {card['name']}: {e}")
         api("PUT", f"/api/v1/dashboard/{dash['id']}", {"position_json": layout(dname, items)})
         print(f"  -> {URL}/superset/dashboard/ioc-d{di}/")
+    if only:  # quyền xem của viewer tính trên MỌI dataset ioc_d*, không chỉ dashboard vừa dựng
+        rows = api("GET", "/api/v1/dataset/", query="(page_size:500)")["result"]
+        all_ds = [f"[{DB_NAME}].[{d['table_name']}](id:{d['id']})" for d in rows if d["table_name"].startswith("ioc_d")]
     ensure_viewer(api, find, all_ds)
     print(f"\nXong. Lỗi: {errors}")
     sys.exit(1 if errors else 0)
