@@ -76,7 +76,11 @@ def main():
     def one(d):
         if stop.is_set():
             return
-        if problem := disk_guard.problem():
+        problem = disk_guard.problem()
+        # disk_guard đo ổ ảo WSL; Docker và swap thật nằm trên ổ C của Windows nên phải đo cả ổ đó
+        if not problem and os.path.isdir("/mnt/c") and shutil.disk_usage("/mnt/c").free < 8e9:
+            problem = f"Ổ C chỉ còn {shutil.disk_usage('/mnt/c').free / 1e9:.1f}GB trống (< 8GB)"
+        if problem:
             print("DỪNG:", problem, flush=True)
             stop.set()
             return
