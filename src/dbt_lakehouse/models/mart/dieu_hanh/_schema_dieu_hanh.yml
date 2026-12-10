@@ -2,6 +2,7 @@ version: 2
 
 models:
   - name: mart_dieu_hanh__phan_anh
+    description: "Mỗi dòng là một phản ánh hiện trường của người dân (lĩnh vực, khu vực, trạng thái, thời gian xử lý). Trả lời: phản ánh nào xử lý trễ, lĩnh vực nào nhiều phản ánh nhất."
     columns:
       - name: phan_anh_id
         data_tests:
@@ -38,6 +39,7 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột thoi_diem_tiep_nhan_utc bắt buộc có giá trị"}
   - name: mart_dieu_hanh__de_an_xhcn
+    description: "Báo cáo tiến độ Đề án xã hội hóa theo từng nhiệm vụ/tiêu chí và kỳ (phần trăm, trạng thái duyệt). Trả lời: đề án đang chậm ở nhiệm vụ nào."
     columns:
       - name: bao_cao_id
         data_tests:
@@ -78,6 +80,7 @@ models:
                 tags: [dq_validity]
                 meta: {dimension: validity, description: "Cột trang_thai_duyet chỉ nhận các giá trị đã biết: nhap, cho, da_duyet"}
   - name: mart_dieu_hanh__nhiem_vu
+    description: "Mỗi dòng là một nhiệm vụ điều hành (ngày giao, hạn, trạng thái, % hoàn thành). Trả lời: nhiệm vụ nào quá hạn, hoàn thành trễ, đơn vị nào chủ trì."
     columns:
       - name: nhiem_vu_id
         data_tests:

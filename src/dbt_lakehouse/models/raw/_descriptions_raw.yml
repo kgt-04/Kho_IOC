@@ -1,0 +1,211 @@
+version: 2
+# Mô tả model (không có test; test nằm ở các file _schema*.yml)
+models:
+  - name: raw_bieu_so_lieu__khcnbc
+    description: "Số liệu từng ô của các biểu phẳng thuộc kho khcnbc, gộp thành một bảng. Chép lại mỗi đêm."
+  - name: raw_bieu_so_lieu__phuonglaocai
+    description: "Số liệu từng ô của các biểu phẳng thuộc kho phuonglaocai, gộp thành một bảng. Chép lại mỗi đêm."
+  - name: raw_bieu_so_lieu__snnmt
+    description: "Số liệu từng ô của các biểu phẳng thuộc kho snnmt, gộp thành một bảng. Chép lại mỗi đêm."
+  - name: raw_bieu_so_lieu__stc
+    description: "Số liệu từng ô của các biểu phẳng thuộc kho stc, gộp thành một bảng. Chép lại mỗi đêm."
+  - name: raw_bieu_so_lieu__syt
+    description: "Số liệu từng ô của các biểu phẳng thuộc kho syt, gộp thành một bảng. Chép lại mỗi đêm."
+  - name: raw_bieu_so_lieu__ttcntt
+    description: "Số liệu từng ô của các biểu phẳng thuộc kho ttcntt, gộp thành một bảng. Chép lại mỗi đêm."
+  - name: raw_bieu_so_lieu__xatranyen
+    description: "Số liệu từng ô của các biểu phẳng thuộc kho xatranyen, gộp thành một bảng. Chép lại mỗi đêm."
+  - name: raw_ioc_dean_xhcn__xh_bao_cao
+    description: "Bản sao bảng ioc_dean_xhcn.xh_bao_cao của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_dean_xhcn__xh_co_quan
+    description: "Bản sao bảng ioc_dean_xhcn.xh_co_quan của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_dean_xhcn__xh_ke_hoach
+    description: "Bản sao bảng ioc_dean_xhcn.xh_ke_hoach của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_dean_xhcn__xh_ky
+    description: "Bản sao bảng ioc_dean_xhcn.xh_ky của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_dean_xhcn__xh_moc
+    description: "Bản sao bảng ioc_dean_xhcn.xh_moc của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_dean_xhcn__xh_nhiem_vu
+    description: "Bản sao bảng ioc_dean_xhcn.xh_nhiem_vu của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_dean_xhcn__xh_tieu_chi
+    description: "Bản sao bảng ioc_dean_xhcn.xh_tieu_chi của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_dieu_hanh__danh_muc
+    description: "Bản sao bảng ioc_dieu_hanh.danh_muc của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_dieu_hanh__nhiem_vu
+    description: "Bản sao bảng ioc_dieu_hanh.nhiem_vu của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_dieu_hanh__phan_anh
+    description: "Bản sao bảng ioc_dieu_hanh.phan_anh của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_stc_bieu__cd_cau
+    description: "Bản sao bảng ioc_stc_bieu.cd_cau của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_stc_bieu__cd_doan_tuyen
+    description: "Bản sao bảng ioc_stc_bieu.cd_doan_tuyen của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_stc_bieu__cd_tuyen_duong
+    description: "Bản sao bảng ioc_stc_bieu.cd_tuyen_duong của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_stc_bieu__tsc_bien_dong
+    description: "Bản sao bảng ioc_stc_bieu.tsc_bien_dong của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_stc_bieu__tsc_hao_mon_khau_hao
+    description: "Bản sao bảng ioc_stc_bieu.tsc_hao_mon_khau_hao của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_stc_bieu__tsc_kiem_ke
+    description: "Bản sao bảng ioc_stc_bieu.tsc_kiem_ke của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_ioc_stc_bieu__tsc_tai_san
+    description: "Bản sao bảng ioc_stc_bieu.tsc_tai_san của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm. Đã bỏ một số cột nhạy cảm."
+  - name: raw_khcnbc__report_cell
+    description: "Bản sao bảng khcnbc.report_cell của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_khcnbc__report_cell_change
+    description: "Bản sao bảng khcnbc.report_cell_change của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_khcnbc__report_form
+    description: "Bản sao bảng khcnbc.report_form của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_khcnbc__report_row
+    description: "Bản sao bảng khcnbc.report_row của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_khcnbc__report_sheet
+    description: "Bản sao bảng khcnbc.report_sheet của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_khcnbc__report_version
+    description: "Bản sao bảng khcnbc.report_version của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm. Đã bỏ một số cột nhạy cảm."
+  - name: raw_phuonglaocai__report_cell
+    description: "Bản sao bảng phuonglaocai.report_cell của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_phuonglaocai__report_cell_change
+    description: "Bản sao bảng phuonglaocai.report_cell_change của DB nguồn ioc_laocai; nạp thêm dòng mới (chỉ ghi thêm)."
+  - name: raw_phuonglaocai__report_form
+    description: "Bản sao bảng phuonglaocai.report_form của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_phuonglaocai__report_row
+    description: "Bản sao bảng phuonglaocai.report_row của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_phuonglaocai__report_sheet
+    description: "Bản sao bảng phuonglaocai.report_sheet của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_phuonglaocai__report_version
+    description: "Bản sao bảng phuonglaocai.report_version của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm. Đã bỏ một số cột nhạy cảm."
+  - name: raw_public__access_daily
+    description: "Bản sao bảng public.access_daily của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__aspnetroles
+    description: "Bản sao bảng public.aspnetroles của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm. Đã bỏ một số cột nhạy cảm."
+  - name: raw_public__aspnetuserroles
+    description: "Bản sao bảng public.aspnetuserroles của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__aspnetusers
+    description: "Bản sao bảng public.aspnetusers của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm. Đã bỏ một số cột nhạy cảm."
+  - name: raw_public__audit_record
+    description: "Bản sao bảng public.audit_record của DB nguồn ioc_laocai; nạp thêm dòng mới (chỉ ghi thêm)."
+  - name: raw_public__auth_session
+    description: "Bản sao bảng public.auth_session của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm. Đã bỏ một số cột nhạy cảm."
+  - name: raw_public__background_job_run
+    description: "Bản sao bảng public.background_job_run của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__dl_bo
+    description: "Bản sao bảng public.dl_bo của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__dl_canh_bao
+    description: "Bản sao bảng public.dl_canh_bao của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__dl_chi_tieu
+    description: "Bản sao bảng public.dl_chi_tieu của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__dl_don_vi
+    description: "Bản sao bảng public.dl_don_vi của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__dl_gia_tri
+    description: "Bản sao bảng public.dl_gia_tri của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__ioc_permission_group
+    description: "Bản sao bảng public.ioc_permission_group của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__ioc_site
+    description: "Bản sao bảng public.ioc_site của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__ioc_xa
+    description: "Bản sao bảng public.ioc_xa của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__org_position
+    description: "Bản sao bảng public.org_position của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__org_title
+    description: "Bản sao bảng public.org_title của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__org_unit
+    description: "Bản sao bảng public.org_unit của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__platform_tenant
+    description: "Bản sao bảng public.platform_tenant của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__report_cell
+    description: "Bản sao bảng public.report_cell của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__report_cell_change
+    description: "Bản sao bảng public.report_cell_change của DB nguồn ioc_laocai; nạp thêm dòng mới (chỉ ghi thêm)."
+  - name: raw_public__report_chuoi_duyet
+    description: "Bản sao bảng public.report_chuoi_duyet của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__report_form
+    description: "Bản sao bảng public.report_form của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__report_form_acl
+    description: "Bản sao bảng public.report_form_acl của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__report_form_phien_ban
+    description: "Bản sao bảng public.report_form_phien_ban của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__report_han_nop
+    description: "Bản sao bảng public.report_han_nop của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__report_row
+    description: "Bản sao bảng public.report_row của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_public__report_sheet
+    description: "Bản sao bảng public.report_sheet của DB nguồn ioc_laocai; nạp tăng dần theo mốc cập nhật."
+  - name: raw_public__report_version
+    description: "Bản sao bảng public.report_version của DB nguồn ioc_laocai; nạp tăng dần theo mốc cập nhật. Đã bỏ một số cột nhạy cảm."
+  - name: raw_public__user_org_unit
+    description: "Bản sao bảng public.user_org_unit của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_skhcn__chi_tieu
+    description: "Bản sao bảng skhcn.chi_tieu của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_skhcn__ke_hoach
+    description: "Bản sao bảng skhcn.ke_hoach của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_skhcn__nhom
+    description: "Bản sao bảng skhcn.nhom của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_skhcn__phan_cong
+    description: "Bản sao bảng skhcn.phan_cong của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_skhcn__so_lieu
+    description: "Bản sao bảng skhcn.so_lieu của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_snnmt__report_cell
+    description: "Bản sao bảng snnmt.report_cell của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_snnmt__report_cell_change
+    description: "Bản sao bảng snnmt.report_cell_change của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_snnmt__report_form
+    description: "Bản sao bảng snnmt.report_form của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_snnmt__report_row
+    description: "Bản sao bảng snnmt.report_row của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_snnmt__report_sheet
+    description: "Bản sao bảng snnmt.report_sheet của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_snnmt__report_version
+    description: "Bản sao bảng snnmt.report_version của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm. Đã bỏ một số cột nhạy cảm."
+  - name: raw_syt__report_cell
+    description: "Bản sao bảng syt.report_cell của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_syt__report_cell_change
+    description: "Bản sao bảng syt.report_cell_change của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_syt__report_form
+    description: "Bản sao bảng syt.report_form của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_syt__report_row
+    description: "Bản sao bảng syt.report_row của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_syt__report_sheet
+    description: "Bản sao bảng syt.report_sheet của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_syt__report_version
+    description: "Bản sao bảng syt.report_version của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm. Đã bỏ một số cột nhạy cảm."
+  - name: raw_tinh_uy__don_vi
+    description: "Bản sao bảng tinh_uy.don_vi của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_tinh_uy__fact_data_model
+    description: "Bản sao bảng tinh_uy.fact_data_model của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_tinh_uy__tu_bao_cao
+    description: "Bản sao bảng tinh_uy.tu_bao_cao của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_tinh_uy__tu_chi_tieu
+    description: "Bản sao bảng tinh_uy.tu_chi_tieu của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_tinh_uy__tu_chi_tieu_loai_ky
+    description: "Bản sao bảng tinh_uy.tu_chi_tieu_loai_ky của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_tinh_uy__tu_giao_chi_tieu
+    description: "Bản sao bảng tinh_uy.tu_giao_chi_tieu của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_tinh_uy__tu_ke_hoach
+    description: "Bản sao bảng tinh_uy.tu_ke_hoach của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_tinh_uy__tu_ky
+    description: "Bản sao bảng tinh_uy.tu_ky của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_tinh_uy__tu_lien_ket_stc
+    description: "Bản sao bảng tinh_uy.tu_lien_ket_stc của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_tinh_uy__tu_nhom
+    description: "Bản sao bảng tinh_uy.tu_nhom của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_tinh_uy__tu_so_lieu
+    description: "Bản sao bảng tinh_uy.tu_so_lieu của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_tinh_uy__tu_van_ban
+    description: "Bản sao bảng tinh_uy.tu_van_ban của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_tinh_uy__tu_van_ban_chi_tieu
+    description: "Bản sao bảng tinh_uy.tu_van_ban_chi_tieu của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_xatranyen__report_cell
+    description: "Bản sao bảng xatranyen.report_cell của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_xatranyen__report_cell_change
+    description: "Bản sao bảng xatranyen.report_cell_change của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_xatranyen__report_form
+    description: "Bản sao bảng xatranyen.report_form của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_xatranyen__report_row
+    description: "Bản sao bảng xatranyen.report_row của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_xatranyen__report_sheet
+    description: "Bản sao bảng xatranyen.report_sheet của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm."
+  - name: raw_xatranyen__report_version
+    description: "Bản sao bảng xatranyen.report_version của DB nguồn ioc_laocai; chép lại toàn bộ mỗi đêm. Đã bỏ một số cột nhạy cảm."
+  - name: raw_bieu_cot
+    description: "Danh mục cột của các bảng biểu phẳng ở mọi kho."
+  - name: raw_bieu_danh_muc
+    description: "Danh mục các bảng biểu phẳng ở mọi kho."

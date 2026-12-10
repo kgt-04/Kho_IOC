@@ -1,0 +1,27 @@
+version: 2
+# Mô tả model (không có test; test nằm ở các file _schema*.yml)
+models:
+  - name: ext_demo__bieu_danh_muc
+    description: "Danh mục biểu phẳng của bộ file ngoài thử nghiệm."
+  - name: ext_demo__bieu_so_lieu
+    description: "Số liệu ô của bộ file ngoài thử nghiệm."
+  - name: ext_demo__report_form
+    description: "Biểu của bộ file ngoài THỬ NGHIỆM (ext_demo), cùng dạng với stg_report_form."
+  - name: ext_demo__report_sheet
+    description: "Tờ khai của bộ file ngoài thử nghiệm."
+  - name: stg_de_an_xhcn_bao_cao
+    description: "Báo cáo Đề án xã hội hóa đã làm sạch."
+  - name: stg_dieu_hanh_nhiem_vu
+    description: "Nhiệm vụ điều hành đã làm sạch."
+  - name: stg_dieu_hanh_phan_anh
+    description: "Phản ánh hiện trường đã làm sạch."
+  - name: stg_report_form_acl
+    description: "Quyền truy cập từng biểu theo người dùng."
+  - name: stg_report_han_nop
+    description: "Hạn nộp báo cáo theo biểu và chu kỳ."
+  - name: stg_skhcn_so_lieu
+    description: "Số liệu chỉ tiêu Sở KHCN, nối chỉ tiêu và số liệu."
+  - name: stg_tai_san_cong
+    description: "Tài sản công đã làm sạch; đã bỏ cột tên cá nhân người quản lý."
+  - name: stg_tinh_uy_chi_tieu
+    description: "Số liệu chỉ tiêu Tỉnh ủy đã làm sạch."

@@ -1,4 +1,5 @@
 {{ config(tags=['crawl']) }}
+-- Cầu đường bộ (crawl): đổi tên cột, ép kiểu số, tách tên xã khỏi chuỗi JSON.
 select
     ten_cau,
     ten_tuyen,

@@ -4,6 +4,7 @@ version: 2
 # contract.enforced: dbt từ chối nếu tên cột/kiểu lệch. Thêm nguồn mới = viết adapter khớp hợp đồng này.
 models:
   - name: stg_report_form
+    description: "Biểu báo cáo đã làm sạch, gộp từ các kho nộp biểu (và bộ file ngoài thử nghiệm)."
     config: {contract: {enforced: true}}
     columns:
       - name: form_key
@@ -50,6 +51,7 @@ models:
       - name: updated_at_utc
         data_type: timestamp(6)
   - name: stg_report_sheet
+    description: "Tờ khai (biểu x kỳ x đơn vị) đã làm sạch với trạng thái chuẩn hóa."
     config: {contract: {enforced: true}}
     columns:
       - name: sheet_key
@@ -104,6 +106,7 @@ models:
       - name: updated_at_utc
         data_type: timestamp(6)
   - name: stg_bieu_danh_muc
+    description: "Danh mục biểu có bảng số liệu phẳng, gộp từ các kho."
     config: {contract: {enforced: true}}
     columns:
       - name: kho
@@ -121,6 +124,7 @@ models:
       - name: ky_goc
         data_type: varchar
   - name: stg_bieu_so_lieu
+    description: "Số liệu từng ô của các biểu phẳng, gộp về một dạng chung (kho, biểu, kỳ, dòng, cột, giá trị)."
     config: {contract: {enforced: true}}
     columns:
       - name: kho
@@ -156,14 +160,17 @@ models:
       - name: nhan_cot
         data_type: varchar
   - name: stg_nguoi_dung
+    description: "Tài khoản người dùng đã làm sạch; đã bỏ mật khẩu băm, email, điện thoại, CCCD, ảnh."
     columns:
       - name: user_id
         tests: [unique, not_null]
   - name: stg_org_unit
+    description: "Đơn vị/cơ quan đã làm sạch."
     columns:
       - name: org_unit_id
         tests: [unique, not_null]
   - name: stg_user_org_unit
+    description: "Quan hệ người dùng thuộc đơn vị nào, chức vụ, chức danh."
     columns:
       - name: user_id
         tests:
@@ -176,6 +183,7 @@ models:
               arguments: {to: ref('stg_org_unit'), field: org_unit_id}
               config: {severity: warn}
   - name: stg_audit_record
+    description: "Nhật ký thao tác người dùng đã làm sạch; đã bỏ cột chi tiết văn bản tự do."
     columns:
       - name: audit_id
         tests: [unique, not_null]

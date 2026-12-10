@@ -2,6 +2,7 @@ version: 2
 
 models:
   - name: mart_tai_san_cong__tai_san
+    description: "Mỗi dòng là một tài sản công (nhà, đất, xe...) với đơn vị quản lý, nguyên giá, giá trị còn lại, hao mòn. Trả lời: tài sản công của từng đơn vị trị giá bao nhiêu."
     columns:
       - name: ma_tai_san
         data_tests:

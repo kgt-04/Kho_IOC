@@ -1,0 +1,11 @@
+version: 2
+# Mô tả model (không có test; test nằm ở các file _schema*.yml)
+models:
+  - name: fct_chi_tieu_skhcn
+    description: "Chỉ tiêu Sở KHCN theo kỳ (số nhập, số duyệt), đã bỏ chỉ tiêu bị xóa."
+  - name: fct_hoat_dong_nguoi_dung
+    description: "Số lượt thao tác của người dùng gom theo ngày, hành động, kết quả, kho. Nguồn của mart hoạt động."
+  - name: fct_so_lieu_da_duyet
+    description: "Từng ô số liệu của biểu đã duyệt, đã gắn tên biểu và nhãn cột. Nguồn của mart số liệu đã duyệt."
+  - name: fct_tien_do_de_an_xhcn
+    description: "Báo cáo tiến độ Đề án xã hội hóa, đã gắn tên nhiệm vụ hoặc tiêu chí."

@@ -2,6 +2,7 @@ version: 2
 
 models:
   - name: mart_hoat_dong__hoat_dong_ngay
+    description: "Số lượt thao tác và số người dùng theo ngày và loại hành động (đăng nhập, xem, nhập biểu...). Trả lời: hệ thống được dùng nhiều hay ít mỗi ngày."
     columns:
       - name: ngay
         data_tests:
@@ -30,6 +31,7 @@ models:
                 tags: [dq_validity]
                 meta: {dimension: validity, description: "Cột ket_qua chỉ nhận các giá trị đã biết: ok, denied"}
   - name: mart_hoat_dong__nguoi_dung_theo_nhom
+    description: "Số tài khoản theo từng nhóm quyền (kể cả tài khoản đã xóa). Trả lời: mỗi nhóm quyền có bao nhiêu người."
     columns:
       - name: ma_nhom_quyen
         data_tests:

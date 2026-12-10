@@ -2,6 +2,7 @@ version: 2
 
 models:
   - name: mart_moi_truong__theo_gio
+    description: "Giá trị trung bình, nhỏ nhất, lớn nhất của mỗi chỉ số quan trắc theo từng giờ. Trả lời: xu hướng chỉ số môi trường trong ngày."
     columns:
       - name: ma_tram
         data_tests:
@@ -28,6 +29,7 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột so_lan_do bắt buộc có giá trị"}
   - name: mart_moi_truong__gia_tri_moi_nhat
+    description: "Giá trị đo mới nhất của từng chỉ số tại từng trạm quan trắc môi trường, kèm số phút từ lần đo cuối. Trả lời: lúc này chỉ số nào đang bao nhiêu, trạm nào mất tín hiệu."
     columns:
       - name: ma_tram
         data_tests:

@@ -2,6 +2,7 @@ version: 2
 
 models:
   - name: mart_chat_luong_du_lieu__ket_qua_tong_hop
+    description: "Tổng hợp các phép kiểm tra chất lượng dữ liệu: kiểm tra nào, mức độ, số dòng lỗi trên tổng số dòng. Trả lời: dữ liệu đang có lỗi gì, nặng tới đâu."
     columns:
       - name: kiem_tra
         data_tests:
@@ -38,6 +39,7 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột tong_dong bắt buộc có giá trị"}
   - name: mart_chat_luong_du_lieu__acl_mo_coi
+    description: "Danh sách quyền truy cập trỏ tới biểu không còn tồn tại (quyền mồ côi). Trả lời: quyền nào cần dọn."
     columns:
       - name: acl_id
         data_tests:
@@ -56,6 +58,7 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột ma_bieu bắt buộc có giá trị"}
   - name: mart_chat_luong_du_lieu__han_nop_mo_coi
+    description: "Danh sách hạn nộp báo cáo trỏ tới biểu không còn tồn tại. Trả lời: hạn nộp nào cần dọn."
     columns:
       - name: han_nop_id
         data_tests:
@@ -74,6 +77,7 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột ma_bieu bắt buộc có giá trị"}
   - name: mart_chat_luong_du_lieu__sheet_da_duyet_thieu_so_lieu
+    description: "Tờ khai đã duyệt nhưng không tìm thấy số liệu phẳng của kỳ đó. Trả lời: tờ khai nào duyệt rồi mà số liệu chưa về kho."
     columns:
       - name: sheet_key
         data_tests:
@@ -106,6 +110,7 @@ models:
                 tags: [dq_validity]
                 meta: {dimension: validity, description: "Cột nguyen_nhan chỉ nhận các giá trị đã biết: bieu_chua_co_bang_phang, thieu_so_lieu_ky"}
   - name: mart_chat_luong_du_lieu__do_phu_bang_phang
+    description: "Mỗi kho (đơn vị nộp biểu) có bao nhiêu biểu và bao nhiêu biểu đã có bảng số liệu phẳng (tỷ lệ phần trăm). Trả lời: kho nào còn thiếu bảng phẳng."
     columns:
       - name: kho
         data_tests:

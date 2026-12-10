@@ -2,22 +2,27 @@ version: 2
 
 models:
   - name: dim_don_vi
+    description: "Cây đơn vị hành chính/cơ quan (cấp, đường dẫn từ gốc). Dùng để gom số liệu theo đơn vị."
     columns:
       - name: org_unit_id
         tests: [unique, not_null]
   - name: dim_nguoi_dung
+    description: "Danh mục người dùng hệ thống kèm đơn vị chính và nhóm quyền. Chứa thông tin cá nhân dạng tên tài khoản; đã loại mật khẩu, email, số điện thoại."
     columns:
       - name: user_id
         tests: [unique, not_null]
   - name: dim_bieu
+    description: "Danh mục biểu báo cáo đã chuẩn hóa, một dòng một biểu, kèm cờ đã có bảng phẳng. Dùng nối với các bảng số liệu."
     columns:
       - name: form_key
         tests: [unique, not_null]
   - name: dim_ky
+    description: "Danh mục kỳ báo cáo (tháng, quý, năm) tách ngày, tháng, năm từ mã kỳ."
     columns:
       - name: ky
         tests: [unique, not_null]
   - name: fct_trang_thai_bieu
+    description: "Tiến độ nhập, trình, duyệt của từng tờ khai (một biểu, một kỳ). Nguồn của mart tiến độ biểu."
     columns:
       - name: sheet_key
         tests: [unique, not_null]
@@ -32,18 +37,22 @@ models:
               arguments:
                 values: [nhap, cho_duyet, da_duyet, tra_lai, chua_phat_sinh]
   - name: fct_chi_tieu_tinh_uy
+    description: "Chỉ tiêu Tỉnh ủy theo kỳ, đã tính tỷ lệ đạt kế hoạch."
     columns:
       - name: fact_id
         tests: [unique, not_null]
   - name: fct_tai_san_cong
+    description: "Tài sản công một dòng một tài sản, đủ nguyên giá, giá trị còn lại, hao mòn."
     columns:
       - name: ma_tai_san
         tests: [unique, not_null]
   - name: fct_nhiem_vu
+    description: "Nhiệm vụ điều hành đã tính cờ quá hạn và hoàn thành trễ."
     columns:
       - name: nhiem_vu_id
         tests: [unique, not_null]
   - name: fct_phan_anh
+    description: "Phản ánh hiện trường đã tính giờ xử lý và cờ xử lý trễ."
     columns:
       - name: phan_anh_id
         tests: [unique, not_null]

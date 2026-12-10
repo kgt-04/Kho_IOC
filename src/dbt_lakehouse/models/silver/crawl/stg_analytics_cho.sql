@@ -1,4 +1,5 @@
 {{ config(tags=['crawl']) }}
+-- Chợ (crawl): đổi tên cột, ép kiểu số, thay giá trị trống bằng nhãn "Chưa xếp hạng", "Chưa rõ".
 select
     ten_cho,
     dia_chi                                              as xa_phuong,

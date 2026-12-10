@@ -1,0 +1,15 @@
+version: 2
+# Mô tả model (không có test; test nằm ở các file _schema*.yml)
+models:
+  - name: dq_acl_mo_coi
+    description: "Phép kiểm tra: quyền truy cập trỏ tới biểu không tồn tại. Mỗi dòng là một lỗi."
+  - name: dq_han_nop_mo_coi
+    description: "Phép kiểm tra: hạn nộp trỏ tới biểu không tồn tại. Mỗi dòng là một lỗi."
+  - name: dq_ket_qua_tong_hop
+    description: "Tổng hợp kết quả các phép kiểm tra dq (số dòng lỗi trên tổng dòng)."
+  - name: dq_sheet_da_duyet_thieu_so_lieu
+    description: "Phép kiểm tra: tờ khai đã duyệt mà thiếu số liệu phẳng. Mỗi dòng là một lỗi."
+  - name: dq_sheet_thieu_trang_thai
+    description: "Phép kiểm tra: tờ khai không có trạng thái gốc (không tính dữ liệu seed)."
+  - name: dq_so_lieu_phang_trung_o
+    description: "Phép kiểm tra: ô số liệu bị trùng dòng giống hệt trong bảng phẳng."

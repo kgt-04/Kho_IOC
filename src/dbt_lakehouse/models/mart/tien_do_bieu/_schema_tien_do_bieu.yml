@@ -2,6 +2,7 @@ version: 2
 
 models:
   - name: mart_tien_do_bieu__danh_sach_bieu
+    description: "Danh mục các biểu báo cáo (mã, tên, phòng phụ trách, loại kỳ) và biểu nào đã có bảng số liệu phẳng. Trả lời: có những biểu nào, thuộc kho nào."
     columns:
       - name: form_key
         data_tests:
@@ -26,6 +27,7 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột ma_bieu bắt buộc có giá trị"}
   - name: mart_tien_do_bieu__so_lieu_da_duyet
+    description: "Mỗi dòng là một ô số liệu của biểu đã được duyệt (biểu, kỳ, dòng, cột, giá trị). Trả lời: giá trị ô X của biểu B kỳ K là bao nhiêu và ai duyệt. Bảng rất lớn (hơn 1 triệu dòng)."
     columns:
       - name: kho
         data_tests:
@@ -58,6 +60,7 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột cot bắt buộc có giá trị"}
   - name: mart_tien_do_bieu__trang_thai_bieu
+    description: "Mỗi dòng là một tờ khai (một biểu của một đơn vị trong một kỳ) kèm trạng thái đang nhập, chờ duyệt, đã duyệt hay bị trả lại. Trả lời: bao nhiêu tờ khai đã duyệt, bao nhiêu đang chờ, mất bao lâu từ lúc trình đến lúc duyệt."
     columns:
       - name: sheet_key
         data_tests:
