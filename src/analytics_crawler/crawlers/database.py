@@ -119,6 +119,8 @@ def _crawl_rows(client, db_id, table, expected) -> int:
             if f:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
             n += 1
+            if config.SAMPLE_ROWS and n >= config.SAMPLE_ROWS:
+                break
             if n % 5000 == 0:
                 _ev(db_id, "rows", f"{table}: đã lấy {n}/{expected} dòng...")
     finally:

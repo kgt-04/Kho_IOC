@@ -2,9 +2,10 @@
 """Chạy thử đủ luồng cho MỌI CSDL có dữ liệu mà KHÔNG giữ lại dữ liệu:
 crawl vào data/testcdc -> nạp iceberg.testcdc -> đối chiếu số dòng -> xóa bảng -> xóa file. Chỉ giữ kết quả (số liệu, lỗi).
 
-  cd src/analytics_crawler && python3 run_testcdc.py [--limit N] [--workers N]
+  cd src/analytics_crawler && python3 run_testcdc.py [--limit N] [--workers N] [--sample N]
+  --sample N: mỗi bảng chỉ lấy tối đa N dòng (kiểm luồng chạy được, không kiểm trọn dữ liệu)
   python3 run_testcdc.py --report
-Chạy lại thì bỏ qua CSDL đã có kết quả. CSDL nhỏ làm trước. Token hết hạn: tự chờ token mới trong .env.
+Chạy lại thì bỏ qua CSDL đã đạt, thử lại CSDL lỗi. CSDL nhỏ làm trước. Token hết hạn: tự chờ token mới trong .env.
 Cần scan.jsonl (scan.py) và container ioc-airflow, ioc-trino đang chạy.
 """
 import json
@@ -22,6 +23,8 @@ ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / "data" / "testcdc"
 # đặt trước khi import config: thư mục tạm riêng, nén, không giới hạn tổng ghi (file bị xóa ngay), dừng khi ổ còn < 8 GB
 os.environ.update(DATA_DIR=str(WORK), ROWS_DIR=str(WORK / "raw"), STORAGE_MODE="gzip", MAX_DATA_GB="0", MIN_FREE_GB="8")
+SAMPLE = int(sys.argv[sys.argv.index("--sample") + 1]) if "--sample" in sys.argv else 0
+os.environ["SAMPLE_ROWS"] = str(SAMPLE)
 
 import disk_guard  # noqa: E402
 from client import ApiClient, AuthError  # noqa: E402
@@ -33,7 +36,9 @@ RESULT = WORK / "ket-qua.jsonl"
 
 
 def done_results():
-    return [json.loads(x) for x in RESULT.read_text(encoding="utf-8").splitlines()] if RESULT.exists() else []
+    """Kết quả mới nhất của mỗi CSDL (CSDL lỗi được chạy lại thì dòng sau thay dòng trước)."""
+    rows = map(json.loads, RESULT.read_text(encoding="utf-8").splitlines()) if RESULT.exists() else []
+    return list({x["id"]: x for x in rows}.values())
 
 
 def report():
@@ -42,6 +47,8 @@ def report():
     print(f"đã chạy {len(r)} CSDL: đạt {len(ok)}, lỗi {len(r) - len(ok)}")
     print(f"  bảng: {sum(x.get('tables', 0) for x in r):,} | dòng lấy: {sum(x.get('rows_file', 0) for x in r):,} "
           f"| dòng vào Iceberg: {sum(x.get('rows_loaded', 0) for x in r):,}")
+    if sampled := sum(bool(x.get("sample")) for x in r):
+        print(f"  trong đó {sampled} CSDL chạy chế độ lấy mẫu (không tải trọn dữ liệu)")
     for x in [x for x in r if not x["ok"]][:10]:
         print(f"  LỖI {x['name'][:50]}: {x['why'][:140]}")
 
@@ -53,7 +60,7 @@ def main():
     logging.basicConfig(level=logging.ERROR, format="%(asctime)s %(message)s")
     WORK.mkdir(parents=True, exist_ok=True)
     dbs = [x for x in map(json.loads, SCAN.read_text(encoding="utf-8").splitlines()) if x.get("records", 0) > 0]
-    done = {x["id"] for x in done_results()}
+    done = {x["id"] for x in done_results() if x["ok"]}  # CSDL lỗi (vd mạng rớt) được chạy lại
     todo = sorted((d for d in dbs if d["id"] not in done), key=lambda d: d["records"])[:arg("--limit", None)]
     print(f"cần chạy {len(todo)} CSDL (đã xong {len(done)})", flush=True)
     client, store = ApiClient(), Store()
@@ -93,7 +100,7 @@ def main():
                 why = f"crawl {summary['status']}: {summary.get('message', '')} {why}"
             if res.get("rows_file") != res.get("rows_loaded"):
                 why = f"lệch số dòng file/Iceberg {why}"
-            rec = {"id": d["id"], "name": d["name"], "ok": not why, "why": why, "crawl": summary["status"],
+            rec = {"id": d["id"], "name": d["name"], "ok": not why, "why": why, "crawl": summary["status"], "sample": SAMPLE,
                    **{k: res.get(k, 0) for k in ("tables", "rows_file", "rows_loaded")}, "seconds": round(time.time() - t0, 1)}
         except AuthError:
             print("DỪNG: token hết hạn và không có token mới", flush=True)

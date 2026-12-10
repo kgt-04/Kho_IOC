@@ -30,6 +30,7 @@ RAW_DIR = DATA_DIR / "raw"
 
 # Lưu dòng dữ liệu: full = rows.jsonl | gzip = rows.jsonl.gz | none = chỉ đếm/đối chiếu, không ghi file
 STORAGE_MODE = os.getenv("STORAGE_MODE", "full").lower()
+SAMPLE_ROWS = int(os.getenv("SAMPLE_ROWS", "0"))      # >0: chỉ lấy tối đa N dòng mỗi bảng (lấy mẫu); 0 = lấy hết
 ROWS_DIR = Path(os.getenv("ROWS_DIR") or RAW_DIR)      # có thể trỏ sang ổ khác
 MIN_FREE_GB = float(os.getenv("MIN_FREE_GB", "5"))      # dưới mức này job tự dừng
 MAX_DATA_GB = float(os.getenv("MAX_DATA_GB", "0"))      # 0 = không giới hạn
