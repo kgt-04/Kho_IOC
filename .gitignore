@@ -75,3 +75,4 @@ docs/**/*.docx
 data/ingest/
 data/status/
 data/crawl/
+data/testcdc/
