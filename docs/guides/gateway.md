@@ -1,6 +1,49 @@
 # API/File Gateway
 
-Nginx (`ioc-gateway`), giữ vai trò WSO2 ở bản dựng tại máy: **mọi luồng vào từ nguồn đi qua đây**. Cấu hình ở `infra/gateway/`.
+Nginx (`ioc-gateway`), giữ vai trò WSO2 ở bản dựng tại máy: cửa vào cho **nguồn bên ngoài**. Cấu hình ở `infra/gateway/`.
+
+## Gateway cover những gì
+
+```
+ BÊN NGOÀI                          GATEWAY (Nginx)                      BÊN TRONG
+ Máy đơn vị (tool thu thập) ──file──▶ /ingest/      ─────────▶ ingest-api ─▶ inbox ─▶ Airflow ─▶ raw
+ Người xem                  ──web───▶ /trang-thai/  ─────────▶ trang tình trạng
+ Người xem                  ──video─▶ /video/       ─────────▶ MediaMTX (9 camera)
+ API đối tác trạm quan trắc ◀─gọi ra─ /iot-partner/ ◀───────── poller IoT ─▶ Kafka, TimescaleDB
+ DB nguồn ioc_laocai        ◀─TCP──── :5432         ◀───────── Trino (nạp batch đêm)
+```
+
+### Đi qua gateway
+
+| Luồng | Gateway làm gì |
+|---|---|
+| Đơn vị gửi file CSV/XLSX | Mã hoá HTTPS, hạn mức, chặn file quá lớn và phương thức lạ, ghi nhật ký; `ingest-api` phía sau kiểm mã đơn vị, hợp đồng file, sha256, cách ly file lạ |
+| Xem trang tình trạng hệ thống | HTTPS, đòi mật khẩu, chỉ cho đọc |
+| Xem video camera (HLS) | HTTPS, đòi mật khẩu; không lộ API quản trị của MediaMTX |
+| Lấy số đo từ API đối tác IoT (chiều ra) | Một điểm gọi ra duy nhất, kiểm chứng chỉ của đối tác, ghi nhật ký; chỉ dịch vụ trong Docker gọi được |
+| Trino đọc DB nguồn (batch) | Chuyển tiếp TCP, chỉ cho mạng nội bộ, ghi nhật ký kết nối |
+
+### KHÔNG đi qua gateway
+
+| Luồng | Lý do |
+|---|---|
+| CDC: Debezium đọc DB nguồn | Nguồn nội bộ do mình nắm, nối thẳng `postgres:5432` (ADR-004) |
+| MediaMTX kéo RTSP từ camera | Giao thức RTSP, MediaMTX tự kết nối tới camera |
+| Crawler lấy dữ liệu analytics.laocai.gov.vn | Công cụ chạy tay trên máy, gọi thẳng qua HTTPS |
+| Giao diện quản trị: Superset, Airflow, OpenMetadata, Trino, SeaweedFS | Mỗi cái có cổng riêng chỉ nghe `127.0.0.1` và đăng nhập riêng |
+| Kafka, S3, các database của kho | Chỉ trong mạng Docker hoặc `127.0.0.1` |
+
+### Chức năng
+
+| Nhóm | Có | Chưa có |
+|---|---|---|
+| Mã hoá | HTTPS TLS 1.2/1.3 | Chứng chỉ CA công, HSTS |
+| Xác thực | Mã theo đơn vị (cấp, thu hồi), mật khẩu cho trang và video | Đăng nhập một lần (SSO), phân quyền theo vai trò |
+| Chống lạm dụng | Hạn mức theo IP và theo mã, giới hạn kết nối, cỡ file, phương thức | Chặn IP tự động, danh sách IP cho phép, WAF |
+| Kiểm file | Đuôi file, dung lượng, sha256, đúng hợp đồng, cách ly | Quét mã độc |
+| Theo dõi | Nhật ký JSON có `request_id`, healthcheck | Dashboard lưu lượng, cảnh báo |
+| Quản lý API | Cấp/thu hồi mã bằng dòng lệnh; endpoint hiện trên OpenMetadata | Cổng đăng ký cho đơn vị, thống kê theo đơn vị (kiểu WSO2) |
+| Sẵn sàng cao | Tự khởi động lại | Chạy nhiều bản |
 
 ## 1. Cổng và đường dẫn
 
