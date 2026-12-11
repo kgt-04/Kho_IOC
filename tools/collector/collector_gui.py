@@ -23,7 +23,8 @@ class App:
         form.columnconfigure(1, weight=1)
         self.vars = {}
         rows = [("url", "Địa chỉ cổng", "http://localhost:8090"), ("token", "Mã kích hoạt", ""),
-                ("folder", "Thư mục gửi", ""), ("minutes", "Tự quét mỗi (phút, 0 = tắt)", "5")]
+                ("folder", "Thư mục gửi", ""), ("minutes", "Tự quét mỗi (phút, 0 = tắt)", "5"),
+                ("ca", "File chứng chỉ (HTTPS riêng, nếu có)", "")]
         for i, (key, label, default) in enumerate(rows):
             ttk.Label(form, text=label).grid(row=i, column=0, sticky="w", padx=4, pady=2)
             self.vars[key] = tk.StringVar(value=str(cfg.get(key, default)))

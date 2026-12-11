@@ -136,7 +136,14 @@ services:
     volumes:
       - ./infra/gateway:/etc/nginx:ro
     ports:
-      - "127.0.0.1:${GATEWAY_PORT:-8090}:8081"   # chỉ server HTTP công khai (/ingest/, /video/); không mở 5432/5442
+      - "127.0.0.1:${GATEWAY_PORT:-8090}:8081"   # HTTP, chỉ máy này (/ingest/, /video/, /trang-thai/); không mở 5432/5442
+      # HTTPS cho máy khác gọi vào: đặt GATEWAY_BIND=0.0.0.0 trong .env khi đã sinh chứng chỉ có tên/IP máy chủ
+      - "${GATEWAY_BIND:-127.0.0.1}:${GATEWAY_HTTPS_PORT:-8490}:8444"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     depends_on:
       postgres:
         condition: service_healthy

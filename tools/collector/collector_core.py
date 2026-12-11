@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import ssl
 import time
 import urllib.error
 import urllib.request
@@ -42,7 +43,14 @@ def call(cfg: dict, path: str, data: bytes = None, headers: dict = None):
     if urlsplit(url).scheme not in ("http", "https"):
         raise GatewayError("địa chỉ cổng phải bắt đầu bằng http:// hoặc https://")
     local = urlsplit(url).hostname in ("localhost", "127.0.0.1")
-    opener = urllib.request.build_opener(*([urllib.request.ProxyHandler({})] if local else []))
+    handlers = [urllib.request.ProxyHandler({})] if local else []
+    ca = cfg.get("ca") or os.environ.get("IOC_CA_FILE")
+    if ca:  # cổng dùng chứng chỉ do CA riêng cấp: tin thêm CA đó (vẫn kiểm tên máy, không tắt xác thực)
+        try:
+            handlers.append(urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=ca)))
+        except (OSError, ssl.SSLError) as e:
+            raise GatewayError(f"không đọc được file chứng chỉ {ca}: {e}") from e
+    opener = urllib.request.build_opener(*handlers)
     last = ""
     for wait in (*RETRY_WAITS, None):
         req = urllib.request.Request(url, data=data, headers={"Authorization": "Bearer " + cfg["token"],
@@ -55,7 +63,7 @@ def call(cfg: dict, path: str, data: bytes = None, headers: dict = None):
                 body = json.load(e)
             except ValueError:
                 body = {"reason": f"HTTP {e.code}"}
-            if e.code < 500 and not body.get("retry"):
+            if e.code < 500 and not body.get("retry"):  # 429 / 5xx từ cổng mang "retry" nên được thử lại
                 return e.code, body
             last = body.get("reason", f"HTTP {e.code}")
         except (OSError, ValueError) as e:

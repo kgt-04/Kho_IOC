@@ -17,6 +17,7 @@ def main():
     ap.add_argument("--check", action="store_true", help="chỉ kiểm tra kết nối")
     ap.add_argument("--url")
     ap.add_argument("--folder")
+    ap.add_argument("--ca", help="file ca.crt khi cổng HTTPS dùng chứng chỉ riêng")
     ap.add_argument("--config", default=os.path.join(core.config_dir(), "config.json"))
     a = ap.parse_args()
     state_path = os.path.join(os.path.dirname(os.path.abspath(a.config)), "state.json")
@@ -25,7 +26,7 @@ def main():
         collector_gui.main(a.config, state_path)
         return 0
     cfg = core.read_json(a.config)
-    for key, value in (("url", a.url), ("folder", a.folder), ("token", os.environ.get("IOC_TOKEN"))):
+    for key, value in (("url", a.url), ("folder", a.folder), ("ca", a.ca), ("token", os.environ.get("IOC_TOKEN"))):
         if value:
             cfg[key] = value
     needed = ("url", "token") if a.check else ("url", "token", "folder")

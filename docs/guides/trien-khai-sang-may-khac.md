@@ -48,7 +48,7 @@
 8. Airflow: `bash scripts/demo/setup-airflow-connections.sh`; trigger các DAG `ingest_raw_*`, **gồm `ingest_raw_cdc_ioc`** (dựng `cdc_state`; chờ snapshot CDC vào Iceberg xong mới chạy). Bật `cdc_lam_moi`, `cdc_slot_watchdog` sau khi lượt đầu thành công. Chi tiết: `cdc-lien-tuc-den-dashboard.md`.
 9. Superset: `python3 scripts/bi/provision-superset.py`.
 10. OpenMetadata: `bash scripts/tools/om-sync-all.sh`; đặt cron.
-11. Cổng file: cấp mã mới bằng `scripts/tools/ingest-token.py`.
+11. Gateway: `bash scripts/setup/generate-gateway-certs.sh <tên/IP máy>` (HTTPS), cấp mã mới bằng `scripts/tools/ingest-token.py`; chi tiết `gateway.md`.
 12. Kiểm: `bash scripts/demo/demo.sh check`, rồi DAG `demo_e2e`; so số dòng chính với máy cũ.
 
 13. Crawler analytics (tuỳ chọn): `pip install -r src/analytics_crawler/requirements.txt`; `cp src/analytics_crawler/.env.example src/analytics_crawler/.env`, thêm `DATA_DIR=../../data/crawl`, dán `CRAWL_TOKEN`; chạy `scripts/tools/crawl-va-nap.sh <CSDL>`. Dữ liệu đã crawl (`data/crawl/`) không có trong git.

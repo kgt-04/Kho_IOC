@@ -80,7 +80,7 @@ def collector(source):
 
 def main():
     om.call("PUT", "/services/apiServices", {"name": GW, "serviceType": "Rest",
-            "description": "Gateway Nginx hiện tại (giả lập, chờ chốt WSO2): MỌI nguồn ngoài đi qua đây. Chưa có TLS."})
+            "description": "Gateway Nginx (giữ vai trò WSO2): MỌI nguồn ngoài đi qua đây. HTTP trên máy :8090, HTTPS :8490; hạn mức theo IP và theo mã đơn vị; nhật ký JSON. Xem docs/guides/gateway.md."})
     om.call("PUT", "/apiCollections", {"name": "cong-nguon-ngoai", "service": GW, "endpointURL": BASE})
     om.call("PUT", "/services/pipelineServices", {"name": TOOL, "serviceType": "CustomPipeline",
             "connection": {"config": {"type": "CustomPipeline"}}, "description": "Tool thu thập file trên máy cán bộ."})
