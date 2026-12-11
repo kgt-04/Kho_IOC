@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Sao lưu lakehouse ra đĩa host (ngoài volume Docker): bash scripts/ops/backup-lakehouse.sh [số-bản-giữ=7]
+# Đổi nơi lưu (vd ổ khác): BACKUP_ROOT=/mnt/d/ioc-backup bash scripts/ops/backup-lakehouse.sh
 #  1) pg_dump các DB quan trọng trong ioc-dwh-pg -> backups/lakehouse/<ngày-giờ>/*.dump (GIỮ n bản gần nhất)
 #  2) chép TĂNG DẦN các bucket S3 (lakehouse, backup) -> backups/lakehouse/s3/ (file Iceberg bất biến: chỉ chép file mới, không xóa bản cũ)
 # THỨ TỰ QUAN TRỌNG: dump catalog TRƯỚC, chép S3 SAU, để mọi file mà catalog nhắc tới đều có trong bản S3.
@@ -8,7 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 KEEP="${1:-7}"
 set -a; . ./.env; set +a
-ROOT=backups/lakehouse; STAMP=$(date +%Y%m%d-%H%M); OUT="$ROOT/$STAMP"
+ROOT="${BACKUP_ROOT:-backups/lakehouse}"; STAMP=$(date +%Y%m%d-%H%M); OUT="$ROOT/$STAMP"
 mkdir -p "$OUT" "$ROOT/s3"
 
 for db in iceberg_catalog airflow superset openmetadata; do
