@@ -27,7 +27,7 @@ def value(v):
     return None if v is None else json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list, bool)) else str(v)
 
 
-def load_table(cur, path, table, keep=False) -> tuple[int, int]:
+def load_table(cur, path, table, keep=False, append=False) -> tuple[int, int]:
     """Trả (số dòng trong file, số dòng trong bảng). keep=False: bảng bị xóa trước khi trả về, kể cả khi lỗi."""
     keys = list(dict.fromkeys(k for row in lines(path) for k in row))
     if not keys:
@@ -42,19 +42,21 @@ def load_table(cur, path, table, keep=False) -> tuple[int, int]:
         seen.add(name)
         cols.append(name)
     try:
-        lake.q(cur, f"create or replace table {table} (" + ", ".join(f'"{c}" varchar' for c in cols) + ")")
+        if not append:   # append=True: bảng cùng tên (khác hoa/thường) trong cùng CSDL được nối thêm, không ghi đè
+            lake.q(cur, f"create or replace table {table} (" + ", ".join(f'"{c}" varchar' for c in cols) + ")")
+        names = "(" + ", ".join(f'"{c}"' for c in cols) + ")"
         batch, size, total = [], 0, 0
         for row in lines(path):
             item = "(" + ", ".join(lake.lit(value(row.get(k))) for k in keys) + ")"
             if batch and (size + len(item) > MAX_CHARS or len(batch) >= MAX_ROWS):
-                lake.q(cur, f"insert into {table} values " + ", ".join(batch))
+                lake.q(cur, f"insert into {table} {names} values " + ", ".join(batch))
                 batch, size = [], 0
             batch.append(item)
             size += len(item)
             total += 1
         if batch:
-            lake.q(cur, f"insert into {table} values " + ", ".join(batch))
-        return total, lake.q(cur, f"select count(*) from {table}")[0][0]
+            lake.q(cur, f"insert into {table} {names} values " + ", ".join(batch))
+        return total, (total if append else lake.q(cur, f"select count(*) from {table}")[0][0])
     finally:
         if not keep:
             lake.q(cur, f"drop table if exists {table}")

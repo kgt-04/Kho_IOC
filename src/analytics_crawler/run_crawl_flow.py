@@ -84,7 +84,7 @@ def main():
         shutil.rmtree(WORK / "raw", ignore_errors=True)
         return
     scan = [x for x in map(json.loads, (ROOT / "data/crawl/scan.jsonl").read_text(encoding="utf-8").splitlines()) if x.get("records", 0) > 0]
-    done = {x["id"] for x in latest(RESULT) if x["ok"]}
+    done = set() if "--redo" in sys.argv else {x["id"] for x in latest(RESULT) if x["ok"]}
     only = (arg("--only") or "").lower()
     todo = [d for d in scan if d["id"] not in done and only in (d["name"] or "").lower()]
     todo.sort(key=lambda d: (family(d["name"]), d["records"]))
@@ -94,6 +94,7 @@ def main():
     print(f"cần chạy {len(todo)} CSDL trong {len(batches)} lô (đã đạt {len(done)}); lấy mẫu: {SAMPLE or 'không'}", flush=True)
     client, store = ApiClient(), Store()
     stop = threading.Event()
+    print("dọn bảng raw dở dang của lần chạy trước:", ask(cmd="drop_raw_orphans"), flush=True)
 
     for n, batch in enumerate(batches, 1):
         if stop.is_set():
@@ -147,6 +148,24 @@ def main():
             dbt = {"models_ok": int(m[1]) if m else 0, "models_err": int(m[2]) if m else len(names)}
             if not m:
                 print(p.stdout[-500:], flush=True)
+            failed = sorted(set(re.findall(r"(?:Database|Compilation|Runtime) Error in model (\S+)", p.stdout)))
+            for attempt in (1, 2):   # Trino 1,5 GB hay quá tải khi gom nhiều bảng: thử lại model lỗi, từng cái một, nhẹ dần
+                if not failed:
+                    break
+                time.sleep(20)
+                p2 = subprocess.run(["docker", "exec", "ioc-airflow", "/opt/venv/bin/dbt", "run", "--project-dir", "/opt/dbt/crawl_project",
+                                     "--profiles-dir", "/opt/dbt", "--target-path", "/tmp/crawl-target", "--threads", "1", "-s", *failed],
+                                    capture_output=True, text=True)
+                still = sorted(set(re.findall(r"(?:Database|Compilation|Runtime) Error in model (\S+)", p2.stdout)))
+                print(f"  thử lại lần {attempt}: {len(failed)} model lỗi -> còn {len(still)}", flush=True)
+                p.stdout += "\n" + p2.stdout
+                failed = still
+            dbt = {"models_ok": len(names) - len(failed), "models_err": len(failed)}
+            lines = p.stdout.splitlines()   # giữ nội dung lỗi để chẩn đoán (raw sẽ bị xóa ngay sau lô)
+            errs = ["\n".join(lines[i:i + 4]) for i, ln in enumerate(lines) if re.search(r"(Database|Compilation|Runtime) Error", ln)]
+            if errs:
+                with (WORK / "loi-dbt.log").open("a", encoding="utf-8") as f:
+                    f.write(f"=== lô {n} {family(batch[0]['name'])}\n" + "\n".join(errs) + "\n")
         silver = ask(cmd="count", ids=ids, models=names)["rows"] if names else 0
         rows_raw = sum(r.get("rows_loaded", 0) for r in loaded.values())
         if "--keep-silver" not in sys.argv:

@@ -9,6 +9,7 @@
 Cố ý KHÔNG ghi gov.ingest_log/recon_result (hàng chục nghìn lần ghi sẽ làm phình metadata Iceberg).
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -28,8 +29,9 @@ def handle(cur, cmd):
         for path in sorted(Path(cmd["folder"]).glob("tables/*/rows.jsonl.gz")):
             name = raw_table(cmd["db_name"], cmd["db_id"], path.parent.name)
             try:
-                a, b = load_table(cur, path, f'iceberg.raw."{name}"', keep=True)
-                out["tables"].append(name)
+                a, b = load_table(cur, path, f'iceberg.raw."{name}"', keep=True, append=name in out["tables"])
+                if name not in out["tables"]:
+                    out["tables"].append(name)
                 out["rows_file"] += a
                 out["rows_loaded"] += b
             except Exception as e:  # noqa: BLE001
@@ -50,6 +52,13 @@ def handle(cur, cmd):
         for t in cmd["tables"]:
             lake.q(cur, f'drop table if exists iceberg.raw."{t}"')
         return {"dropped": len(cmd["tables"])}
+    if kind == "drop_raw_orphans":   # bảng raw của lô bị ngắt giữa chừng (tên có id8 sau tên CSDL)
+        names = [r[0] for r in lake.q(cur, "select table_name from iceberg.information_schema.tables where table_schema = 'raw' "
+                                           "and table_name like 'ext\\_analytics\\_\\_%' escape '\\'")
+                 if len(r[0].split("__")) == 3 and re.search(r"_[0-9a-f]{8}$", r[0].split("__")[1])]
+        for t in names:
+            lake.q(cur, f'drop table if exists iceberg.raw."{t}"')
+        return {"dropped": len(names)}
     if kind == "drop_silver":
         names = [r[0] for r in lake.q(cur, "select table_name from iceberg.information_schema.tables where table_schema = 'crawl_silver'")]
         for t in names:
