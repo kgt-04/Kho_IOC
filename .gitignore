@@ -78,3 +78,4 @@ data/crawl/
 data/testcdc/
 # chứng chỉ, khóa, mật khẩu của gateway (sinh bằng scripts/setup/generate-gateway-certs.sh)
 infra/gateway/secrets/
+data/crawl_flow/
