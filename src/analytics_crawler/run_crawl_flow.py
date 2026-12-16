@@ -170,7 +170,8 @@ def main():
         rows_raw = sum(r.get("rows_loaded", 0) for r in loaded.values())
         if "--keep-silver" not in sys.argv:
             ask(cmd="purge", ids=ids, models=names)         # RETENTION 2: không giữ dòng silver
-        ask(cmd="drop_raw", tables=raw_tables)               # RETENTION 3: xóa bảng raw
+        if "--keep-raw" not in sys.argv:                     # (--keep-raw chỉ để chẩn đoán)
+            ask(cmd="drop_raw", tables=raw_tables)           # RETENTION 3: xóa bảng raw
         with RESULT.open("a", encoding="utf-8") as f:
             for r in results.values():
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
