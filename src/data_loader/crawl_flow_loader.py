@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Tiến trình nạp cho run_crawl_flow.py (luồng đủ: raw -> silver dbt -> kiểm -> xóa). Đọc lệnh JSON từng dòng từ stdin, trả "KQ {...}".
+
+  {"cmd":"load","db_id":..,"db_name":..,"folder":..}   nạp mọi bảng của 1 CSDL vào iceberg.raw.ext_analytics__* (GIỮ lại để dbt đọc)
+  {"cmd":"count","ids":[id8..],"models":[..]}           đếm dòng silver của các CSDL đó
+  {"cmd":"purge","ids":[id8..],"models":[..]}           xóa dòng silver của các CSDL đó (không giữ dữ liệu)
+  {"cmd":"drop_raw","tables":[..]}                      xóa bảng raw đã nạp
+  {"cmd":"drop_silver"}                                 xóa mọi bảng iceberg.crawl_silver
+Cố ý KHÔNG ghi gov.ingest_log/recon_result (hàng chục nghìn lần ghi sẽ làm phình metadata Iceberg).
+"""
+import json
+import sys
+from pathlib import Path
+
+import lakehouse_writer as lake
+from crawl_names import model_name, raw_table
+from testcdc_loader import load_table
+
+
+def ids_sql(ids):
+    return ", ".join("'" + i.replace("'", "") + "'" for i in ids)
+
+
+def handle(cur, cmd):
+    kind = cmd["cmd"]
+    if kind == "load":
+        out = {"tables": [], "rows_file": 0, "rows_loaded": 0, "errors": []}
+        for path in sorted(Path(cmd["folder"]).glob("tables/*/rows.jsonl.gz")):
+            name = raw_table(cmd["db_name"], cmd["db_id"], path.parent.name)
+            try:
+                a, b = load_table(cur, path, f'iceberg.raw."{name}"', keep=True)
+                out["tables"].append(name)
+                out["rows_file"] += a
+                out["rows_loaded"] += b
+            except Exception as e:  # noqa: BLE001
+                out["errors"].append(f"{path.parent.name}: {type(e).__name__}: {str(e)[:140]}")
+        return out
+    if kind in ("count", "purge"):
+        total, missing = 0, []
+        for m in cmd["models"]:
+            try:
+                if kind == "count":
+                    total += lake.q(cur, f'select count(*) from iceberg.crawl_silver."{m}" where csdl_id in ({ids_sql(cmd["ids"])})')[0][0]
+                else:
+                    lake.q(cur, f'delete from iceberg.crawl_silver."{m}" where csdl_id in ({ids_sql(cmd["ids"])})')
+            except Exception:  # noqa: BLE001 - model lỗi nên chưa có bảng
+                missing.append(m)
+        return {"rows": total, "missing": missing}
+    if kind == "drop_raw":
+        for t in cmd["tables"]:
+            lake.q(cur, f'drop table if exists iceberg.raw."{t}"')
+        return {"dropped": len(cmd["tables"])}
+    if kind == "drop_silver":
+        names = [r[0] for r in lake.q(cur, "select table_name from iceberg.information_schema.tables where table_schema = 'crawl_silver'")]
+        for t in names:
+            lake.q(cur, f'drop table if exists iceberg.crawl_silver."{t}"')
+        return {"dropped": len(names)}
+    return {"errors": [f"lệnh lạ: {kind}"]}
+
+
+def main():
+    cur = lake.connect().cursor()
+    lake.q(cur, "create schema if not exists iceberg.crawl_silver")
+    for line in sys.stdin:
+        try:
+            result = handle(cur, json.loads(line))
+        except Exception as e:  # noqa: BLE001
+            result = {"errors": [f"{type(e).__name__}: {str(e)[:200]}"]}
+        print("KQ " + json.dumps(result, ensure_ascii=False), flush=True)
+
+
+if __name__ == "__main__":
+    main()

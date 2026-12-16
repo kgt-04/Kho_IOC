@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import lakehouse_writer as lake
-from load_crawl import slug
+from crawl_names import raw_table, slug
 
 MAX_CHARS, MAX_ROWS = 600_000, 1000
 
@@ -27,8 +27,8 @@ def value(v):
     return None if v is None else json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list, bool)) else str(v)
 
 
-def load_table(cur, path, table) -> tuple[int, int]:
-    """Trả (số dòng trong file, số dòng trong bảng). Bảng bị xóa trước khi trả về, kể cả khi lỗi."""
+def load_table(cur, path, table, keep=False) -> tuple[int, int]:
+    """Trả (số dòng trong file, số dòng trong bảng). keep=False: bảng bị xóa trước khi trả về, kể cả khi lỗi."""
     keys = list(dict.fromkeys(k for row in lines(path) for k in row))
     if not keys:
         return 0, 0
@@ -56,7 +56,8 @@ def load_table(cur, path, table) -> tuple[int, int]:
             lake.q(cur, f"insert into {table} values " + ", ".join(batch))
         return total, lake.q(cur, f"select count(*) from {table}")[0][0]
     finally:
-        lake.q(cur, f"drop table if exists {table}")
+        if not keep:
+            lake.q(cur, f"drop table if exists {table}")
 
 
 def load_db(cur, folder: Path) -> dict:

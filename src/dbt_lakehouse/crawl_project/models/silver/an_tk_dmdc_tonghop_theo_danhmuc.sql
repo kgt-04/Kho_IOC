@@ -1,0 +1,3 @@
+-- sinh tự động bởi scripts/tools/generate-crawl-models.py, đừng sửa tay
+-- gom bảng: tk_dmdc_tonghop_theo_danhmuc
+{{ crawl_union('tk_dmdc_tonghop_theo_danhmuc') }}

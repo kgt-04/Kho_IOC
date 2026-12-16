@@ -11,19 +11,13 @@ import argparse
 import gzip
 import json
 import os
-import re
 import sys
-import unicodedata
 from pathlib import Path
 
 import lakehouse_writer as lake
+from crawl_names import slug
 
 SOURCE = "analytics"
-
-
-def slug(text: str) -> str:
-    plain = unicodedata.normalize("NFKD", text.replace("đ", "d").replace("Đ", "D")).encode("ascii", "ignore").decode()
-    return re.sub(r"[^a-z0-9]+", "_", plain.lower()).strip("_") or "khong_ten"
 
 
 def read_rows(path: Path):

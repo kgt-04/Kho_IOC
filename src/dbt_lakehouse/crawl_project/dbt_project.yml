@@ -1,0 +1,26 @@
+# Project dbt riêng cho dữ liệu crawl từ analytics.laocai.gov.vn (không lẫn vào manifest của pipeline đêm).
+# Chạy trong container ioc-airflow:  cd /opt/dbt/crawl_project && dbt run --profiles-dir /opt/dbt -s tag:crawl_silver
+# Mỗi file model chỉ gọi macro crawl_union; danh sách model do scripts/tools/generate-crawl-models.py sinh từ tables.jsonl.
+name: ioc_crawl
+version: "0.1.0"
+config-version: 2
+profile: ioc_lakehouse
+model-paths: ["models"]
+macro-paths: ["macros"]
+clean-targets: ["target"]
+
+vars:
+  # Cột có tên khớp một mẫu dưới đây bị BỎ khỏi silver (dữ liệu cá nhân, so khớp theo từng đoạn tên cột)
+  pii_tokens: [ho_ten, hoten, ho_va_ten, ho_ten_chu, ten_chu, chu_co_so, nguoi_dai_dien, ten_nguoi, nguoi_quan_ly, nguoi_nop,
+               nguoi_lien_he, dien_thoai, sdt, phone, mobile, email, thu_dien_tu, cccd, cmnd, cmt, so_dinh_danh, dinh_danh,
+               ngay_sinh, ngaysinh, nam_sinh, dia_chi, diachi, so_nha, ho_chieu, mat_khau, password, bhxh, bhyt, ma_so_thue,
+               mst, tai_khoan, so_tai_khoan, stk, anh, avatar, chu_ho, vo, chong, cha, me, dan_toc, ton_giao]
+
+models:
+  ioc_crawl:
+    +materialized: incremental
+    +incremental_strategy: delete+insert
+    +unique_key: csdl_id
+    +on_schema_change: sync_all_columns
+    +schema: crawl_silver
+    +tags: ["crawl_silver"]
