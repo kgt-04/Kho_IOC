@@ -7,7 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 [ "${1:-}" = --no-up ] || docker compose --profile lakehouse --profile orchestration --profile bi --profile cdc \
   --profile iot --profile governance --profile backup up -d --no-recreate 2>&1 | grep -vE "Running|Healthy|Waiting" | tail -8 || true   # --no-recreate: không tạo lại container đang chạy (vd catalog ioc-dwh-pg giữa lúc pipeline chạy)
-pgrep -f "python3 -m web.serve[r]" >/dev/null || (cd src/analytics_crawler && setsid nohup python3 -m web.server >/tmp/crawler-ui.log 2>&1 </dev/null &)
+if ! pgrep -f "python3 -m web.serve[r]" >/dev/null; then   # chuyển hướng cả khối: tiến trình nền không được giữ ống output của script
+  (cd src/analytics_crawler && exec setsid nohup python3 -m web.server) >/tmp/crawler-ui.log 2>&1 </dev/null &
+fi
 
 echo "đợi các dịch vụ sẵn sàng..."
 for u in http://127.0.0.1:8088/health http://127.0.0.1:8085/api/v2/monitor/health http://127.0.0.1:8585 https://127.0.0.1:8443/v1/info http://127.0.0.1:8765; do

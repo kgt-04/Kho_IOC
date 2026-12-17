@@ -38,16 +38,17 @@ def handle(cur, cmd):
                 out["errors"].append(f"{path.parent.name}: {type(e).__name__}: {str(e)[:140]}")
         return out
     if kind in ("count", "purge"):
-        total, missing = 0, []
+        total, missing, by_id = 0, [], {}
         for m in cmd["models"]:
             try:
                 if kind == "count":
-                    total += lake.q(cur, f'select count(*) from iceberg.crawl_silver."{m}" where csdl_id in ({ids_sql(cmd["ids"])})')[0][0]
+                    for i, c in lake.q(cur, f'select csdl_id, count(*) from iceberg.crawl_silver."{m}" where csdl_id in ({ids_sql(cmd["ids"])}) group by 1'):
+                        total, by_id[i] = total + c, by_id.get(i, 0) + c
                 else:
                     lake.q(cur, f'delete from iceberg.crawl_silver."{m}" where csdl_id in ({ids_sql(cmd["ids"])})')
             except Exception:  # noqa: BLE001 - model lỗi nên chưa có bảng
                 missing.append(m)
-        return {"rows": total, "missing": missing}
+        return {"rows": total, "missing": missing, "by_id": by_id}
     if kind == "drop_raw":
         for t in cmd["tables"]:
             lake.q(cur, f'drop table if exists iceberg.raw."{t}"')
@@ -55,7 +56,7 @@ def handle(cur, cmd):
     if kind == "drop_raw_orphans":   # bảng raw của lô bị ngắt giữa chừng (tên có id8 sau tên CSDL)
         names = [r[0] for r in lake.q(cur, "select table_name from iceberg.information_schema.tables where table_schema = 'raw' "
                                            "and table_name like 'ext\\_analytics\\_\\_%' escape '\\'")
-                 if len(r[0].split("__")) == 3 and re.search(r"_[0-9a-f]{8}$", r[0].split("__")[1])]
+                 if re.search(r"_[0-9a-f]{8}__", r[0])]
         for t in names:
             lake.q(cur, f'drop table if exists iceberg.raw."{t}"')
         return {"dropped": len(names)}

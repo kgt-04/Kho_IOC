@@ -14,7 +14,12 @@ vars:
   pii_tokens: [ho_ten, hoten, ho_va_ten, ho_ten_chu, ten_chu, chu_co_so, nguoi_dai_dien, ten_nguoi, nguoi_quan_ly, nguoi_nop,
                nguoi_lien_he, dien_thoai, sdt, phone, mobile, email, thu_dien_tu, cccd, cmnd, cmt, so_dinh_danh, dinh_danh,
                ngay_sinh, ngaysinh, nam_sinh, dia_chi, diachi, so_nha, ho_chieu, mat_khau, password, bhxh, bhyt, ma_so_thue,
-               mst, tai_khoan, so_tai_khoan, stk, anh, avatar, chu_ho, vo, chong, cha, me, dan_toc, ton_giao]
+               mst, tai_khoan, so_tai_khoan, stk, anh, avatar, chu_ho, vo, chong, cha, me, dan_toc, ton_giao,
+               # tên cột viết liền (không có "_") và thông tin cá nhân phát hiện khi rà silver
+               sdtdidong, sdtcodinhcanhan, sdtcodinhcongty, emailkhac, socccd, socmnd, sohochieu, ngaycapcccd, ngaycapcmnd,
+               noicapcccd, noicapcmnd, tennhanvien, thongtinchu, nguyen_quan, nguyenquan, noi_sinh, noisinh, que_quan, tru_quan,
+               ho_khau, madantoc, tendantoc, tongiao, matongiao, tinhtranghonnhan, matinhtranghonnhan, giam_doc, hieu_truong,
+               benh_binh, nhiem_chat_doc, diachicollection, thamchieudiachicollection]
 
 models:
   ioc_crawl:

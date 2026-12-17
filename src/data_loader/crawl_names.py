@@ -12,7 +12,7 @@ def slug(text: str, limit: int = 0) -> str:
     plain = unicodedata.normalize("NFKD", (text or "").replace("đ", "d").replace("Đ", "D")).encode("ascii", "ignore").decode()
     s = re.sub(r"[^a-z0-9]+", "_", plain.lower()).strip("_") or "khong_ten"
     if limit and len(s) > limit:  # cắt ngắn nhưng vẫn duy nhất
-        s = s[:limit - 7] + "_" + hashlib.md5(s.encode()).hexdigest()[:6]
+        s = s[:limit - 7].rstrip("_") + "_" + hashlib.md5(s.encode()).hexdigest()[:6]   # không tạo "__": đó là dấu tách các phần tên
     return s
 
 

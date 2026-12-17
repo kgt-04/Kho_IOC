@@ -36,6 +36,7 @@ from storage import Store  # noqa: E402
 
 RESULT = WORK / "ket-qua.jsonl"
 BATCHES = WORK / "ket-qua-lo.jsonl"
+MODELS = ROOT / "src" / "dbt_lakehouse" / "crawl_project" / "models" / "silver"
 DOCKER = ["docker", "exec", "-i", "-w", "/opt/loader", "ioc-airflow", "/opt/venv/bin/python"]
 
 
@@ -140,6 +141,12 @@ def main():
         names = sorted({model_name_of(t) for t in raw_tables})
         ids = sorted({d["id"][:8] for d in batch if d["id"] in loaded})
         dbt = {"models_ok": 0, "models_err": 0}
+        for name in names:   # bảng mới thêm trên trang sau lần quét: chưa có model, dbt -s sẽ lặng lẽ bỏ qua -> sinh ngay
+            path = MODELS / f"{name}.sql"
+            if not path.exists():
+                path.write_text(f"-- sinh tự động bởi scripts/tools/generate-crawl-models.py, đừng sửa tay\n-- gom bảng: {name[3:]} "
+                                f"(bảng mới, thêm khi chạy luồng)\n{{{{ crawl_union('{name[3:]}') }}}}\n", encoding="utf-8")
+                print("  thêm model cho bảng mới:", name, flush=True)
         if names:
             p = subprocess.run(["docker", "exec", "-w", "/opt/dbt/crawl_project", "ioc-airflow", "/opt/venv/bin/dbt", "run",
                                 "--project-dir", "/opt/dbt/crawl_project", "--profiles-dir", "/opt/dbt",
@@ -166,7 +173,10 @@ def main():
             if errs:
                 with (WORK / "loi-dbt.log").open("a", encoding="utf-8") as f:
                     f.write(f"=== lô {n} {family(batch[0]['name'])}\n" + "\n".join(errs) + "\n")
-        silver = ask(cmd="count", ids=ids, models=names)["rows"] if names else 0
+        counted = ask(cmd="count", ids=ids, models=names) if names else {"rows": 0, "by_id": {}}
+        silver = counted["rows"]
+        lech = {k[:8]: [v.get("rows_loaded", 0), counted["by_id"].get(k[:8], 0)] for k, v in loaded.items()
+                if v.get("rows_loaded", 0) != counted["by_id"].get(k[:8], 0)}   # [raw, silver] theo từng CSDL lệch
         rows_raw = sum(r.get("rows_loaded", 0) for r in loaded.values())
         if "--keep-silver" not in sys.argv:
             ask(cmd="purge", ids=ids, models=names)         # RETENTION 2: không giữ dòng silver
@@ -179,7 +189,7 @@ def main():
         with BATCHES.open("a", encoding="utf-8") as f:
             f.write(json.dumps({"batch": f"{n}-{family(fam)}-{batch[0]['id'][:6]}", "family": family(fam), "dbs": len(batch),
                                 "tables": len(raw_tables), "models": len(names), **dbt, "rows_loaded": rows_raw,
-                                "silver_rows": silver, "seconds": round(time.time() - t0)}, ensure_ascii=False) + "\n")
+                                "silver_rows": silver, "lech": lech, "seconds": round(time.time() - t0)}, ensure_ascii=False) + "\n")
         flag = "" if silver == rows_raw and not dbt["models_err"] else "  <-- LỆCH/LỖI"
         print(f"lô {n}/{len(batches)} [{family(fam)[:40]}] {len(batch)} CSDL, {len(names)} model ({dbt['models_ok']} đạt, "
               f"{dbt['models_err']} lỗi), raw {rows_raw:,} dòng, silver {silver:,}{flag}", flush=True)

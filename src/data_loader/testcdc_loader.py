@@ -44,6 +44,11 @@ def load_table(cur, path, table, keep=False, append=False) -> tuple[int, int]:
     try:
         if not append:   # append=True: bảng cùng tên (khác hoa/thường) trong cùng CSDL được nối thêm, không ghi đè
             lake.q(cur, f"create or replace table {table} (" + ", ".join(f'"{c}" varchar' for c in cols) + ")")
+        else:   # bảng nối thêm có thể có cột mà bảng đầu không có: thêm cột trước khi insert
+            have = {r[0] for r in lake.q(cur, f"describe {table}")}
+            for c in cols:
+                if c not in have:
+                    lake.q(cur, f'alter table {table} add column "{c}" varchar')
         names = "(" + ", ".join(f'"{c}"' for c in cols) + ")"
         batch, size, total = [], 0, 0
         for row in lines(path):
