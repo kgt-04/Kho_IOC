@@ -16,6 +16,8 @@ import time
 from datetime import date, datetime, timedelta
 
 import admin_stats as stats
+import admin_sync
+import data_api
 import file_store as store
 import token_store
 
@@ -25,7 +27,7 @@ STATIC = {"": ("index.html", "text/html"), "index.html": ("index.html", "text/ht
 GATEWAY_LOG = os.environ.get("GATEWAY_LOG_DIR", "/gateway-log")
 CONF = os.environ.get("GATEWAY_CONF_DIR", "/gateway-conf")
 KEEP_LOG_DAYS = int(os.environ.get("GATEWAY_LOG_KEEP_DAYS", "14"))
-SOURCE_RE = re.compile(r"^[a-z0-9_]{1,40}$")
+SOURCE_RE = re.compile(r"^(api:)?[a-z0-9_]{1,40}$")
 CHECKS = (("ingest-api (chính nó)", "127.0.0.1", 8000), ("gateway HTTP nội bộ", "gateway", 8080),
           ("gateway → DB nguồn (TCP 5432)", "gateway", 5432), ("MediaMTX (video)", "mediamtx", 8888))
 _last_prune = 0.0
@@ -36,11 +38,13 @@ def _since(**delta):
 
 
 def sources() -> list:
+    """Nguồn tải file (có hợp đồng) và nguồn API dữ liệu (`api:<bộ dữ liệu>`, có bản xuất)."""
     d = os.path.join(token_store.DATA, "contracts")
     try:
-        return sorted(f[:-4] for f in os.listdir(d) if f.endswith(".yml") and store.contract_files(f[:-4]))
+        files = [f[:-4] for f in os.listdir(d) if f.endswith(".yml") and store.contract_files(f[:-4])]
     except OSError:
-        return []
+        files = []
+    return sorted(files) + [f"api:{x}" for x in data_api.datasets()]
 
 
 def overview() -> dict:
@@ -56,8 +60,9 @@ def overview() -> dict:
 
 def create(source: str, unit: str, actor: str):
     unit = (unit or "").strip()
-    if not SOURCE_RE.match(source or "") or not store.contract_files(source):
-        return 400, {"status": "rejected", "reason": "nguồn không có hợp đồng data/contracts/<nguồn>.yml"}
+    ok = SOURCE_RE.match(source or "") and (source[4:] in data_api.datasets() if source.startswith("api:") else bool(store.contract_files(source)))
+    if not ok:
+        return 400, {"status": "rejected", "reason": "nguồn không có hợp đồng data/contracts/<nguồn>.yml, hoặc bộ dữ liệu api:<tên> chưa có bản xuất"}
     if not 1 <= len(unit) <= 60 or re.search(r"[\x00-\x1f]", unit):
         return 400, {"status": "rejected", "reason": "tên đơn vị phải từ 1 đến 60 ký tự"}
     token_id, token = token_store.create(source, unit)
@@ -136,7 +141,7 @@ def handle(h, method: str) -> None:
             with open(os.path.join(HERE, "admin_page", fname), "rb") as f:
                 return _send(h, 200, f.read(), ctype)
         routes = {"api/tong-quan": overview, "api/han-muc": limits, "api/tinh-trang": health,
-                  "api/luu-luong": lambda: traffic(min(max(int(query.get("gio", "24") or 24), 1), 168))}
+                  "api/dong-bo": admin_sync.overview, "api/luu-luong": lambda: traffic(min(max(int(query.get("gio", "24") or 24), 1), 168))}
         return _send(h, 200, routes[name]()) if name in routes else _send(h, 404, {"status": "rejected", "reason": "không có trang này"})
     if h.headers.get("X-Quan-Tri") != "1" or "application/json" not in h.headers.get("Content-Type", ""):
         return _send(h, 403, {"status": "denied", "reason": "thiếu X-Quan-Tri: 1 hoặc Content-Type JSON"})
@@ -147,6 +152,8 @@ def handle(h, method: str) -> None:
         return _send(h, 400, {"status": "rejected", "reason": "nội dung không phải JSON"})
     if name == "api/ma/tao":
         return _send(h, *create(str(body.get("nguon", "")), str(body.get("don_vi", "")), actor))
+    if name == "api/dong-bo/token":
+        return _send(h, *admin_sync.save_token(str(body.get("token", "")), str(body.get("refresh_token", "")), str(body.get("username", "")), actor))
     if name == "api/ma/thu-hoi":
         return _send(h, *revoke(str(body.get("id", "")), actor))
     _send(h, 404, {"status": "rejected", "reason": "không có thao tác này"})

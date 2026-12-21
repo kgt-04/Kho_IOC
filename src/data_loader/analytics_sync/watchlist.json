@@ -1,0 +1,12 @@
+{
+  "xang_dau": {
+    "title": "Cửa hàng xăng dầu",
+    "databases": {
+      "xd_chinh": "CSDL cửa hàng xăng dầu",
+      "xd_mo": "CSDL Mở - Thông tin cửa hàng xăng dầu"
+    },
+    "export": {
+      "exclude_contact": true
+    }
+  }
+}

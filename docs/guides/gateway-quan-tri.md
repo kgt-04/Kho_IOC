@@ -12,13 +12,14 @@ Mã: `src/ingest_api/admin_api.py`, `admin_stats.py`, `admin_page/`; cấu hình
 
 Trình duyệt hỏi mật khẩu: user `ioc`, mật khẩu `GATEWAY_UI_PASSWORD` trong `.env`. **Khác `/trang-thai/`, cổng quản trị luôn hỏi mật khẩu**, kể cả HTTP trên máy này.
 
-## 2. Bốn tab
+## 2. Năm tab (tab **Đồng bộ dữ liệu**: xem [dong-bo-analytics-va-api-du-lieu](dong-bo-analytics-va-api-du-lieu.md))
 
 | Tab | Làm được | Nguồn dữ liệu |
 |---|---|---|
 | **Đơn vị và mã** | Xem mọi mã (id, nguồn, đơn vị, ngày tạo, hiệu lực/thu hồi); **cấp mã mới** (chọn nguồn có hợp đồng, nhập tên đơn vị; mã hiện **một lần**); **thu hồi** (hiệu lực ngay, có hỏi xác nhận); số lần gọi 24 giờ, kết quả 7 ngày (`complete`, `staged`, `quarantined`, `rejected`, `denied`), lần cuối và file cuối | `data/ingest/tokens.json`, `access.log.jsonl` |
 | **Lưu lượng** | 24 giờ gần nhất: số yêu cầu, bị hạn mức (429), từ chối 401/403, lỗi 5xx, độ trễ p50/p95, theo nhóm route, theo mã trạng thái, IP gọi nhiều nhất, theo giờ | nhật ký JSON của Nginx (`data/gateway-log/access-YYYY-MM-DD.jsonl`) |
 | **Route và hạn mức** | Bảng route (phương thức, có hỏi mật khẩu không, dịch vụ phía sau, cỡ body tối đa, vùng hạn mức · tốc độ · burst), các vùng hạn mức, số kết nối tối đa mỗi IP. **Chỉ xem** | đọc thẳng `nginx.conf`, `public-routes.conf`, `server-common.conf` đang chạy |
+| **Đồng bộ dữ liệu** | Trạng thái token (còn mấy giờ) + ô dán token mới; từng bảng đang theo dõi (lần kiểm cuối, lần đổi cuối, số lần kiểm liên tiếp không đổi, tần suất đổi); các lần chạy; **nhật ký từng lần kiểm, kể cả "không đổi"**; bộ dữ liệu đang phục vụ qua API | `data/sync/state.sqlite` |
 | **Tình trạng** | Kết nối TCP tới ingest-api, gateway, DB nguồn qua gateway (5432), MediaMTX; dung lượng ổ đĩa; số file cách ly và chờ đủ bộ. Không gọi API đối tác (tránh tốn hạn mức) | kiểm tra TCP trực tiếp |
 
 ## 3. Bảo mật (hai lớp, và không có đường vòng)

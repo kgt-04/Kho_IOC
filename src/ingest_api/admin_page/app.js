@@ -82,7 +82,43 @@ async function tinhTrang(box) {
     el("p", { class: "nho" }, d.ghi_chu));
 }
 
-const TABS = { "don-vi": donVi, "luu-luong": luuLuong, "han-muc": hanMuc, "tinh-trang": tinhTrang };
+
+const KIND = { unchanged: ["không đổi", "xam"], changed: ["có thay đổi", "xanh"], baseline: ["nạp nền", "xanh"], content_same: ["đổi dấu vân tay, nội dung giữ nguyên", "xam"],
+  table_new: ["bảng mới", "vang"], table_dropped: ["bảng bị bỏ", "vang"], structure_changed: ["đổi cấu trúc", "vang"], db_missing: ["mất CSDL", "do"], db_resolved: ["nhận diện CSDL", "xam"],
+  token_expired: ["token hết hạn", "do"], error: ["lỗi", "do"], export: ["xuất lại bản API", "xam"], run_end: ["kết thúc lần chạy", "xam"] };
+const gioVN = (ts) => (ts ? new Date(ts * 1000).toLocaleString("vi-VN", { hour12: false }) : "—");
+
+async function dongBo(box) {
+  const r = await api("dong-bo");
+  if (r.code !== 200) return box.append(loi(r));
+  const d = r.body, t = d.token, hide = el("input", { type: "checkbox", checked: "checked" });
+  const tokenBox = el("textarea", { rows: "3", placeholder: "Dán token mới (JWT) lấy từ localStorage của trang analytics", style: "width:100%;font-family:monospace;font-size:12px" });
+  const refresh = el("input", { placeholder: "Refresh token (không bắt buộc, để tự làm mới)", style: "min-width:300px" }), user = el("input", { placeholder: "Tên đăng nhập (đi kèm refresh token)" });
+  const ketQua = el("div"), bangSk = el("div");
+  const tokenThe = !t.co_token ? the("chưa có token", "do") : t.con_lai_gio == null || t.con_lai_gio <= 0 ? the("token hết hạn", "do") : the(`còn ${t.con_lai_gio} giờ`, t.con_lai_gio < 6 ? "vang" : "xanh");
+  box.append(el("h2", {}, "Đồng bộ dữ liệu từ analytics.laocai.gov.vn"),
+    el("p", { class: "nho" }, "Công cụ tự kiểm tra theo lịch (mỗi 2 giờ, kiểm tải đầy đủ lúc 02:00). Không đổi thì chỉ ghi nhật ký; có đổi mới tải bảng đó và chỉ ghi phần thay đổi."),
+    el("h3", {}, "Token truy cập trang ", tokenThe, t.co_refresh ? the("có refresh token", "xanh") : null, t.luu_luc ? el("span", { class: "nho" }, ` — lưu ${gioVN(t.luu_luc)} bởi ${t.nguoi_luu || "?"}`) : null),
+    el("form", { onsubmit: async (e) => {
+      e.preventDefault();
+      const x = await post("dong-bo/token", { token: tokenBox.value, refresh_token: refresh.value, username: user.value });
+      ketQua.replaceChildren(x.code === 200 ? el("p", {}, the("đã lưu", "xanh"), ` token còn ${x.body.con_lai_gio} giờ. Lần kiểm tới sẽ dùng token này.`) : loi(x));
+      if (x.code === 200) { tokenBox.value = ""; refresh.value = ""; }
+    }, style: "display:block" }, tokenBox, el("div", { style: "display:flex;gap:8px;margin-top:6px" }, refresh, user, el("button", { class: "chinh" }, "Lưu token"))), ketQua,
+    el("h3", {}, "Bộ dữ liệu đang phục vụ qua API"), table(["Bộ", "Phiên bản", "Bảng", "Dòng", "Cập nhật"], d.bo_du_lieu.map((b) => [b.ten, b.phien_ban, b.so_bang, b.so_dong, gioVN(b.cap_nhat)])),
+    el("p", { class: "nho" }, "Bên ngoài lấy qua /data/v1/<bộ>/manifest, /tables/<bảng>, /changes?since=<phiên bản>; cấp mã ở tab Đơn vị và mã (nguồn api:<bộ>)."),
+    el("h3", {}, "24 giờ qua: ", Object.entries(d.tom_tat_24h).filter(([k]) => KIND[k] && k !== "run_end").map(([k, v]) => [the(`${KIND[k][0]} ${v}`, KIND[k][1]), " "])),
+    el("h3", {}, "Từng bảng"), table(["CSDL", "Bảng", "Dòng", "Kiểm lần cuối", "Đổi lần cuối", "Không đổi liên tiếp", "Số lần đổi", "Giờ trung bình giữa 2 lần đổi"],
+      d.bang.map((b) => [b.csdl, b.bang, b.dong, gioVN(b.kiem_cuoi), b.doi_cuoi ? gioVN(b.doi_cuoi) : "chưa đổi từ khi theo dõi", b.khong_doi_lien_tiep, b.so_lan_doi, b.gio_giua_2_lan_doi ?? "chưa đủ dữ liệu"])),
+    el("h3", {}, "Các lần chạy gần nhất"), table(["Bắt đầu", "Chế độ", "Kết quả", "Bảng đổi", "Ghi chú"],
+      d.lan_chay.map((x) => [gioVN(x.started), x.mode, the(x.status, x.status === "ok" ? "xanh" : "do"), x.changes, x.note || ""])),
+    el("h3", {}, "Nhật ký ", el("label", { class: "nho", style: "display:inline;margin-left:10px" }, hide, " ẩn dòng 'không đổi'")), bangSk);
+  const ve = () => bangSk.replaceChildren(table(["Giờ", "CSDL", "Bảng", "Loại", "Nội dung"], d.su_kien.filter((e) => !hide.checked || e.kind !== "unchanged")
+    .map((e) => [gioVN(e.ts), e.db_key, e.tbl, the(...(KIND[e.kind] || [e.kind, "xam"])), e.msg])));
+  hide.addEventListener("change", ve); ve();
+}
+
+const TABS = { "don-vi": donVi, "luu-luong": luuLuong, "han-muc": hanMuc, "tinh-trang": tinhTrang, "dong-bo": dongBo };
 function show(name) {
   document.querySelectorAll("#tab button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
   const box = $("#noi-dung"); box.replaceChildren(); TABS[name](box);

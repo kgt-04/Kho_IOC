@@ -80,3 +80,6 @@ data/testcdc/
 infra/gateway/secrets/
 data/crawl_flow/
 data/gateway-log/
+data/crawl_moi/
+data/sync/
+data/export/

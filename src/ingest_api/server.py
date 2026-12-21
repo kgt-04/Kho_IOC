@@ -3,6 +3,7 @@
 POST /v1/files  (Authorization: Bearer, X-File-Name URL-encoded, X-Sha256, body nhị phân)
 GET  /v1/me     GET /v1/history     GET /health
 GET  /trang-thai/  (trang tình trạng hệ thống, xem status_page.py)
+GET  /data/v1/<bộ dữ liệu>/...  (API dữ liệu cho bên ngoài lấy, xem data_api.py)
 GET/POST /quan-tri/  (cổng quản trị gateway: đơn vị, mã, lưu lượng, hạn mức; xem admin_api.py)
 """
 import hashlib
@@ -13,6 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
 import admin_api
+import data_api
 import file_store as store
 import status_page
 import token_store
@@ -46,11 +48,15 @@ class Handler(BaseHTTPRequestHandler):
             return None, None, (401, "mã kích hoạt không đúng")
         if rec["revoked"]:
             return token_id, rec, (403, "mã kích hoạt đã bị thu hồi")
+        if rec["source"].startswith("api:"):
+            return token_id, rec, (403, "mã này chỉ dùng cho API dữ liệu (/data/v1/), không dùng để gửi file")
         return token_id, rec, None
 
     def do_GET(self):
         if self.path == "/health":
             return self.reply(200, status="ok")
+        if self.path.startswith("/data/v1/"):             # API dữ liệu cho bên ngoài (mã `api:<bộ dữ liệu>`), xem data_api.py
+            return data_api.handle(self)
         if self.path.startswith("/quan-tri"):             # cổng quản trị gateway: Nginx hỏi mật khẩu + gắn khóa (xem admin_api.py)
             return admin_api.handle(self, "GET")
         if self.path.startswith("/trang-thai/"):          # trang tình trạng hệ thống: chỉ đọc, không cần mã

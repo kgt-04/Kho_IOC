@@ -41,6 +41,7 @@ flowchart LR
 | ③ | Nạp file sở ngành | khi thư mục inbox đổi | raw `ext_*` → silver | `ingest_files_<nguồn>` (hiện chỉ `demo`) |
 | ④ | IoT trạm quan trắc | poller 30 giây | TimescaleDB + raw → `mart_moi_truong` | poller, Redpanda, Kafka Connect, `iot_alerts` |
 | ⑤ | Camera | liên tục | trình duyệt (không lưu kho) | MediaMTX |
+| ⑥b | Đồng bộ định kỳ analytics + API dữ liệu | mỗi 2 giờ | raw `ext_sync__*` + API `/data/v1/` | DAG `dong_bo_analytics` ([chi tiết](dong-bo-analytics-va-api-du-lieu.md)) |
 | ⑥ | Crawl analytics | chạy tay | raw → silver (xóa sau mỗi lô) | `run_crawl_flow.py`, `nap_crawl_analytics` |
 | ⑦ | Giám sát và cảnh báo | mỗi 5 phút | trang tình trạng, trang IoT, webhook | 4 DAG watchdog/trạng thái |
 | ⑧ | Bảo trì Iceberg | 03:30 hằng ngày | dọn file, snapshot | `iceberg_maintenance` |
