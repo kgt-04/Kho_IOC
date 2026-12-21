@@ -44,6 +44,15 @@ python3 scripts/tests/test-crawl-flow-don-vi.py                       # đặt t
 python3 scripts/tests/test-crawl-raw-gia-tri.py "xăng dầu" "di tích"  # đối chiếu TỪNG GIÁ TRỊ file tải ↔ raw (cần token), rồi xóa
 ```
 
+## Hiệu năng (đã đo trên máy local, Trino 1,5 GB)
+
+- **Macro gom bảng** (`crawl_union`) chỉ còn MỘT truy vấn `information_schema.columns` cho mỗi model, thay vì một lần lấy cột cho từng bảng raw
+  (hàng chục nghìn lần gọi mỗi lô). Đo với 30 bảng raw mỗi model: thời gian mỗi model 6–20 giây → 3 giây; SQL biên dịch giống hệt bản cũ.
+  Mức giảm tăng theo số CSDL trong lô.
+- **Nạp raw** tốt nhất ở lô INSERT 1.000 dòng/600.000 ký tự (~400 dòng/giây); lô lớn hơn chậm hơn. Quét nội dung cá nhân tốn ~1% thời gian nạp.
+- Mỗi lô ghi `giay_tai_va_nap` và `giay_dbt` vào `ket-qua-lo.jsonl` để thấy thời gian nằm ở tải API (giới hạn ~3,4 lời gọi/giây) hay ở dbt.
+  Mỗi lần gọi dbt tốn thêm ~10 giây cố định (đọc 1.781 file model).
+
 ## Giới hạn đã biết
 
 - Silver toàn kiểu chữ (chưa ép số, ngày); chưa có mart; mỗi bảng mới lấy mẫu 1.000 dòng.

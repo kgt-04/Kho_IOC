@@ -21,24 +21,29 @@
 
 {% macro crawl_union(tbl) %}
   {%- set rels = [] -%}
-  {%- if execute -%}
-    {%- set pat = 'ext\\_analytics\\_\\_%\\_\\_' ~ (tbl | replace('_', '\\_')) -%}
-    {%- set found = run_query("select table_name from iceberg.information_schema.tables where table_schema = 'raw' and table_name like '" ~ pat ~ "' escape '\\' order by 1") -%}
-    {%- for r in found.rows if r[0].split('__') | length == 3 and r[0].split('__')[2] == tbl and modules.re.search('_[0-9a-f]{8}$', r[0].split('__')[1]) -%}{% do rels.append(r[0]) %}{%- endfor -%}
-  {%- endif -%}
   {%- set cols = [] -%}
   {%- set per = {} -%}
+  {#- MỘT truy vấn information_schema lấy cả tên bảng raw lẫn cột (trước đây 1 truy vấn liệt kê + 1 lần get_columns_in_relation cho TỪNG bảng:
+      hàng chục nghìn lần gọi mỗi lô) -#}
+  {%- if execute -%}
+    {%- set pat = 'ext\\_analytics\\_\\_%\\_\\_' ~ (tbl | replace('_', '\\_')) -%}
+    {%- set found = run_query("select table_name, column_name from iceberg.information_schema.columns where table_schema = 'raw' and table_name like '" ~ pat ~ "' escape '\\' order by table_name, ordinal_position") -%}
+    {%- for r in found.rows if r[0].split('__') | length == 3 and r[0].split('__')[2] == tbl and modules.re.search('_[0-9a-f]{8}$', r[0].split('__')[1]) -%}
+      {%- if r[0] not in per -%}{% do rels.append(r[0]) %}{% do per.update({r[0]: []}) %}{%- endif -%}
+      {%- do per[r[0]].append(r[1] | lower) -%}
+    {%- endfor -%}
+  {%- endif -%}
   {%- set dropped = [] -%}
+  {%- set keep = {} -%}
   {%- for name in rels -%}
     {%- set have = [] -%}
-    {%- for c in adapter.get_columns_in_relation(api.Relation.create(database='iceberg', schema='raw', identifier=name)) -%}
-      {%- set cn = c.name | lower -%}
+    {%- for cn in per[name] -%}
       {%- if cn.startswith('_') -%}
       {%- elif crawl_is_pii(cn) | trim == 'True' -%}{% if cn not in dropped %}{% do dropped.append(cn) %}{% endif %}
       {%- else -%}{% do have.append(cn) %}{% if cn not in cols %}{% do cols.append(cn) %}{% endif %}
       {%- endif -%}
     {%- endfor -%}
-    {%- do per.update({name: have}) -%}
+    {%- do keep.update({name: have}) -%}
   {%- endfor -%}
   {%- if dropped %}{{ log('crawl ' ~ tbl ~ ': bỏ cột cá nhân ' ~ dropped | join(', '), info=True) }}{% endif -%}
   {%- if rels | length == 0 -%}
@@ -48,7 +53,7 @@ select cast(null as varchar) as csdl_id, cast(null as varchar) as csdl, cast(nul
       {%- set part = name.split('__')[1] %}
 select '{{ part[-8:] }}' as csdl_id, '{{ part[:-9] }}' as csdl,
   {%- for c in cols %}
-  {% if c in per[name] %}"{{ c }}"{% else %}cast(null as varchar){% endif %} as "{{ c }}",
+  {% if c in keep[name] %}"{{ c }}"{% else %}cast(null as varchar){% endif %} as "{{ c }}",
   {%- endfor %}
   current_timestamp as nap_luc
 from "iceberg"."raw"."{{ name }}"

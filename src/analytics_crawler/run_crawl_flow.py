@@ -140,11 +140,14 @@ def main():
             list(pool.map(one, batch))
         if stop.is_set() and not results:
             break
+        t_load = time.time() - t0
         fam = family(batch[0]["name"])
         raw_tables = sorted({t for r in loaded.values() for t in r.get("tables", [])})
         names = sorted({model_name_of_raw(t) for t in raw_tables})
         ids = sorted({d["id"][:8] for d in batch if d["id"] in loaded})
+        t1 = time.time()
         dbt = crawl_flow_dbt.run(names, n, fam) if names else {"ok": 0, "err": 0, "failed": []}
+        t_dbt = time.time() - t1
         counted = ask(cmd="count", ids=ids, models=names) if names else {"rows": 0, "by_id": {}}
         silver = counted["rows"]
         lech = {k[:8]: [v.get("rows_loaded", 0), counted["by_id"].get(k[:8], 0)] for k, v in loaded.items()
@@ -163,10 +166,11 @@ def main():
             append(RESULT, r)
         append(BATCHES, {"batch": f"{n}-{fam}-{batch[0]['id'][:6]}", "family": fam, "dbs": len(batch), "tables": len(raw_tables),
                          "models": len(names), "models_ok": dbt["ok"], "models_err": dbt["err"], "rows_loaded": rows_raw,
-                         "silver_rows": silver, "lech": lech, "pii_cot_moi": pii_new, "seconds": round(time.time() - t0)})
+                         "silver_rows": silver, "lech": lech, "pii_cot_moi": pii_new, "seconds": round(time.time() - t0),
+                         "giay_tai_va_nap": round(t_load), "giay_dbt": round(t_dbt)})   # biết thời gian nằm ở đâu: tải+nạp hay dbt
         flag = "" if silver == rows_raw and not dbt["err"] else "  <-- LỆCH/LỖI"
         print(f"lô {n}/{len(batches)} [{fam[:40]}] {len(batch)} CSDL, {len(names)} model ({dbt['ok']} đạt, {dbt['err']} lỗi), "
-              f"raw {rows_raw:,} dòng, silver {silver:,}{flag}" + (f", {pii_new} cột nghi cá nhân mới" if pii_new else ""), flush=True)
+              f"raw {rows_raw:,} dòng, silver {silver:,} (tải+nạp {t_load:.0f}s, dbt {t_dbt:.0f}s){flag}" + (f", {pii_new} cột nghi cá nhân mới" if pii_new else ""), flush=True)
     loader.stdin.close()
     report()
 
