@@ -54,6 +54,7 @@ DEFAULT_ARGS = {"retries": 2, "retry_delay": timedelta(seconds=30), "on_failure_
 # Pool giới hạn số task dbt chạy cùng lúc (RAM ~200 MB/task) NHƯNG không chặn task nhẹ (iot_alerts, connect_watchdog...) vốn dùng default_pool.
 # Pool tạo idempotent trong entrypoint.sh (`airflow pools set dbt_heavy 2`).
 DBT_POOL = "dbt_heavy"
+DBT_POOL_SLOTS = int(os.getenv("DBT_POOL_SLOTS", "2"))   # = số slot của pool dbt_heavy; task cần chạy một mình xin đủ chừng này slot
 # Cosmos: kế thừa env container (mật khẩu Trino...), không chạy `dbt deps`; mọi task dbt/Cosmos vào pool dbt_heavy
 OPERATOR_ARGS = {"append_env": True, "install_deps": False, "pool": DBT_POOL}
 

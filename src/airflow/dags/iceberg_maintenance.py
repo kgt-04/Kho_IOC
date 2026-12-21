@@ -5,7 +5,7 @@ import os
 from airflow.sdk import DAG
 from cosmos.operators.local import DbtRunOperationLocalOperator
 
-from ioc_lakehouse_common import DEFAULT_ARGS, EXECUTION_CONFIG, OPERATOR_ARGS, PROFILE_CONFIG, PROJECT_CONFIG, START
+from ioc_lakehouse_common import DBT_POOL_SLOTS, DEFAULT_ARGS, EXECUTION_CONFIG, OPERATOR_ARGS, PROFILE_CONFIG, PROJECT_CONFIG, START
 
 with DAG(
     dag_id="iceberg_maintenance",
@@ -24,6 +24,7 @@ with DAG(
         profile_config=PROFILE_CONFIG,
         dbt_executable_path=str(EXECUTION_CONFIG.dbt_executable_path),
         **OPERATOR_ARGS,
+        pool_slots=DBT_POOL_SLOTS,   # giữ TOÀN BỘ slot pool dbt_heavy: không chạy chồng task dbt nào (xem gov-compact.sql)
     )
     compact = DbtRunOperationLocalOperator(
         task_id="gov_compact",
@@ -33,5 +34,6 @@ with DAG(
         profile_config=PROFILE_CONFIG,
         dbt_executable_path=str(EXECUTION_CONFIG.dbt_executable_path),
         **OPERATOR_ARGS,
+        pool_slots=DBT_POOL_SLOTS,   # giữ TOÀN BỘ slot pool dbt_heavy: không chạy chồng task dbt nào (xem gov-compact.sql)
     )
     maintenance >> compact
