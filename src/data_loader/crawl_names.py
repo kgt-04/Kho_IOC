@@ -26,3 +26,17 @@ def raw_table(db_name: str, db_id: str, table: str) -> str:
 
 def model_name(table: str) -> str:
     return "an_" + table_slug(table)
+
+
+RAW = re.compile(r"^ext_analytics__(.+)_([0-9a-f]{8})__([^_].*)$")
+
+
+def model_name_of_raw(raw: str) -> str:
+    """Tên model của một bảng raw của luồng crawl (lấy phần sau id8, không dựa vào việc tách chuỗi theo "__")."""
+    return "an_" + RAW.match(raw)[3]
+
+
+def family(name: str) -> str:
+    """Họ CSDL: bỏ hậu tố "- Xã/Phường" và phiên bản "_v.." để gom các CSDL cùng loại của từng xã."""
+    n = re.sub(r"_v\d.*$", "", name or "", flags=re.I)
+    return re.sub(r"\s*[-–]\s*(Xã|Phường|P\.|X\.).*$", "", n).strip().lower()

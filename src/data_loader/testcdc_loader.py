@@ -27,7 +27,7 @@ def value(v):
     return None if v is None else json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list, bool)) else str(v)
 
 
-def load_table(cur, path, table, keep=False, append=False) -> tuple[int, int]:
+def load_table(cur, path, table, keep=False, append=False, scan=None) -> tuple[int, int]:
     """Trả (số dòng trong file, số dòng trong bảng). keep=False: bảng bị xóa trước khi trả về, kể cả khi lỗi."""
     keys = list(dict.fromkeys(k for row in lines(path) for k in row))
     if not keys:
@@ -52,6 +52,9 @@ def load_table(cur, path, table, keep=False, append=False) -> tuple[int, int]:
         names = "(" + ", ".join(f'"{c}"' for c in cols) + ")"
         batch, size, total = [], 0, 0
         for row in lines(path):
+            if scan:   # quét nội dung tìm dữ liệu cá nhân (chỉ đếm, không giữ giá trị)
+                for k, name in zip(keys, cols):
+                    scan.add(name, row.get(k))
             item = "(" + ", ".join(lake.lit(value(row.get(k))) for k in keys) + ")"
             if batch and (size + len(item) > MAX_CHARS or len(batch) >= MAX_ROWS):
                 lake.q(cur, f"insert into {table} {names} values " + ", ".join(batch))

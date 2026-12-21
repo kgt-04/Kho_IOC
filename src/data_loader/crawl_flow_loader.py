@@ -6,6 +6,7 @@
   {"cmd":"purge","ids":[id8..],"models":[..]}           xóa dòng silver của các CSDL đó (không giữ dữ liệu)
   {"cmd":"drop_raw","tables":[..]}                      xóa bảng raw đã nạp
   {"cmd":"drop_silver"}                                 xóa mọi bảng iceberg.crawl_silver
+  {"cmd":"ping"} | {"cmd":"verify_clean"} | {"cmd":"clean_orphans"}   kiểm Trino / kiểm sót dữ liệu / xóa file S3 mồ côi
 Cố ý KHÔNG ghi gov.ingest_log/recon_result (hàng chục nghìn lần ghi sẽ làm phình metadata Iceberg).
 """
 import json
@@ -13,8 +14,10 @@ import re
 import sys
 from pathlib import Path
 
+import crawl_flow_clean as clean
 import lakehouse_writer as lake
 from crawl_names import model_name, raw_table
+from pii_content_scan import ColumnScan
 from testcdc_loader import load_table
 
 
@@ -25,11 +28,13 @@ def ids_sql(ids):
 def handle(cur, cmd):
     kind = cmd["cmd"]
     if kind == "load":
-        out = {"tables": [], "rows_file": 0, "rows_loaded": 0, "errors": []}
+        out = {"tables": [], "rows_file": 0, "rows_loaded": 0, "errors": [], "pii_suspects": {}}
         for path in sorted(Path(cmd["folder"]).glob("tables/*/rows.jsonl.gz")):
             name = raw_table(cmd["db_name"], cmd["db_id"], path.parent.name)
             try:
-                a, b = load_table(cur, path, f'iceberg.raw."{name}"', keep=True, append=name in out["tables"])
+                scan = ColumnScan()
+                a, b = load_table(cur, path, f'iceberg.raw."{name}"', keep=True, append=name in out["tables"], scan=scan)
+                out["pii_suspects"].update({f"{path.parent.name}.{c}": v for c, v in scan.suspects().items()})
                 if name not in out["tables"]:
                     out["tables"].append(name)
                 out["rows_file"] += a
@@ -60,6 +65,12 @@ def handle(cur, cmd):
         for t in names:
             lake.q(cur, f'drop table if exists iceberg.raw."{t}"')
         return {"dropped": len(names)}
+    if kind == "ping":                 # Trino còn trả lời không (kiểm trước mỗi lô)
+        return {"ok": lake.q(cur, "select 1")[0][0] == 1}
+    if kind == "verify_clean":         # còn bảng/file crawl nào sót không (kể cả file vật lý mồ côi trên S3)
+        return clean.verify(cur, lake.q)
+    if kind == "clean_orphans":        # xóa thư mục S3 không còn bảng nào trỏ tới
+        return clean.clean(cur, lake.q)
     if kind == "drop_silver":
         names = [r[0] for r in lake.q(cur, "select table_name from iceberg.information_schema.tables where table_schema = 'crawl_silver'")]
         for t in names:

@@ -3,62 +3,59 @@
   tải (data/crawl_flow) -> raw iceberg.raw.ext_analytics__* -> dbt silver (crawl_project, bỏ cột cá nhân) -> đối chiếu số dòng
   -> RETENTION: xóa dòng silver của lô, xóa bảng raw, xóa file tải về.
 
-  cd src/analytics_crawler && python3 run_crawl_flow.py [--sample N] [--batch N] [--limit N] [--keep-silver] [--only TỪ-KHÓA]
-  python3 run_crawl_flow.py --report | --purge        (--purge: xóa schema crawl_silver và thư mục tải)
---sample N: mỗi bảng chỉ lấy N dòng (kiểm model chạy được, không kiểm trọn dữ liệu). --keep-silver: giữ silver (dùng khi nạp thật).
-Chạy lại thì bỏ qua CSDL đã đạt. Cần token trong .env; hết hạn thì chờ token mới.
+  cd src/analytics_crawler && python3 run_crawl_flow.py [--sample N] [--batch N] [--limit N] [--only TỪ-KHÓA] [--redo]
+                                                        [--keep-silver] [--keep-raw] [--keep-cdc]
+  python3 run_crawl_flow.py --report | --verify | --purge
+--sample N: mỗi bảng chỉ lấy N dòng. --report: tiến độ. --verify: còn sót dữ liệu crawl nào không (kể cả file S3 mồ côi).
+--purge: xóa mọi bảng silver, file S3 mồ côi và thư mục tải. --keep-*: chỉ để chẩn đoán. --keep-cdc: không tạm dừng cdc_lam_moi.
+Một CSDL chỉ "đạt" khi nạp được, mọi model của nó chạy xong và số dòng raw = silver; ngược lại nó được xếp chạy lại lần sau.
+Cần token trong .env; hết hạn thì chờ token mới.
 """
 import json
 import logging
 import os
-import re
 import shutil
 import subprocess
 import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-WORK = ROOT / "data" / "crawl_flow"
+from crawl_flow_state import BATCHES, RESULT, ROOT, WORK, append, latest, report
+
 arg = lambda name, d=None: sys.argv[sys.argv.index(name) + 1] if name in sys.argv else d
 SAMPLE = int(arg("--sample", 0))
 os.environ.update(DATA_DIR=str(WORK), ROWS_DIR=str(WORK / "raw"), STORAGE_MODE="gzip", MAX_DATA_GB="0", MIN_FREE_GB="8",
                   SAMPLE_ROWS=str(SAMPLE))
 sys.path.insert(0, str(ROOT / "src" / "data_loader"))
 
+import crawl_flow_cdc  # noqa: E402
+import crawl_flow_dbt  # noqa: E402
+import crawl_flow_pii  # noqa: E402
 import disk_guard  # noqa: E402
 from client import ApiClient, AuthError  # noqa: E402
-from crawl_names import model_name  # noqa: E402
+from crawl_names import family, model_name_of_raw  # noqa: E402
 from crawlers.database import crawl_database  # noqa: E402
 from storage import Store  # noqa: E402
 
-RESULT = WORK / "ket-qua.jsonl"
-BATCHES = WORK / "ket-qua-lo.jsonl"
-MODELS = ROOT / "src" / "dbt_lakehouse" / "crawl_project" / "models" / "silver"
 DOCKER = ["docker", "exec", "-i", "-w", "/opt/loader", "ioc-airflow", "/opt/venv/bin/python"]
 
 
-def family(name: str) -> str:
-    n = re.sub(r"_v\d.*$", "", name or "", flags=re.I)
-    return re.sub(r"\s*[-–]\s*(Xã|Phường|P\.|X\.).*$", "", n).strip().lower()
+def wait_trino(ask) -> bool:
+    for _ in range(30):   # tối đa ~10 phút: Trino 1,5 GB hay tự khởi động lại khi hết bộ nhớ
+        if ask(cmd="ping").get("ok"):
+            return True
+        print("Trino chưa trả lời, đợi 20 giây...", flush=True)
+        time.sleep(20)
+    return False
 
 
-def latest(path):
-    rows = map(json.loads, path.read_text(encoding="utf-8").splitlines()) if path.exists() else []
-    return list({(x.get("id") or x.get("batch")): x for x in rows}.values())
-
-
-def report():
-    r, b = latest(RESULT), latest(BATCHES)
-    ok = [x for x in r if x["ok"]]
-    print(f"CSDL: {len(r)} đã chạy, {len(ok)} đạt, {len(r) - len(ok)} lỗi | lô: {len(b)}")
-    print(f"dòng nạp raw: {sum(x.get('rows_loaded', 0) for x in r):,} | dòng ở silver (đối chiếu): {sum(x.get('silver_rows', 0) for x in b):,}")
-    print(f"model chạy: {sum(x.get('models_ok', 0) for x in b)} đạt, {sum(x.get('models_err', 0) for x in b)} lỗi; "
-          f"họ lỗi: {sorted({x['family'] for x in b if x.get('models_err') or x.get('silver_rows') != x.get('rows_loaded')})[:6]}")
-    for x in [x for x in r if not x["ok"]][:6]:
-        print(f"  LỖI {x['name'][:45]}: {x['why'][:120]}")
+def why_not_ok(res, d_id, lech, failed_models) -> str:
+    """Lý do một CSDL đã nạp xong vẫn chưa đạt: lệch số dòng raw/silver hoặc một model của nó lỗi."""
+    if d_id[:8] in lech:
+        return f"lệch raw {lech[d_id[:8]][0]} / silver {lech[d_id[:8]][1]}"
+    bad = {model_name_of_raw(t) for t in res["tables"]} & set(failed_models)
+    return "model dbt lỗi: " + ", ".join(sorted(bad))[:120] if bad else ""
 
 
 def main():
@@ -80,10 +77,12 @@ def main():
                 if line.startswith("KQ "):
                     return json.loads(line[3:])
 
+    if "--verify" in sys.argv:
+        return print(json.dumps(ask(cmd="verify_clean"), ensure_ascii=False, indent=1))
     if "--purge" in sys.argv:
-        print("xóa silver:", ask(cmd="drop_silver"))
+        print("xóa silver:", ask(cmd="drop_silver"), "| xóa file S3 mồ côi:", ask(cmd="clean_orphans"))
         shutil.rmtree(WORK / "raw", ignore_errors=True)
-        return
+        return print("kiểm lại:", ask(cmd="verify_clean"))
     scan = [x for x in map(json.loads, (ROOT / "data/crawl/scan.jsonl").read_text(encoding="utf-8").splitlines()) if x.get("records", 0) > 0]
     done = set() if "--redo" in sys.argv else {x["id"] for x in latest(RESULT) if x["ok"]}
     only = (arg("--only") or "").lower()
@@ -93,12 +92,17 @@ def main():
     size = int(arg("--batch", 100))
     batches = [todo[i:i + size] for i in range(0, len(todo), size)]
     print(f"cần chạy {len(todo)} CSDL trong {len(batches)} lô (đã đạt {len(done)}); lấy mẫu: {SAMPLE or 'không'}", flush=True)
+    if "--keep-cdc" not in sys.argv:
+        crawl_flow_cdc.pause_while_running()
     client, store = ApiClient(), Store()
     stop = threading.Event()
     print("dọn bảng raw dở dang của lần chạy trước:", ask(cmd="drop_raw_orphans"), flush=True)
 
     for n, batch in enumerate(batches, 1):
         if stop.is_set():
+            break
+        if not wait_trino(ask):
+            print("DỪNG: Trino không trả lời sau 10 phút", flush=True)
             break
         t0, results, loaded = time.time(), {}, {}
 
@@ -113,6 +117,7 @@ def main():
                 stop.set()
                 return
             folder = WORK / "raw" / "db" / d["id"]
+            row = {"id": d["id"], "name": d["name"], "family": family(d["name"])}
             try:
                 s = crawl_database(client, store, {"id": d["id"], "displayName": d["name"]}, with_rows=True, force=True)
                 res = ask(cmd="load", db_id=d["id"], db_name=d["name"], folder=f"/data/crawl_flow/raw/db/{d['id']}") if folder.exists() \
@@ -121,15 +126,13 @@ def main():
                 why = "; ".join(res.get("errors", []))
                 if s["status"] not in ("OK", "MISMATCH"):
                     why = f"crawl {s['status']} {why}"
-                results[d["id"]] = {"id": d["id"], "name": d["name"], "family": family(d["name"]), "ok": not why, "why": why,
-                                    "tables": len(res["tables"]), "rows_file": res.get("rows_file", 0),
+                results[d["id"]] = {**row, "ok": not why, "why": why, "tables": len(res["tables"]), "rows_file": res.get("rows_file", 0),
                                     "rows_loaded": res.get("rows_loaded", 0), "sample": SAMPLE}
             except AuthError:
                 print("DỪNG: token hết hạn", flush=True)
                 stop.set()
             except Exception as e:  # noqa: BLE001
-                results[d["id"]] = {"id": d["id"], "name": d["name"], "family": family(d["name"]), "ok": False,
-                                    "why": f"{type(e).__name__}: {str(e)[:160]}"}
+                results[d["id"]] = {**row, "ok": False, "why": f"{type(e).__name__}: {str(e)[:160]}"}
             finally:
                 shutil.rmtree(folder, ignore_errors=True)   # RETENTION 1: xóa file tải về ngay
 
@@ -137,68 +140,35 @@ def main():
             list(pool.map(one, batch))
         if stop.is_set() and not results:
             break
+        fam = family(batch[0]["name"])
         raw_tables = sorted({t for r in loaded.values() for t in r.get("tables", [])})
-        names = sorted({model_name_of(t) for t in raw_tables})
+        names = sorted({model_name_of_raw(t) for t in raw_tables})
         ids = sorted({d["id"][:8] for d in batch if d["id"] in loaded})
-        dbt = {"models_ok": 0, "models_err": 0}
-        for name in names:   # bảng mới thêm trên trang sau lần quét: chưa có model, dbt -s sẽ lặng lẽ bỏ qua -> sinh ngay
-            path = MODELS / f"{name}.sql"
-            if not path.exists():
-                path.write_text(f"-- sinh tự động bởi scripts/tools/generate-crawl-models.py, đừng sửa tay\n-- gom bảng: {name[3:]} "
-                                f"(bảng mới, thêm khi chạy luồng)\n{{{{ crawl_union('{name[3:]}') }}}}\n", encoding="utf-8")
-                print("  thêm model cho bảng mới:", name, flush=True)
-        if names:
-            p = subprocess.run(["docker", "exec", "-w", "/opt/dbt/crawl_project", "ioc-airflow", "/opt/venv/bin/dbt", "run",
-                                "--project-dir", "/opt/dbt/crawl_project", "--profiles-dir", "/opt/dbt",
-                                "--target-path", "/tmp/crawl-target", "--threads", "4", "-s", *names], capture_output=True, text=True)
-            m = re.search(r"PASS=(\d+) WARN=\d+ ERROR=(\d+)", p.stdout)
-            dbt = {"models_ok": int(m[1]) if m else 0, "models_err": int(m[2]) if m else len(names)}
-            if not m:
-                print(p.stdout[-500:], flush=True)
-            failed = sorted(set(re.findall(r"(?:Database|Compilation|Runtime) Error in model (\S+)", p.stdout)))
-            for attempt in (1, 2):   # Trino 1,5 GB hay quá tải khi gom nhiều bảng: thử lại model lỗi, từng cái một, nhẹ dần
-                if not failed:
-                    break
-                time.sleep(20)
-                p2 = subprocess.run(["docker", "exec", "ioc-airflow", "/opt/venv/bin/dbt", "run", "--project-dir", "/opt/dbt/crawl_project",
-                                     "--profiles-dir", "/opt/dbt", "--target-path", "/tmp/crawl-target", "--threads", "1", "-s", *failed],
-                                    capture_output=True, text=True)
-                still = sorted(set(re.findall(r"(?:Database|Compilation|Runtime) Error in model (\S+)", p2.stdout)))
-                print(f"  thử lại lần {attempt}: {len(failed)} model lỗi -> còn {len(still)}", flush=True)
-                p.stdout += "\n" + p2.stdout
-                failed = still
-            dbt = {"models_ok": len(names) - len(failed), "models_err": len(failed)}
-            lines = p.stdout.splitlines()   # giữ nội dung lỗi để chẩn đoán (raw sẽ bị xóa ngay sau lô)
-            errs = ["\n".join(lines[i:i + 4]) for i, ln in enumerate(lines) if re.search(r"(Database|Compilation|Runtime) Error", ln)]
-            if errs:
-                with (WORK / "loi-dbt.log").open("a", encoding="utf-8") as f:
-                    f.write(f"=== lô {n} {family(batch[0]['name'])}\n" + "\n".join(errs) + "\n")
+        dbt = crawl_flow_dbt.run(names, n, fam) if names else {"ok": 0, "err": 0, "failed": []}
         counted = ask(cmd="count", ids=ids, models=names) if names else {"rows": 0, "by_id": {}}
         silver = counted["rows"]
         lech = {k[:8]: [v.get("rows_loaded", 0), counted["by_id"].get(k[:8], 0)] for k, v in loaded.items()
                 if v.get("rows_loaded", 0) != counted["by_id"].get(k[:8], 0)}   # [raw, silver] theo từng CSDL lệch
+        for d_id, res in loaded.items():     # "đạt" = nạp được + model chạy xong + số dòng khớp; ngược lại xếp chạy lại lần sau
+            why = why_not_ok(res, d_id, lech, dbt["failed"])
+            if why and results[d_id]["ok"]:
+                results[d_id].update(ok=False, why=why)
+        pii_new = sum(crawl_flow_pii.record(r.get("pii_suspects", {}), fam) for r in loaded.values())
         rows_raw = sum(r.get("rows_loaded", 0) for r in loaded.values())
         if "--keep-silver" not in sys.argv:
             ask(cmd="purge", ids=ids, models=names)         # RETENTION 2: không giữ dòng silver
         if "--keep-raw" not in sys.argv:                     # (--keep-raw chỉ để chẩn đoán)
             ask(cmd="drop_raw", tables=raw_tables)           # RETENTION 3: xóa bảng raw
-        with RESULT.open("a", encoding="utf-8") as f:
-            for r in results.values():
-                f.write(json.dumps(r, ensure_ascii=False) + "\n")
-        fam = batch[0]["name"]
-        with BATCHES.open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"batch": f"{n}-{family(fam)}-{batch[0]['id'][:6]}", "family": family(fam), "dbs": len(batch),
-                                "tables": len(raw_tables), "models": len(names), **dbt, "rows_loaded": rows_raw,
-                                "silver_rows": silver, "lech": lech, "seconds": round(time.time() - t0)}, ensure_ascii=False) + "\n")
-        flag = "" if silver == rows_raw and not dbt["models_err"] else "  <-- LỆCH/LỖI"
-        print(f"lô {n}/{len(batches)} [{family(fam)[:40]}] {len(batch)} CSDL, {len(names)} model ({dbt['models_ok']} đạt, "
-              f"{dbt['models_err']} lỗi), raw {rows_raw:,} dòng, silver {silver:,}{flag}", flush=True)
+        for r in results.values():
+            append(RESULT, r)
+        append(BATCHES, {"batch": f"{n}-{fam}-{batch[0]['id'][:6]}", "family": fam, "dbs": len(batch), "tables": len(raw_tables),
+                         "models": len(names), "models_ok": dbt["ok"], "models_err": dbt["err"], "rows_loaded": rows_raw,
+                         "silver_rows": silver, "lech": lech, "pii_cot_moi": pii_new, "seconds": round(time.time() - t0)})
+        flag = "" if silver == rows_raw and not dbt["err"] else "  <-- LỆCH/LỖI"
+        print(f"lô {n}/{len(batches)} [{fam[:40]}] {len(batch)} CSDL, {len(names)} model ({dbt['ok']} đạt, {dbt['err']} lỗi), "
+              f"raw {rows_raw:,} dòng, silver {silver:,}{flag}" + (f", {pii_new} cột nghi cá nhân mới" if pii_new else ""), flush=True)
     loader.stdin.close()
     report()
-
-
-def model_name_of(raw: str) -> str:
-    return "an_" + raw.split("__")[2]
 
 
 if __name__ == "__main__":

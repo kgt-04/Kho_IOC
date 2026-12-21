@@ -506,6 +506,81 @@ services:
   # (Đã gỡ 01/12/2026, ADR-003: Grafana IoT -> trang HTML của iot-viewer :8800 + DAG Airflow `iot_alerts`.
   #  Volume station-pipeline_grafana-data giữ nguyên; mã tham chiếu ở legacy/grafana/.)
 
+  # ---- governance: OpenMetadata (ADR-004). Khai báo lại từ container đang chạy: bản khai báo cũ chưa từng được commit nên mất,
+  # máy mới sẽ không tự dựng được. Trước khi chạy lần đầu cần role/DB `openmetadata` trong dwh-postgres (mật khẩu OM_PG_PASSWORD).
+  openmetadata-search:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.3.0
+    container_name: ioc-openmetadata-search
+    restart: unless-stopped
+    profiles: ["governance"]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - openmetadata-search-data:/usr/share/elasticsearch/data
+    mem_limit: 1100m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -qE 'green|yellow'"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+
+  openmetadata:
+    image: docker.getcollate.io/openmetadata/server:2.1.1
+    container_name: ioc-openmetadata
+    restart: unless-stopped
+    profiles: ["governance"]
+    user: "65532:65532"
+    entrypoint: ["/bin/bash", "-c"]
+    command: ["./bootstrap/openmetadata-ops.sh migrate && /openmetadata-start.sh"]
+    environment:
+      DB_SCHEME: postgresql
+      DB_DRIVER_CLASS: org.postgresql.Driver
+      DB_HOST: dwh-postgres
+      DB_PORT: "5432"
+      DB_USER: openmetadata
+      DB_USER_PASSWORD: ${OM_PG_PASSWORD:-change_me}
+      DB_PARAMS: useSSL=false&serverTimezone=UTC
+      OM_DATABASE: openmetadata
+      SEARCH_TYPE: elasticsearch
+      ELASTICSEARCH_HOST: openmetadata-search
+      ELASTICSEARCH_PORT: "9200"
+      ELASTICSEARCH_SCHEME: http
+      AUTHENTICATION_PROVIDER: basic
+      AUTHORIZER_ADMIN_PRINCIPALS: "[admin]"
+      SERVER_HOST_API_URL: http://127.0.0.1:8585/api
+      OPENMETADATA_HEAP_OPTS: "-Xmx768m -Xms384m"
+      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+    ports:
+      - "127.0.0.1:8585:8585"
+    mem_limit: 1280m
+    depends_on:
+      openmetadata-search:
+        condition: service_healthy
+      dwh-postgres:
+        condition: service_healthy
+
+  # ---- backup: Postgres RIÊNG để khôi phục thử dump (scripts/ops/backup-lakehouse.sh)
+  backup-db:
+    image: postgres:18
+    container_name: ioc-backup-db
+    restart: unless-stopped
+    profiles: ["backup"]
+    environment:
+      POSTGRES_USER: backup
+      POSTGRES_PASSWORD: ${BACKUP_DB_PASSWORD:-change_me}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - backup_db_data:/var/lib/postgresql
+    mem_limit: 192m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U backup"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
 volumes:
   # Dữ liệu trạm của stack cũ station-pipeline (~/camera_360/pipeline) — dùng lại, KHÔNG tạo mới.
   iot_pgdata:
