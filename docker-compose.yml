@@ -135,6 +135,7 @@ services:
     mem_limit: 64m
     volumes:
       - ./infra/gateway:/etc/nginx:ro
+      - ./data/gateway-log:/var/log/gateway     # nhật ký JSON theo ngày cho cổng quản trị (thư mục mode 777: nginx ghi, ingest-api xóa file cũ)
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8090}:8081"   # HTTP, chỉ máy này (/ingest/, /video/, /trang-thai/); không mở 5432/5442
       # HTTPS cho máy khác gọi vào: đặt GATEWAY_BIND=0.0.0.0 trong .env khi đã sinh chứng chỉ có tên/IP máy chủ
@@ -162,11 +163,18 @@ services:
       DATA_DIR: /data
       TZ: "<+07>-7"              # giờ VN cho nhật ký (image alpine không có tzdata)
       INGEST_MAX_MB: ${INGEST_MAX_MB:-20}      # nhỏ hơn client_max_body_size ở infra/gateway/public-routes.conf
+      ADMIN_PROXY_KEY: ${ADMIN_PROXY_KEY:-}    # khóa Nginx gắn cho /quan-tri/; rỗng = cổng quản trị TẮT
+      GATEWAY_LOG_KEEP_DAYS: ${GATEWAY_LOG_KEEP_DAYS:-14}
       PYTHONDONTWRITEBYTECODE: "1"
     volumes:
       - ./src/ingest_api:/app:ro
       - ./data:/data
       - ./data/contracts:/data/contracts:ro
+      - ./data/gateway-log:/gateway-log
+      # chỉ 3 file cấu hình (không mount cả infra/gateway: trong đó có secrets/ chứa khóa riêng)
+      - ./infra/gateway/nginx.conf:/gateway-conf/nginx.conf:ro
+      - ./infra/gateway/public-routes.conf:/gateway-conf/public-routes.conf:ro
+      - ./infra/gateway/snippets/server-common.conf:/gateway-conf/server-common.conf:ro
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/health"]
       interval: 30s

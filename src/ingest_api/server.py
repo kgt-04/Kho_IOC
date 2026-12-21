@@ -3,6 +3,7 @@
 POST /v1/files  (Authorization: Bearer, X-File-Name URL-encoded, X-Sha256, body nhị phân)
 GET  /v1/me     GET /v1/history     GET /health
 GET  /trang-thai/  (trang tình trạng hệ thống, xem status_page.py)
+GET/POST /quan-tri/  (cổng quản trị gateway: đơn vị, mã, lưu lượng, hạn mức; xem admin_api.py)
 """
 import hashlib
 import json
@@ -11,6 +12,7 @@ import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
+import admin_api
 import file_store as store
 import status_page
 import token_store
@@ -49,6 +51,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             return self.reply(200, status="ok")
+        if self.path.startswith("/quan-tri"):             # cổng quản trị gateway: Nginx hỏi mật khẩu + gắn khóa (xem admin_api.py)
+            return admin_api.handle(self, "GET")
         if self.path.startswith("/trang-thai/"):          # trang tình trạng hệ thống: chỉ đọc, không cần mã
             return status_page.serve(self)
         token_id, rec, error = self.authenticate()
@@ -65,6 +69,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.reply(404, status="rejected", reason="không có đường dẫn này")
 
     def do_POST(self):
+        if self.path.startswith("/quan-tri"):
+            return admin_api.handle(self, "POST")
         try:
             length = int(self.headers.get("Content-Length", ""))
         except ValueError:

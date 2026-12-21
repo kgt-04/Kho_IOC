@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản trị gateway - IOC Lào Cai</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Quản trị gateway IOC Lào Cai</h1>
+  <div class="nho" id="nguoi-dung">Quản lý đơn vị và mã kích hoạt, theo dõi lưu lượng, hạn mức và tình trạng cổng.</div>
+</header>
+<nav id="tab">
+  <button data-tab="don-vi" class="on">Đơn vị và mã</button>
+  <button data-tab="luu-luong">Lưu lượng</button>
+  <button data-tab="han-muc">Route và hạn mức</button>
+  <button data-tab="tinh-trang">Tình trạng</button>
+</nav>
+<main id="noi-dung"></main>
+<footer class="nho">Mọi thao tác cấp/thu hồi mã được ghi nhật ký kèm tên người thao tác. Đổi hạn mức: sửa <code>infra/gateway</code> rồi <code>nginx -s reload</code> (xem docs/guides/gateway-quan-tri.md).</footer>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:#f4f6f8;color:#1c2733;font-size:15px}
+header{background:#12355b;color:#fff;padding:14px 20px}h1{margin:0;font-size:22px}
+.nho{font-size:12.5px;color:#5b6773}header .nho{color:#c5d3e3}footer{padding:14px 20px}
+nav{margin:12px 20px 0}nav button{padding:7px 14px;margin:0 6px 0 0;background:#fff;border:1px solid #c9d2db;border-radius:6px 6px 0 0;cursor:pointer;color:#12355b;font-size:14px}
+nav button.on{background:#12355b;color:#fff}
+main{margin:0 20px 10px;background:#fff;border:1px solid #d6dde4;border-radius:0 8px 8px 8px;padding:14px 16px}
+h2{font-size:17px;margin:4px 0 8px}h3{font-size:14px;margin:14px 0 4px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{text-align:left;color:#5b6773;font-weight:600;border-bottom:1px solid #d6dde4;padding:4px 6px}
+td{padding:4px 6px;border-bottom:1px solid #eef1f4;vertical-align:top}
+.the{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.xanh{background:#dff3e6;color:#17612f}.vang{background:#fff2c9;color:#7a5b00}.do{background:#fbdad8;color:#8d1c17}.xam{background:#e6e9ed;color:#4a5560}
+form{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0 14px}label{display:flex;flex-direction:column;font-size:12.5px;color:#5b6773;gap:2px}
+input,select{padding:6px 8px;border:1px solid #b9c3cd;border-radius:5px;font-size:14px;min-width:190px}
+button.chinh{padding:7px 14px;background:#2e7d4f;color:#fff;border:0;border-radius:5px;cursor:pointer;font-size:14px}
+button.nguy{padding:3px 10px;background:#fff;color:#8d1c17;border:1px solid #d6362f;border-radius:5px;cursor:pointer}
+.ma{background:#fff8d6;border:2px solid #e0a800;border-radius:8px;padding:10px 14px;margin:8px 0}.ma code{font-size:15px;word-break:break-all;user-select:all}
+.the-so{display:inline-block;margin:0 10px 8px 0;padding:8px 14px;background:#f4f6f8;border-radius:8px}.the-so b{display:block;font-size:22px}
+.thanh{display:inline-block;height:12px;background:#4a90d9;border-radius:3px;vertical-align:middle;min-width:2px}.loi{color:#8d1c17;font-weight:600}

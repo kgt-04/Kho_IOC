@@ -41,8 +41,8 @@ Nginx (`ioc-gateway`), giữ vai trò WSO2 ở bản dựng tại máy: cửa v�
 | Xác thực | Mã theo đơn vị (cấp, thu hồi), mật khẩu cho trang và video | Đăng nhập một lần (SSO), phân quyền theo vai trò |
 | Chống lạm dụng | Hạn mức theo IP và theo mã, giới hạn kết nối, cỡ file, phương thức | Chặn IP tự động, danh sách IP cho phép, WAF |
 | Kiểm file | Đuôi file, dung lượng, sha256, đúng hợp đồng, cách ly | Quét mã độc |
-| Theo dõi | Nhật ký JSON có `request_id`, healthcheck | Dashboard lưu lượng, cảnh báo |
-| Quản lý API | Cấp/thu hồi mã bằng dòng lệnh; endpoint hiện trên OpenMetadata | Cổng đăng ký cho đơn vị, thống kê theo đơn vị (kiểu WSO2) |
+| Theo dõi | Nhật ký JSON có `request_id`, healthcheck, **thống kê lưu lượng trên cổng quản trị** | Cảnh báo tự động |
+| Quản lý API | **Cổng quản trị `/quan-tri/`**: cấp/thu hồi mã, thống kê theo đơn vị, xem hạn mức và tình trạng ([gateway-quan-tri](gateway-quan-tri.md)); CLI `ingest-token.py`; endpoint hiện trên OpenMetadata | Cổng tự đăng ký cho đơn vị (kiểu WSO2), đổi hạn mức trên giao diện |
 | Sẵn sàng cao | Tự khởi động lại | Chạy nhiều bản |
 
 ## 1. Cổng và đường dẫn
