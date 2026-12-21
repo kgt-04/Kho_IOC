@@ -4,6 +4,8 @@
 > dữ liệu đi qua đâu, kiểm tra bằng cách nào, hỏng thì xử lý ra sao. Chi tiết từng phần xem tài liệu liên quan ở cuối mỗi mục.
 > Kiến trúc và hạ tầng: [system-architecture](../architecture/system-architecture.md) · [hạ tầng hiện tại](../architecture/ha-tang-hien-tai.md).
 
+> **Đi sâu từng pipeline** (từng task, SQL, tham số, lỗi, runbook): thư mục [pipeline-chi-tiet](pipeline-chi-tiet/README.md).
+
 ## 0. Bức tranh chung
 
 Có **9 pipeline** chia theo loại nguồn và mục đích. Tất cả cùng một nền: dữ liệu vào **lakehouse** (Iceberg trên SeaweedFS, truy vấn bằng Trino),
@@ -67,7 +69,7 @@ Bảy DAG mart: `mart_chat_luong_du_lieu` (5 mart + 6 dq), `mart_tien_do_bieu` (
 
 ### 1.2 Trong từng DAG
 
-**`ingest_raw_*`:** `kiem_tra_nguon` → các model raw (Cosmos: mỗi model một task, **test chạy ngay sau từng model**) → `cong_bo_raw` (phát Asset).
+**`ingest_raw_*`:** `kiem_tra_nguon` → các model raw (Cosmos: mỗi model một task; **DAG raw không có task test**) → `cong_bo_raw` (phát Asset). Cổng chặn duy nhất của chặng raw là `assert_recon_latest_ok` ở đầu `core_silver_dwh`.
 - `kiem_tra_nguon` chặn nạp nếu nguồn bất thường (ví dụ số dòng nguồn giảm). Tham số chạy tay `cho_phep_tut_so_dong` bỏ chặn khi giảm là có chủ đích.
 - Một nhóm nguồn hỏng **không chặn** nhóm khác, nhưng `core_silver_dwh` phải chờ đủ mọi nhóm.
 - Nhóm `cdc_ioc` đọc changelog Iceberg chứ không đọc DB nguồn nên không có bước `kiem_tra_nguon`.
@@ -77,10 +79,10 @@ Bảy DAG mart: `mart_chat_luong_du_lieu` (5 mart + 6 dq), `mart_tien_do_bieu` (
 | Loại | Bảng | Mỗi lần chạy |
 |---|---|---|
 | `full` (mặc định) | phần lớn bảng | `CREATE OR REPLACE` cả bảng |
-| `incremental_watermark` | `public.report_sheet`, `public.report_version` | gộp các khóa có mốc thời gian khác đích; xóa khóa không còn ở nguồn |
+| `incremental_watermark` | `public.report_version` (`public.report_sheet` vẫn cấu hình watermark nhưng model bị tắt vì đã chuyển sang CDC) | gộp các khóa có mốc thời gian khác đích; xóa khóa không còn ở nguồn |
 | `append` | `audit_record`, `report_cell_change` (2 schema) | thêm dòng có mốc mới (lùi 3 ngày) |
 
-Sau mỗi bảng raw có **đối chiếu** (số dòng, chữ ký, 50 dòng mẫu) ghi vào `gov.recon_result`. Giới hạn: bảng watermark sửa dòng mà không đổi mốc thì không được nạp,
+Sau mỗi bảng raw có **đối chiếu** ghi vào `gov.recon_result` (bảng `full`: số dòng, chữ ký, 50 dòng mẫu; bảng tăng dần hằng ngày chỉ số dòng và max mốc; model CDC và `raw_bieu_cot`/`raw_bieu_danh_muc` không có hook đối chiếu). Kết quả `FAIL` **chỉ ghi vào bảng đó, không làm đỏ DAG raw**; chỉ `core_silver_dwh` chặn. Giới hạn: bảng watermark sửa dòng mà không đổi mốc thì không được nạp,
 chỉ checksum toàn bảng hằng tuần (`recon_mode: full`) mới phát hiện.
 
 **`core_silver_dwh`:** `kiem_tra_doi_chieu` (mọi đối chiếu raw mới nhất phải đạt, nếu không **chặn**) → silver + dwh → `kiem_tra_pii`
@@ -198,7 +200,7 @@ nhật ký `gov` khi quá 300 snapshot. Nếu bỏ qua, số file nhỏ và snap
 - **OpenMetadata** (:8585): danh mục bảng/topic/dashboard, lineage, DQ, mô tả và nhãn. Đồng bộ bằng `scripts/tools/om-sync-all.sh` (gồm ingestion, lineage, điền
   description, gán domain, chứng nhận bảng, CDC `om-sync-cdc.py`, gateway `om-sync-gateway.py`). Xem [dung-openmetadata-de-theo-doi](dung-openmetadata-de-theo-doi.md).
 - **Superset** (:8088): `scripts/bi/provision-superset.py` dựng dashboard/chart từ mart; kiểm tra bằng `verify-superset.py`. User `bi` chỉ đọc `mart_*`.
-- **Sao lưu:** `scripts/ops/backup-lakehouse.sh` (DB nguồn, catalog, cấu hình) sang `BACKUP_ROOT`, khôi phục thử vào `ioc-backup-db` và đối chiếu số dòng. **Chưa có lịch tự động.**
+- **Sao lưu:** `scripts/ops/backup-lakehouse.sh` sang `BACKUP_ROOT`: dump 4 DB (`iceberg_catalog`, `airflow`, `superset`, `openmetadata`) và bản sao S3; khôi phục thử vào `ioc-backup-db` và đối chiếu số dòng. **Không** gồm DB nguồn `ioc_laocai`, TimescaleDB IoT, `.env`, secrets, `data/`. **Chưa có lịch tự động** (bản mới nhất 03/12).
 
 ## 10. Một ngày của hệ thống (giờ VN)
 
