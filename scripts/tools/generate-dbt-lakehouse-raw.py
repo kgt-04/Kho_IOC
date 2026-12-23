@@ -24,6 +24,21 @@ legacy = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(legacy)
 RAW_TABLES, EXCLUDE, BIEU_KHO = legacy.RAW_TABLES, legacy.EXCLUDE, legacy.BIEU_KHO
 
+# Phần nguồn mở rộng (schema/bảng/kho biểu mới + cột cá nhân bị loại) do scripts/tools/discover-extra-raw.py sinh sau mỗi lần nạp dump mới
+EXTRA_FILE = ROOT / "scripts" / "tools" / "lakehouse-extra-raw.json"
+if EXTRA_FILE.exists():
+    _extra = json.loads(EXTRA_FILE.read_text(encoding="utf-8"))
+    RAW_TABLES = {**RAW_TABLES}
+    for _s, _ts in _extra["schemas"].items():
+        RAW_TABLES[_s] = list(RAW_TABLES.get(_s, [])) + [t for t in _ts if t not in RAW_TABLES.get(_s, [])]
+    BIEU_KHO = list(BIEU_KHO) + [k for k in _extra["bieu_kho_moi"] if k not in BIEU_KHO]
+    EXCLUDE = {**EXCLUDE, **{tuple(k.split(".", 1)): v for k, v in _extra["exclude"].items()}}
+
+
+def sname(schema: str) -> str:
+    """Tên an toàn cho model/alias/DAG (schema 'kho-ioc' -> 'kho_ioc'); tên schema thật vẫn dùng cho nguồn."""
+    return schema.replace("-", "_")
+
 PK_SQL = """select n.nspname || '.' || c.relname || '|' ||
   string_agg(lower(a.attname), ',' order by array_position(i.indkey::int[], a.attnum::int))
 from pg_index i join pg_class c on c.oid = i.indrelid join pg_namespace n on n.oid = c.relnamespace
@@ -97,15 +112,16 @@ def main() -> None:
            "# Nguồn IOC qua catalog Trino src_ioc (đi qua gateway, role dwh_reader chỉ đọc).", "", "sources:"]
     n = 0
     for schema, tables in RAW_TABLES.items():
-        src += [f"  - name: src_ioc__{schema}", "    database: src_ioc", f"    schema: {schema}", "    tables:"]
+        sn = sname(schema)
+        src += [f"  - name: src_ioc__{sn}", "    database: src_ioc", f"    schema: {schema}", "    tables:"]
         for t in tables:
             tl = t.lower()
             src.append(f"      - name: {tl}")
             excl = [c.lower() for c in EXCLUDE.get((schema, t), [])]
             key = pks.get(f"{schema}.{t}", [])
-            ref = f"source('src_ioc__{schema}', '{tl}')"
-            body = table_model(f"{schema}__{tl}", ref, excl, key, modes.get(f"{schema}.{t}"))
-            (OUT / f"raw_{schema}__{tl}.sql").write_text(body, encoding="utf-8")
+            ref = f"source('src_ioc__{sn}', '{tl}')"
+            body = table_model(f"{sn}__{tl}", ref, excl, key, modes.get(f"{schema}.{t}"))
+            (OUT / f"raw_{sn}__{tl}.sql").write_text(body, encoding="utf-8")
             n += 1
     for kho in BIEU_KHO:
         lbl = f"pg passthrough ioc_{kho}_bieu"

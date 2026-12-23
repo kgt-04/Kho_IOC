@@ -1,0 +1,1862 @@
+{
+ "schemas": {
+  "bao_cao_tm": [
+   "bctm_bao_cao",
+   "bctm_cai_dat",
+   "bctm_lien_ket",
+   "bctm_mau",
+   "bctm_muc",
+   "bctm_phien_ban"
+  ],
+  "bqlkcnbc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "bqlkcnct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "bqlkktbc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "bqlkktct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "cap_tren": [
+   "bai",
+   "lich_su",
+   "nguoi_duyet",
+   "tep"
+  ],
+  "catbc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "catct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "hq7bc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "hq7ct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "ioc_dean_xhcn": [
+   "de_an_bao_cao",
+   "de_an_moc",
+   "de_an_phan_quyen",
+   "de_an_y_kien",
+   "xh_bao_cao_lich_su",
+   "xh_don_doc",
+   "xh_ke_hoach_lich_su"
+  ],
+  "ioc_dieu_hanh": [
+   "cap_xa_thiet_lap"
+  ],
+  "khcnbc": [
+   "report_static"
+  ],
+  "kho-ioc": [
+   "cd_cau",
+   "cd_doan_tuyen",
+   "cd_tuyen_duong",
+   "nhat_ky_hut",
+   "sct_cua_hang_xang_dau",
+   "sct_san_luong_xang_dau",
+   "skhcn_chuyen_gia_tk",
+   "skhcn_dmst_tk",
+   "skhcn_du_an_khcn_dmst_cds_tk",
+   "skhcn_ha_tang_buu_chinh_tk",
+   "skhcn_iso_tk",
+   "skhcn_ma_dinh_danh_co_quan_tk",
+   "skhcn_mang_truyen_slcd_tk",
+   "skhcn_nhan_luc_cntt",
+   "skhcn_nvkh_tk",
+   "skhcn_sang_kien_tk",
+   "skhcn_thu_dien_tu_tk",
+   "skhcn_to_chuc_khcn_tk",
+   "skhcn_tram_bts_tk",
+   "skhcn_trang_thiet_bi_cntt_tk",
+   "snnmt_ocop",
+   "snv_thon_to",
+   "tsc_bien_dong",
+   "tsc_hao_mon_khau_hao",
+   "tsc_kiem_ke",
+   "tsc_tai_san"
+  ],
+  "nq57": [
+   "bao_cao",
+   "bao_cao_van_ban",
+   "cai_dat",
+   "de_an_bao_cao",
+   "de_an_nhiem_vu",
+   "ket_qua_san",
+   "lich_su",
+   "nhiem_vu",
+   "nq35_nhiem_vu",
+   "van_ban",
+   "van_ban_nhiem_vu"
+  ],
+  "phuonglaocai": [
+   "report_static"
+  ],
+  "public": [
+   "dl_ban_ghi",
+   "dl_phieu",
+   "ioc_site_don_vi",
+   "ioc_site_don_vi_gan",
+   "ioc_site_screen",
+   "ioc_site_thiet_lap",
+   "ioc_so_lieu_trang_ghi_de",
+   "ioc_so_lieu_trang_lich_su",
+   "ioc_so_lieu_trang_lien_ket",
+   "ioc_so_lieu_trang_lien_ket_lich_su",
+   "khcn_bao_cao",
+   "khcn_bao_cao_phien_ban",
+   "platform_module_state",
+   "platform_thong_bao",
+   "report_bc_flow",
+   "report_canh_bao_cai_dat",
+   "report_form_config",
+   "report_khao_sat_han_nop",
+   "report_static",
+   "report_workflow",
+   "report_workflow_assignment",
+   "ttcntt_bao_cao",
+   "ttcntt_bao_cao_phien_ban"
+  ],
+  "sctbc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "sctct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "sdttgbc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "sdttgct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "sgdbc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "sgdct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "skhcn": [
+   "bieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "sngvbc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "sngvct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "snnmt": [
+   "report_static"
+  ],
+  "snnmtct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "snvbc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "snvct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "stcct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "stpbc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "stpct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "svhbc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "svhct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "sxdbc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "sxdct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "syt": [
+   "report_static"
+  ],
+  "sytct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "thuebc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "thuect": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "tinh_uy": [
+   "tu_bai_nop",
+   "tu_bai_nop_y_kien",
+   "tu_bao_cao_th",
+   "tu_bao_cao_th_phien_ban",
+   "tu_cai_dat",
+   "tu_chi_tieu_chu_yeu",
+   "tu_de_cuong_giao",
+   "tu_de_cuong_muc",
+   "tu_don_doc",
+   "tu_ke_hoach_dieu_chinh",
+   "tu_mau_bao_cao",
+   "tu_phan_cong_lich_su",
+   "tu_so_lieu_lich_su",
+   "tu_thong_bao",
+   "tu_thong_bao_nguoi_nhan"
+  ],
+  "tkebc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "tkect": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "tttbc": [
+   "report_cell",
+   "report_cell_change",
+   "report_form",
+   "report_row",
+   "report_sheet",
+   "report_static",
+   "report_version"
+  ],
+  "tttct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "vpubct": [
+   "bieu",
+   "chi_tieu",
+   "fact_data_model",
+   "giam_sat_cai_dat",
+   "han_nop",
+   "ke_hoach",
+   "ke_hoach_lich_su",
+   "ky_khoa",
+   "nhom",
+   "phan_cong",
+   "so_lieu",
+   "so_lieu_lich_su",
+   "thong_bao",
+   "thong_bao_nguoi_nhan"
+  ],
+  "xatranyen": [
+   "report_static"
+  ]
+ },
+ "bieu_kho_moi": [
+  "bqlkcnbc",
+  "bqlkktbc",
+  "catbc",
+  "hq7bc",
+  "sctbc",
+  "sdttgbc",
+  "sgdbc",
+  "snvbc",
+  "stpbc",
+  "svhbc",
+  "sxdbc",
+  "thuebc",
+  "tkebc",
+  "tttbc"
+ ],
+ "exclude": {
+  "bao_cao_tm.bctm_bao_cao": [
+   "nguoi_tao_id",
+   "nguoi_tao",
+   "nguoi_tao_ten"
+  ],
+  "bao_cao_tm.bctm_lien_ket": [
+   "nguoi_sua"
+  ],
+  "bao_cao_tm.bctm_mau": [
+   "nguoi_tao_id",
+   "nguoi_tao",
+   "nguoi_tao_ten",
+   "nguoi_sua_ten"
+  ],
+  "bao_cao_tm.bctm_muc": [
+   "nguoi_sua_ten"
+  ],
+  "bao_cao_tm.bctm_phien_ban": [
+   "nguoi_id",
+   "nguoi_ten"
+  ],
+  "bqlkcnbc.report_cell_change": [
+   "user_name"
+  ],
+  "bqlkcnbc.report_version": [
+   "snapshot"
+  ],
+  "bqlkcnct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "bqlkcnct.phan_cong": [
+   "ho_ten"
+  ],
+  "bqlkcnct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "bqlkcnct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "bqlkktbc.report_cell_change": [
+   "user_name"
+  ],
+  "bqlkktbc.report_version": [
+   "snapshot"
+  ],
+  "bqlkktct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "bqlkktct.phan_cong": [
+   "ho_ten"
+  ],
+  "bqlkktct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "bqlkktct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "cap_tren.bai": [
+   "nguoi_sua_id",
+   "nguoi_sua",
+   "nguoi_trinh_id",
+   "nguoi_trinh",
+   "nguoi_duyet_id",
+   "nguoi_duyet",
+   "nguoi_nhap",
+   "nguoi_nhap_id"
+  ],
+  "cap_tren.lich_su": [
+   "nguoi_id"
+  ],
+  "cap_tren.nguoi_duyet": [
+   "user_name"
+  ],
+  "cap_tren.tep": [
+   "nguoi_tai_id",
+   "nguoi_tai"
+  ],
+  "catbc.report_cell_change": [
+   "user_name"
+  ],
+  "catbc.report_version": [
+   "snapshot"
+  ],
+  "catct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "catct.phan_cong": [
+   "ho_ten"
+  ],
+  "catct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "catct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "hq7bc.report_cell_change": [
+   "user_name"
+  ],
+  "hq7bc.report_version": [
+   "snapshot"
+  ],
+  "hq7ct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "hq7ct.phan_cong": [
+   "ho_ten"
+  ],
+  "hq7ct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "hq7ct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "kho-ioc.sct_cua_hang_xang_dau": [
+   "dia_chi_so_nha_ten_duong"
+  ],
+  "kho-ioc.skhcn_ha_tang_buu_chinh_tk": [
+   "tong_so_diem_phuc_vu_buu_chinh_co_nguoi_phuc_vu"
+  ],
+  "kho-ioc.skhcn_to_chuc_khcn_tk": [
+   "tong_so_nhan_luc"
+  ],
+  "kho-ioc.snnmt_ocop": [
+   "nguoi_dai_dien",
+   "so_dien_thoai"
+  ],
+  "kho-ioc.snv_thon_to": [
+   "mat_do_nguoi_km",
+   "ho_va_ten_bi_thu_chi_bo",
+   "so_dien_thoai_bi_thu_chi_bo",
+   "ho_va_ten_truong_thon_to_truong",
+   "so_dien_thoai_truong_thon_to_truong"
+  ],
+  "kho-ioc.tsc_tai_san": [
+   "thong_tin_chung_nguoi_quan_ly"
+  ],
+  "public.ioc_site_thiet_lap": [
+   "nguoi_co_cong_toan_xa",
+   "dinh_danh_toan_xa"
+  ],
+  "public.report_khao_sat_han_nop": [
+   "nguoi_tra_loi",
+   "nguoi_duyet",
+   "nguoi_nhap"
+  ],
+  "sctbc.report_cell_change": [
+   "user_name"
+  ],
+  "sctbc.report_version": [
+   "snapshot"
+  ],
+  "sctct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "sctct.phan_cong": [
+   "ho_ten"
+  ],
+  "sctct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "sctct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "sdttgbc.report_cell_change": [
+   "user_name"
+  ],
+  "sdttgbc.report_version": [
+   "snapshot"
+  ],
+  "sdttgct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "sdttgct.phan_cong": [
+   "ho_ten"
+  ],
+  "sdttgct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "sdttgct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "sgdbc.report_cell_change": [
+   "user_name"
+  ],
+  "sgdbc.report_version": [
+   "snapshot"
+  ],
+  "sgdct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "sgdct.phan_cong": [
+   "ho_ten"
+  ],
+  "sgdct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "sgdct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "skhcn.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "skhcn.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "sngvbc.report_cell_change": [
+   "user_name"
+  ],
+  "sngvbc.report_version": [
+   "snapshot"
+  ],
+  "sngvct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "sngvct.phan_cong": [
+   "ho_ten"
+  ],
+  "sngvct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "sngvct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "snnmtct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "snnmtct.phan_cong": [
+   "ho_ten"
+  ],
+  "snnmtct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "snnmtct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "snvbc.report_cell_change": [
+   "user_name"
+  ],
+  "snvbc.report_version": [
+   "snapshot"
+  ],
+  "snvct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "snvct.phan_cong": [
+   "ho_ten"
+  ],
+  "snvct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "snvct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "stcct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "stcct.phan_cong": [
+   "ho_ten"
+  ],
+  "stcct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "stcct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "stpbc.report_cell_change": [
+   "user_name"
+  ],
+  "stpbc.report_version": [
+   "snapshot"
+  ],
+  "stpct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "stpct.phan_cong": [
+   "ho_ten"
+  ],
+  "stpct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "stpct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "svhbc.report_cell_change": [
+   "user_name"
+  ],
+  "svhbc.report_version": [
+   "snapshot"
+  ],
+  "svhct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "svhct.phan_cong": [
+   "ho_ten"
+  ],
+  "svhct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "svhct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "sxdbc.report_cell_change": [
+   "user_name"
+  ],
+  "sxdbc.report_version": [
+   "snapshot"
+  ],
+  "sxdct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "sxdct.phan_cong": [
+   "ho_ten"
+  ],
+  "sxdct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "sxdct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "sytct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "sytct.phan_cong": [
+   "ho_ten"
+  ],
+  "sytct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "sytct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "thuebc.report_cell_change": [
+   "user_name"
+  ],
+  "thuebc.report_version": [
+   "snapshot"
+  ],
+  "thuect.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "thuect.phan_cong": [
+   "ho_ten"
+  ],
+  "thuect.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "thuect.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "tinh_uy.tu_bai_nop": [
+   "nguoi_sua"
+  ],
+  "tinh_uy.tu_bai_nop_y_kien": [
+   "nguoi_id"
+  ],
+  "tinh_uy.tu_bao_cao_th": [
+   "nguoi_phu_trach_id",
+   "nguoi_phu_trach",
+   "nguoi_tao"
+  ],
+  "tinh_uy.tu_bao_cao_th_phien_ban": [
+   "nguoi_id"
+  ],
+  "tinh_uy.tu_chi_tieu_chu_yeu": [
+   "nguoi_id"
+  ],
+  "tinh_uy.tu_don_doc": [
+   "nguoi_id"
+  ],
+  "tinh_uy.tu_ke_hoach_dieu_chinh": [
+   "nguoi_id"
+  ],
+  "tinh_uy.tu_mau_bao_cao": [
+   "nguoi_sua"
+  ],
+  "tinh_uy.tu_phan_cong_lich_su": [
+   "nguoi_duyet_id",
+   "nguoi_duyet",
+   "nguoi_giao_id",
+   "nguoi_giao"
+  ],
+  "tinh_uy.tu_so_lieu_lich_su": [
+   "nguoi_id"
+  ],
+  "tinh_uy.tu_thong_bao": [
+   "nguoi_gui_id",
+   "nguoi_gui"
+  ],
+  "tkebc.report_cell_change": [
+   "user_name"
+  ],
+  "tkebc.report_version": [
+   "snapshot"
+  ],
+  "tkect.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "tkect.phan_cong": [
+   "ho_ten"
+  ],
+  "tkect.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "tkect.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "tttbc.report_cell_change": [
+   "user_name"
+  ],
+  "tttbc.report_version": [
+   "snapshot"
+  ],
+  "tttct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "tttct.phan_cong": [
+   "ho_ten"
+  ],
+  "tttct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "tttct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ],
+  "vpubct.fact_data_model": [
+   "nguoi_nhap",
+   "nguoi_nhap_tai_khoan",
+   "nguoi_phu_trach_duyet",
+   "nguoi_phu_trach_duyet_tai_khoan",
+   "nguoi_duyet"
+  ],
+  "vpubct.phan_cong": [
+   "ho_ten"
+  ],
+  "vpubct.so_lieu": [
+   "nguoi_duyet_chon"
+  ],
+  "vpubct.thong_bao": [
+   "nguoi_gui",
+   "nguoi_gui_ten"
+  ]
+ },
+ "bo_qua": [
+  {
+   "bang": "bao_cao_tm.bctm_muc_tep",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "bqlkcnbc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "bqlkcnct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "bqlkktbc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "bqlkktct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "catbc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "catct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "hq7bc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "hq7ct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "ioc_dean_xhcn.de_an_nhat_ky",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "ioc_dean_xhcn.xh_tai_khoan",
+   "ly_do": "cấu hình hệ thống, kết nối nguồn hoặc tài khoản (có thể chứa địa chỉ, khóa, thông tin đăng nhập)"
+  },
+  {
+   "bang": "ioc_dieu_hanh.asxh_cau_hinh",
+   "ly_do": "dữ liệu cá nhân công dân (an sinh xã hội)"
+  },
+  {
+   "bang": "ioc_dieu_hanh.asxh_dong",
+   "ly_do": "dữ liệu cá nhân công dân (an sinh xã hội)"
+  },
+  {
+   "bang": "ioc_dieu_hanh.asxh_tep",
+   "ly_do": "dữ liệu cá nhân công dân (an sinh xã hội)"
+  },
+  {
+   "bang": "ioc_dieu_hanh.nhiem_vu_tep",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "khcnbc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "phuonglaocai._bk_gpmb_qlda_20261204_bi",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_gpmb_qlda_20261204_form",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_gpmb_qlda_20261204_static",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_ioc04_nhom_20261202",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_ioc_muc7_20261202_cell",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_ioc_muc7_20261202_row",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_ioc_muc7_20261202_version",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_ioc_stt_20261202_cell",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_ioc_stt_20261202_version",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_mds_group_20261203",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_quy_dtdn_20261208_cell",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_quy_dtdn_20261208_row",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_quy_dtdn_20261208_static",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_quy_dtdn_20261208_version",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_report_static_20261124",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_report_static_20261125",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_report_static_20261126",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai._bk_ty_20261125",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "phuonglaocai.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "public.AspNetRoleClaims",
+   "ly_do": "kỹ thuật ASP.NET hoặc tài khoản người dùng"
+  },
+  {
+   "bang": "public.AspNetUserClaims",
+   "ly_do": "kỹ thuật ASP.NET hoặc tài khoản người dùng"
+  },
+  {
+   "bang": "public.AspNetUserLogins",
+   "ly_do": "kỹ thuật ASP.NET hoặc tài khoản người dùng"
+  },
+  {
+   "bang": "public.AspNetUserTokens",
+   "ly_do": "kỹ thuật ASP.NET hoặc tài khoản người dùng"
+  },
+  {
+   "bang": "public.__EFMigrationsHistory",
+   "ly_do": "kỹ thuật ASP.NET hoặc tài khoản người dùng"
+  },
+  {
+   "bang": "public._bak_gcs0202_20261104",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bak_report_log_thqh021_20261104",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bak_report_sheet_thqh021_20261104",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_aspnetusers_20261102_tranyen",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_aspnetusers_20261112_matkhau",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_aspnetusers_20261112b_matkhau",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_aspnetusers_20261117_dean_mk",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_aspnetusers_20261117_xhcn",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_aspnetusers_20261120_doiten",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_aspnetusers_20261120_plc",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_aspnetusers_20261207_gqhung",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_auth_session_20261102_tranyen",
+   "ly_do": "bí mật hoặc phiên đăng nhập"
+  },
+  {
+   "bang": "public._bk_ca_pho_truong_20261203_uou",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_ca_pho_truong_20261203_users",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_han_nop_20261210_ty",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_hannop_plc_ty_20261125",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_ioc_permission_group_20261117_skhcn",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_ioc_permission_group_20261211_3811",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_org_position_20261120_plc",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_org_position_20261124_plc",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_org_title_20261102_tranyen",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_org_title_20261120_plc",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_org_unit_20261102_phongban",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_org_unit_20261120_plc",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_org_unit_20261126_plc",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_org_unit_20261211_3811",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_permission_group_20261021_pctt",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_permission_group_20261030_plc",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_permission_group_20261105_cam",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_permission_group_20261105_skhcn",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_permission_group_20261206_vpub",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_report_form_acl_20261202_vp01",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_report_form_gcs031_20261117",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_report_form_gcs03_20261113",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_report_form_ngung_20261116",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_report_han_nop_20261113",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_report_han_nop_20261113b",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_report_han_nop_20261116",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_report_han_nop_20261116b",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_report_han_nop_20261116c",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_report_han_nop_20261202_gan_nguoi",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_report_han_nop_20261202_vp01",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_report_han_nop_20261203_ty",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_ty_report_form_20261213",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_ty_report_static_20261213",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_user_org_unit_20261102_phongban",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_user_org_unit_20261102_tranyen",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_user_org_unit_20261120_plc",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_user_org_unit_20261124_plc",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_user_org_unit_20261205_mttq",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_user_org_unit_20261206_ty_nnmt",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_user_org_unit_20261222_khanh",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_userlogins_20261018",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_userlogins_20261102_tranyen",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public._bk_vp021_ten_phong_20261202",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.app_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "public.bk_ioc_permission_group_20261020_stclink",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_form_config_20261028_nhan_cot",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_form_formulas_20261019",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_form_formulas_20261020_bat54",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_form_formulas_20261020_lk18",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_form_formulas_20261022_kycu",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_form_formulas_20261022_ns021",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_form_formulas_20261022_tieude",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_form_formulas_20261028_tieude_ns011",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_form_formulas_20261028_vp021_nhom",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_form_formulas_20261028_vp022_indam",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_form_formulas_20261106_hcsn012",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_form_formulas_20261110_kt021",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_form_formulas_20261110_oda",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_form_formulas_20261118_kt011",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_han_nop_20261029_gcs",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_sheet_submitted_to_20261118",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_static_20261019_thqh11",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_static_20261022_dash5",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_static_20261022_ldcb",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_static_20261022_toi",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.bk_report_version_v0_20261028_nhan_cot",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "public.ioc_user_home_page",
+   "ly_do": "cấu hình hệ thống, kết nối nguồn hoặc tài khoản (có thể chứa địa chỉ, khóa, thông tin đăng nhập)"
+  },
+  {
+   "bang": "public.ioc_user_site_xem_them",
+   "ly_do": "cấu hình hệ thống, kết nối nguồn hoặc tài khoản (có thể chứa địa chỉ, khóa, thông tin đăng nhập)"
+  },
+  {
+   "bang": "public.khcn_nhat_ky",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "public.org_unit_admin",
+   "ly_do": "cấu hình hệ thống, kết nối nguồn hoặc tài khoản (có thể chứa địa chỉ, khóa, thông tin đăng nhập)"
+  },
+  {
+   "bang": "public.platform_file",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "public.platform_provisioning",
+   "ly_do": "cấu hình hệ thống, kết nối nguồn hoặc tài khoản (có thể chứa địa chỉ, khóa, thông tin đăng nhập)"
+  },
+  {
+   "bang": "public.platform_setting",
+   "ly_do": "cấu hình hệ thống, kết nối nguồn hoặc tài khoản (có thể chứa địa chỉ, khóa, thông tin đăng nhập)"
+  },
+  {
+   "bang": "public.provisioning_request",
+   "ly_do": "cấu hình hệ thống, kết nối nguồn hoặc tài khoản (có thể chứa địa chỉ, khóa, thông tin đăng nhập)"
+  },
+  {
+   "bang": "public.report_datasource",
+   "ly_do": "cấu hình hệ thống, kết nối nguồn hoặc tài khoản (có thể chứa địa chỉ, khóa, thông tin đăng nhập)"
+  },
+  {
+   "bang": "public.report_form_query",
+   "ly_do": "cấu hình hệ thống, kết nối nguồn hoặc tài khoản (có thể chứa địa chỉ, khóa, thông tin đăng nhập)"
+  },
+  {
+   "bang": "public.report_form_target",
+   "ly_do": "cấu hình hệ thống, kết nối nguồn hoặc tài khoản (có thể chứa địa chỉ, khóa, thông tin đăng nhập)"
+  },
+  {
+   "bang": "public.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "public.report_query_run",
+   "ly_do": "cấu hình hệ thống, kết nối nguồn hoặc tài khoản (có thể chứa địa chỉ, khóa, thông tin đăng nhập)"
+  },
+  {
+   "bang": "public.report_target_log",
+   "ly_do": "cấu hình hệ thống, kết nối nguồn hoặc tài khoản (có thể chứa địa chỉ, khóa, thông tin đăng nhập)"
+  },
+  {
+   "bang": "public.ttcntt_nhat_ky",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "sctbc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "sctct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "sdttgbc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "sdttgct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "sgdbc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "sgdct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "skhcn._bk_luy_ke_20261209",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "skhcn.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "sngvbc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "sngvct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "snnmt.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "snnmtct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "snvbc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "snvct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "stcct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "stpbc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "stpct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "svhbc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "svhct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "sxdbc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "sxdct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "syt.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "sytct._bk_chi_tieu_loai_ky_20261207",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "sytct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "thuebc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "thuect.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "tinh_uy.tu_bai_nop_tep",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "tinh_uy.tu_bao_cao_nhat_ky",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "tinh_uy.tu_minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "tkebc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "tkect.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "tttbc.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  },
+  {
+   "bang": "tttct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "vpubct._bk_phan_cong_20261222",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "vpubct.minh_chung",
+   "ly_do": "tệp đính kèm (nhị phân, không phải dữ liệu thống kê)"
+  },
+  {
+   "bang": "xatranyen._bk_dc_du_20261210_cell",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "xatranyen._bk_dc_du_20261210_form",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "xatranyen._bk_dc_du_20261210_row",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "xatranyen._bk_dc_du_20261210_sheet",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "xatranyen._bk_dc_du_20261210_static",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "xatranyen._bk_dc_du_20261210_version",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "xatranyen._bk_dmt_ca_20261206_form",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "xatranyen._bk_dmt_ca_20261206_static",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "xatranyen._bk_gpt_nnmt_20261208_form",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "xatranyen._bk_gpt_nnmt_20261208_static",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "xatranyen._bk_mt_form_20261205",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "xatranyen._bk_mt_sheet_20261205",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "xatranyen._bk_report_static_20261126",
+   "ly_do": "bảng sao lưu hoặc tạm"
+  },
+  {
+   "bang": "xatranyen.report_log",
+   "ly_do": "nhật ký hoạt động (có thể chứa dữ liệu cá nhân trong nội dung)"
+  }
+ ]
+}

@@ -30,8 +30,9 @@ def check_source(spec: dict, **context) -> None:
 
 def source_spec(dag_id: str, members: list) -> dict:
     ids = {dep for n in members for dep in n["depends_on"]["nodes"] if dep.startswith("source.") and ".src_ioc__" in dep}
-    # source id: source.<project>.src_ioc__<schema>.<bảng>
-    sources = sorted([i.split(".")[2].removeprefix("src_ioc__"), i.split(".")[3]] for i in ids)
+    # source id: source.<project>.src_ioc__<schema>.<bảng>; tên schema THẬT lấy từ manifest (schema 'kho-ioc' có id 'src_ioc__kho_ioc')
+    real = {k: v["schema"] for k, v in json.loads(groups.MANIFEST.read_text())["sources"].items()}
+    sources = sorted([real.get(i, i.split(".")[2].removeprefix("src_ioc__")), i.split(".")[3]] for i in ids)
     flat = [n["name"].split("__", 1)[1] for n in members if n["name"].startswith("raw_bieu_so_lieu__")]
     return {"sources": sources, "flat_kho": sorted(flat)}
 

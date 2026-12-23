@@ -158,3 +158,20 @@ Cấu hình và cách hoạt động: [dong-bo-analytics-va-api-du-lieu.md](dong
   - Chưa có mart ngân sách trong file zip giao đối tác (nhóm `ngan_sach` đặt `export.enabled=false`).
 - **Lịch:** DAG `dong_bo_analytics` chạy `30 9,17 * * *` giờ VN (09:30 và 17:30). Token hết hạn 24 giờ: dán lúc khoảng 9h sáng là phủ cả hai lần trong ngày. Hết token thì bước kéo thử lại 3 lần cách 20 phút rồi báo lỗi, zip giữ bản cũ.
 - **Kiểm tra dashboard bằng mắt:** chưa làm được qua tự động hóa (mở tab mới bị trả về trang khác); xem tay ở http://127.0.0.1:8088/superset/dashboard/ioc-d8/.
+
+## 12. Đổi sang dump mới (22/12) và mở rộng độ phủ nguồn
+
+**Quy trình đổi DB (đã chạy thật, ~10 phút, không tính nạp lại luồng):**
+1. `sftp ... get` bản dump mới nhất (chỉ `ls`/`get`, SFTP chỉ đọc); `pg_restore --no-owner -j4` vào DB tạm `ioc_laocai_dNN` trong `ioc-laocai-pg18`.
+2. So cột/số dòng với DB đang chạy (bản 22/12 so với 16/12: cột mới 480, không xóa/đổi kiểu cột nào; 22 bảng mới; 202 bảng đổi số dòng, 3 bảng giảm).
+3. Tắt CDC (`setup-cdc-ioc-laocai.sh off`), đổi tên DB (`ioc_laocai` -> `_d16`, DB tạm -> `ioc_laocai`), chạy `post_restore_sanitize.sql`, sửa `infinity` ở `ioc_dieu_hanh.nhiem_vu.han_hoan_thanh` (2 dòng -> `9999-12-31`), cấp quyền `dwh_reader`, bật lại CDC và reset offset Debezium (connector source `FAILED` nếu không reset).
+4. **Sau đổi DB, bảng trạng thái CDC còn dòng của DB cũ** (snapshot mới chỉ phát sự kiện `r`, không có `d` cho dòng đã bị xóa ở bản mới): đối chiếu `cdc_recon_all` báo FAIL (report_row +251, report_cell +3.506). Cách xử lý đã dùng: `delete from iceberg.raw.cdc_state_ioc_public__<bảng> where id not in (select id from src_ioc.public.<bảng>)` rồi chạy lại đối chiếu -> 4/4 RECON OK. Trino không nhận bí danh trong `DELETE`.
+
+**Mở rộng độ phủ (cover hết) - cách làm:**
+- `scripts/tools/discover-extra-raw.py` quét DB nguồn (chỉ đọc), sinh `scripts/tools/lakehouse-extra-raw.json` + `infra/postgres/grant-extra-schemas.sql` (cấp `SELECT` theo cột cho `dwh_reader`).
+- `generate-dbt-lakehouse-raw.py` tự đọc json này, sinh `raw_<schema>__<bảng>.sql` + `_sources.yml` (594 model raw), DAG `ingest_raw_<schema>` tự sinh theo manifest (51 DAG). Chạy lại khi có dump mới: discover -> áp SQL quyền -> generate -> `dbt parse` -> `check-dag-coverage.py`.
+- **Cố ý KHÔNG nạp** (có lý do trong `bo_qua` của json): bảng sao lưu `_bk_*`/`bak_*`/tmp; bảng ASP.NET + tài khoản; phiên đăng nhập/token; tệp đính kèm (`*_tep`, `minh_chung`, `platform_file`); nhật ký (`*_log`, `*nhat_ky`); cấu hình hệ thống/nguồn dữ liệu/tài khoản; `asxh_*` (an sinh xã hội, dữ liệu cá nhân công dân). Cột cá nhân/bí mật/nhị phân bị loại theo tên cột (CCCD, điện thoại, email, họ tên, mật khẩu, token, địa chỉ nhà...). Hiện: 48 schema, 478 bảng, 136 bảng có cột bị loại, 14 kho biểu phẳng mới, 182 bảng bỏ qua.
+- **Schema có dấu gạch ngang (`kho-ioc`):** model/DAG dùng tên `kho_ioc`; `schema:` trong source giữ tên thật. DAG `ingest_raw_*` phải lấy tên schema THẬT từ manifest (`lakehouse_ingest_raw.source_spec`), nếu không bước `kiem_tra_nguon` báo "không thấy bảng nguồn".
+- **Pool `dbt_heavy` chỉ 2 slot** (RAM): 51 DAG ingest chạy tuần tự, mất vài giờ lần đầu.
+
+**Giả lập CDC (luồng C):** `scripts/demo/demo.sh c all` (WSL). Bước 3 từng "KHÔNG" vì đọc topic bằng `-o @thời_điểm:end` + `timeout` làm WSL nuốt đầu ra; đã đổi sang `-o -200 -n 200` (tự thoát). Dọn dòng demo: `demo.sh reset c`.

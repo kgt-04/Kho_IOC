@@ -89,7 +89,8 @@ c_su_kien_redpanda() {
   c_load || return 1
   local i out
   for i in $(seq 1 30); do
-    out=$(timeout 20 docker exec ioc-redpanda rpk topic consume "$C_TOPIC" -o "@$((C_MS - 60000)):end" -f '%o\t%v\n' 2>/dev/null \
+    # đọc 200 bản tin cuối rồi TỰ thoát (-n): không phụ thuộc timeout + đường ống docker.exe (WSL nuốt đầu ra khi bị kill)
+    out=$(timeout 60 docker exec ioc-redpanda rpk topic consume "$C_TOPIC" -o -200 -n 200 -f '%o\t%v\n' 2>/dev/null \
       | grep -E "$C_UPD|$C_DEL|$C_NEW" | python3 -c '
 import json,sys
 for line in sys.stdin:

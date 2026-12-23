@@ -38,6 +38,29 @@ sources:
       - name: dl_gia_tri
       - name: dl_canh_bao
       - name: dl_bo
+      - name: dl_ban_ghi
+      - name: dl_phieu
+      - name: ioc_site_don_vi
+      - name: ioc_site_don_vi_gan
+      - name: ioc_site_screen
+      - name: ioc_site_thiet_lap
+      - name: ioc_so_lieu_trang_ghi_de
+      - name: ioc_so_lieu_trang_lich_su
+      - name: ioc_so_lieu_trang_lien_ket
+      - name: ioc_so_lieu_trang_lien_ket_lich_su
+      - name: khcn_bao_cao
+      - name: khcn_bao_cao_phien_ban
+      - name: platform_module_state
+      - name: platform_thong_bao
+      - name: report_bc_flow
+      - name: report_canh_bao_cai_dat
+      - name: report_form_config
+      - name: report_khao_sat_han_nop
+      - name: report_static
+      - name: report_workflow
+      - name: report_workflow_assignment
+      - name: ttcntt_bao_cao
+      - name: ttcntt_bao_cao_phien_ban
   - name: src_ioc__phuonglaocai
     database: src_ioc
     schema: phuonglaocai
@@ -48,6 +71,7 @@ sources:
       - name: report_cell
       - name: report_cell_change
       - name: report_version
+      - name: report_static
   - name: src_ioc__xatranyen
     database: src_ioc
     schema: xatranyen
@@ -58,6 +82,7 @@ sources:
       - name: report_cell
       - name: report_cell_change
       - name: report_version
+      - name: report_static
   - name: src_ioc__khcnbc
     database: src_ioc
     schema: khcnbc
@@ -68,6 +93,7 @@ sources:
       - name: report_cell
       - name: report_cell_change
       - name: report_version
+      - name: report_static
   - name: src_ioc__snnmt
     database: src_ioc
     schema: snnmt
@@ -78,6 +104,7 @@ sources:
       - name: report_cell
       - name: report_cell_change
       - name: report_version
+      - name: report_static
   - name: src_ioc__syt
     database: src_ioc
     schema: syt
@@ -88,6 +115,7 @@ sources:
       - name: report_cell
       - name: report_cell_change
       - name: report_version
+      - name: report_static
   - name: src_ioc__tinh_uy
     database: src_ioc
     schema: tinh_uy
@@ -105,6 +133,21 @@ sources:
       - name: tu_so_lieu
       - name: tu_van_ban
       - name: tu_van_ban_chi_tieu
+      - name: tu_bai_nop
+      - name: tu_bai_nop_y_kien
+      - name: tu_bao_cao_th
+      - name: tu_bao_cao_th_phien_ban
+      - name: tu_cai_dat
+      - name: tu_chi_tieu_chu_yeu
+      - name: tu_de_cuong_giao
+      - name: tu_de_cuong_muc
+      - name: tu_don_doc
+      - name: tu_ke_hoach_dieu_chinh
+      - name: tu_mau_bao_cao
+      - name: tu_phan_cong_lich_su
+      - name: tu_so_lieu_lich_su
+      - name: tu_thong_bao
+      - name: tu_thong_bao_nguoi_nhan
   - name: src_ioc__skhcn
     database: src_ioc
     schema: skhcn
@@ -114,6 +157,15 @@ sources:
       - name: phan_cong
       - name: so_lieu
       - name: ke_hoach
+      - name: bieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
   - name: src_ioc__ioc_dean_xhcn
     database: src_ioc
     schema: ioc_dean_xhcn
@@ -125,6 +177,13 @@ sources:
       - name: xh_ke_hoach
       - name: xh_bao_cao
       - name: xh_moc
+      - name: de_an_bao_cao
+      - name: de_an_moc
+      - name: de_an_phan_quyen
+      - name: de_an_y_kien
+      - name: xh_bao_cao_lich_su
+      - name: xh_don_doc
+      - name: xh_ke_hoach_lich_su
   - name: src_ioc__ioc_dieu_hanh
     database: src_ioc
     schema: ioc_dieu_hanh
@@ -132,6 +191,7 @@ sources:
       - name: danh_muc
       - name: nhiem_vu
       - name: phan_anh
+      - name: cap_xa_thiet_lap
   - name: src_ioc__ioc_stc_bieu
     database: src_ioc
     schema: ioc_stc_bieu
@@ -143,3 +203,573 @@ sources:
       - name: cd_cau
       - name: cd_doan_tuyen
       - name: cd_tuyen_duong
+  - name: src_ioc__bao_cao_tm
+    database: src_ioc
+    schema: bao_cao_tm
+    tables:
+      - name: bctm_bao_cao
+      - name: bctm_cai_dat
+      - name: bctm_lien_ket
+      - name: bctm_mau
+      - name: bctm_muc
+      - name: bctm_phien_ban
+  - name: src_ioc__bqlkcnbc
+    database: src_ioc
+    schema: bqlkcnbc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__bqlkcnct
+    database: src_ioc
+    schema: bqlkcnct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__bqlkktbc
+    database: src_ioc
+    schema: bqlkktbc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__bqlkktct
+    database: src_ioc
+    schema: bqlkktct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__cap_tren
+    database: src_ioc
+    schema: cap_tren
+    tables:
+      - name: bai
+      - name: lich_su
+      - name: nguoi_duyet
+      - name: tep
+  - name: src_ioc__catbc
+    database: src_ioc
+    schema: catbc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__catct
+    database: src_ioc
+    schema: catct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__hq7bc
+    database: src_ioc
+    schema: hq7bc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__hq7ct
+    database: src_ioc
+    schema: hq7ct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__kho_ioc
+    database: src_ioc
+    schema: kho-ioc
+    tables:
+      - name: cd_cau
+      - name: cd_doan_tuyen
+      - name: cd_tuyen_duong
+      - name: nhat_ky_hut
+      - name: sct_cua_hang_xang_dau
+      - name: sct_san_luong_xang_dau
+      - name: skhcn_chuyen_gia_tk
+      - name: skhcn_dmst_tk
+      - name: skhcn_du_an_khcn_dmst_cds_tk
+      - name: skhcn_ha_tang_buu_chinh_tk
+      - name: skhcn_iso_tk
+      - name: skhcn_ma_dinh_danh_co_quan_tk
+      - name: skhcn_mang_truyen_slcd_tk
+      - name: skhcn_nhan_luc_cntt
+      - name: skhcn_nvkh_tk
+      - name: skhcn_sang_kien_tk
+      - name: skhcn_thu_dien_tu_tk
+      - name: skhcn_to_chuc_khcn_tk
+      - name: skhcn_tram_bts_tk
+      - name: skhcn_trang_thiet_bi_cntt_tk
+      - name: snnmt_ocop
+      - name: snv_thon_to
+      - name: tsc_bien_dong
+      - name: tsc_hao_mon_khau_hao
+      - name: tsc_kiem_ke
+      - name: tsc_tai_san
+  - name: src_ioc__nq57
+    database: src_ioc
+    schema: nq57
+    tables:
+      - name: bao_cao
+      - name: bao_cao_van_ban
+      - name: cai_dat
+      - name: de_an_bao_cao
+      - name: de_an_nhiem_vu
+      - name: ket_qua_san
+      - name: lich_su
+      - name: nhiem_vu
+      - name: nq35_nhiem_vu
+      - name: van_ban
+      - name: van_ban_nhiem_vu
+  - name: src_ioc__sctbc
+    database: src_ioc
+    schema: sctbc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__sctct
+    database: src_ioc
+    schema: sctct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__sdttgbc
+    database: src_ioc
+    schema: sdttgbc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__sdttgct
+    database: src_ioc
+    schema: sdttgct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__sgdbc
+    database: src_ioc
+    schema: sgdbc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__sgdct
+    database: src_ioc
+    schema: sgdct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__sngvbc
+    database: src_ioc
+    schema: sngvbc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__sngvct
+    database: src_ioc
+    schema: sngvct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__snnmtct
+    database: src_ioc
+    schema: snnmtct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__snvbc
+    database: src_ioc
+    schema: snvbc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__snvct
+    database: src_ioc
+    schema: snvct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__stcct
+    database: src_ioc
+    schema: stcct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__stpbc
+    database: src_ioc
+    schema: stpbc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__stpct
+    database: src_ioc
+    schema: stpct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__svhbc
+    database: src_ioc
+    schema: svhbc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__svhct
+    database: src_ioc
+    schema: svhct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__sxdbc
+    database: src_ioc
+    schema: sxdbc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__sxdct
+    database: src_ioc
+    schema: sxdct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__sytct
+    database: src_ioc
+    schema: sytct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__thuebc
+    database: src_ioc
+    schema: thuebc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__thuect
+    database: src_ioc
+    schema: thuect
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__tkebc
+    database: src_ioc
+    schema: tkebc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__tkect
+    database: src_ioc
+    schema: tkect
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__tttbc
+    database: src_ioc
+    schema: tttbc
+    tables:
+      - name: report_cell
+      - name: report_cell_change
+      - name: report_form
+      - name: report_row
+      - name: report_sheet
+      - name: report_static
+      - name: report_version
+  - name: src_ioc__tttct
+    database: src_ioc
+    schema: tttct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
+  - name: src_ioc__vpubct
+    database: src_ioc
+    schema: vpubct
+    tables:
+      - name: bieu
+      - name: chi_tieu
+      - name: fact_data_model
+      - name: giam_sat_cai_dat
+      - name: han_nop
+      - name: ke_hoach
+      - name: ke_hoach_lich_su
+      - name: ky_khoa
+      - name: nhom
+      - name: phan_cong
+      - name: so_lieu
+      - name: so_lieu_lich_su
+      - name: thong_bao
+      - name: thong_bao_nguoi_nhan
