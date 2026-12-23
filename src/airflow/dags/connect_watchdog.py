@@ -31,12 +31,17 @@ def watch():
     statuses = w.fetch_statuses(CONNECT_URL)  # Connect không trả lời -> task lỗi (retry nhẹ), không báo RESOLVED giả
     to_restart = []
     new, events = w.step(statuses, state, lambda n, t: to_restart.append((n, t)), now)
-    w.persist(events, new["firing"], now)  # DB lỗi -> raise trước khi restart/đổi state
+    # Việc chính (tự khởi động lại connector FAILED) KHÔNG được phụ thuộc DB cảnh báo IoT: restart trước, ghi cảnh báo sau.
     for name, tid in to_restart:
         try:
             w.restart_connector_failed(CONNECT_URL, name) if tid is None else w.restart_task(CONNECT_URL, name, tid)
         except Exception as e:  # noqa: BLE001 - lần sau thử tiếp (đã tính vào bộ đếm)
             log.error("Restart %s/%s lỗi: %s", name, tid, e)
+    try:
+        w.persist(events, new["firing"], now)
+    except Exception as e:  # noqa: BLE001 - DB IoT chưa dựng/lỗi: KHÔNG lưu state để lần sau phát lại sự kiện, tránh báo RESOLVED giả
+        log.error("Không ghi được cảnh báo vào DB IoT (%s); giữ nguyên state, lần sau thử lại", e)
+        return
     notify(events)
     Variable.set(STATE_KEY, json.dumps(new))
     log.info("connect_watchdog: %d connector, %d FAILED, %d restart, %d sự kiện", len(statuses), len(new["firing"]),

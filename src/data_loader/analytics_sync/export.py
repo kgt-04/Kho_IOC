@@ -19,7 +19,7 @@ ROOT = Path(os.environ.get("DATA_DIR", "/data")) / "export"
 KEEP_VERSIONS = 60
 CONTACT = re.compile(r"dien_thoai|sdt|email|thu_dien_tu")
 # Cột định danh cá nhân: LUÔN bỏ khỏi bản xuất (họ tên và CCCD bí thư/trưởng thôn, người đại diện, chủ cơ sở, giám đốc, hiệu trưởng, người quản lý...).
-# Bản xuất mở cho bên ngoài, còn bảng raw trong lakehouse giữ nguyên đủ cột (chỉ nội bộ). Nhóm cần bỏ thêm (vd. địa chỉ hộ kinh doanh) khai `export.exclude_columns`.
+# Bảng raw trong lakehouse CŨNG không ghi các cột này (lakeio.SENSITIVE, cùng quy tắc). Nhóm cần bỏ thêm khỏi bản xuất (vd. địa chỉ hộ kinh doanh) khai `export.exclude_columns`.
 PERSON = re.compile(r"cccd|dinh_danh|ho_va_ten|ho_ten|nguoi_dai_dien|chu_co_so|ten_chu|chu_dau_tu|chu_so_huu|nguoi_su_dung|nguoi_lien_he|"
                     r"bi_thu_chi_bo|truong_thon|giam_doc|hieu_truong|nguoi_quan_ly|can_bo_phu_trach|so_nha|fax")
 

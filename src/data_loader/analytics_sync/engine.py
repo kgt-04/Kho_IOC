@@ -143,7 +143,7 @@ def sync_table(client, st, cur, group, alias, db_id, t, mode, merge=None) -> boo
         msg = ("đã tải kiểm tra, nội dung không đổi" if kind == "unchanged" else "dấu vân tay đổi nhưng nội dung từng dòng không đổi") + f" ({len(rows)} dòng)"
         st.log(kind, msg, alias, name, verified=True, **fp)
         return False
-    cols = lakeio.columns(rows)
+    cols = lakeio.safe_columns(lakeio.columns(rows))     # raw không chứa cột cá nhân (email, điện thoại, họ tên, CCCD, ...)
     lakeio.ensure(cur, lake_name, cols)
     have = lakeio.existing(cur, lake_name, [h for _, h in added]) if prev else set()   # lần trước ghi dở (chưa kịp cập nhật state): bỏ dòng đã có
     fresh = [(r, h) for r, h in added if h not in have]

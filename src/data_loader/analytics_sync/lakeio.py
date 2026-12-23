@@ -3,6 +3,7 @@ _row_hash, _first_seen_at, _deleted_at. Chỉ CHÈN dòng mới và ĐÁNH DẤU
 trước khi chèn luôn loại các hash đã có trong bảng.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -32,6 +33,17 @@ def columns(rows) -> dict:
     return out
 
 
+# Cột liên hệ/định danh cá nhân: KHÔNG ghi vào raw (test gov assert_no_pii_columns chặn core_silver_dwh nếu raw có cột trong sổ PII).
+# Cùng quy tắc với bản xuất (export.CONTACT + export.PERSON). Dòng vẫn được băm trên NỘI DUNG ĐỦ nên dò đổi/xóa dòng không ảnh hưởng.
+SENSITIVE = re.compile(r"dien_thoai|sdt|email|thu_dien_tu|cccd|dinh_danh|ho_va_ten|ho_ten|nguoi_dai_dien|chu_co_so|ten_chu|chu_dau_tu|chu_so_huu|"
+                       r"nguoi_su_dung|nguoi_lien_he|bi_thu_chi_bo|truong_thon|giam_doc|hieu_truong|nguoi_quan_ly|can_bo_phu_trach|so_nha|fax")
+
+
+def safe_columns(cols: dict) -> dict:
+    """Bỏ cột cá nhân khỏi {tên gốc: tên an toàn} trước khi tạo/ghi bảng raw."""
+    return {k: v for k, v in cols.items() if not SENSITIVE.search(v)}
+
+
 def exists(cur, name: str) -> bool:
     schema, tbl = name.replace('"', "").split(".")[1:]
     return bool(lake.q(cur, f"select 1 from iceberg.information_schema.tables where table_schema='{schema}' and table_name='{tbl}'"))
@@ -43,6 +55,9 @@ def ensure(cur, name: str, cols: dict):
         lake.q(cur, f'create table {name} ({defs}, _row_hash varchar, _first_seen_at timestamp(6) with time zone, _deleted_at timestamp(6) with time zone)')
         return
     have = {r[0] for r in lake.q(cur, f"describe {name}")}
+    for c in sorted(h for h in have if SENSITIVE.search(h)):    # bảng nạp từ bản cũ còn cột cá nhân: gỡ để raw luôn sạch
+        lake.q(cur, f'alter table {name} drop column "{c}"')
+        have.discard(c)
     for c in cols.values():
         if c not in have:
             lake.q(cur, f'alter table {name} add column "{c}" varchar')

@@ -27,7 +27,11 @@ API đối tác iot.ccam.io.vn ──(qua gateway, có nhật ký)──▶ poll
 | `iot_alerts` (5 phút) | 8 luật cảnh báo chạy SQL trên TimescaleDB; trạng thái ở Airflow Variable `iot_alerts_state` (không báo lại khi không đổi, báo khôi phục khi hết vi phạm); ghi `alert_events`/`alert_state`, log `IOT_ALERT`, POST webhook nếu có |
 | `connect_watchdog` (5 phút) | restart task Kafka Connect FAILED (tối đa 3 lần liên tiếp) |
 
-Khởi động: `docker compose --profile iot up -d`. Thiếu khóa thì `mart_moi_truong` lỗi (dashboard môi trường trống), lineage IoT trong OM bị bỏ qua.
+Khởi động (không gồm camera): `docker volume create station-pipeline_pgdata` (volume `external`, máy mới chưa có; DB tự khởi tạo ở lần đầu) rồi `docker compose --profile iot up -d iot-db iot-db-policy iot-poller iot-viewer` (~0,9 GB RAM).
+Đường lạnh cần đăng ký connector một lần: `PUT http://kafka-connect:8083/connectors/iceberg-sink-iot-stations-raw/config` với `infra/cdc/connectors/iceberg-sink-iot-stations-raw.json` (`${env:...}` do Connect tự thay).
+Khóa: `IOT_PARTNER_KEY` trong `.env`; thử `curl -H "X-Partner-Key: <khóa>" https://iot.ccam.io.vn/v1/open/stations/<mã trạm>`. Poller đi qua gateway `/iot-partner/`. Hiện có 1 trạm `CENVI-LC-DUSTROID-01` (7 chỉ số).
+Thiếu khóa/DB thì `mart_moi_truong` lỗi (dashboard môi trường trống), `iot_alerts` lỗi `could not translate host name "iot-db"`, lineage IoT trong OM bị bỏ qua.
+**Biến môi trường của shell ghi đè `.env` khi chạy `docker compose`**: nếu poller báo 401, kiểm `docker exec ioc-iot-poller sh -c 'printf %s "$PARTNER_KEY" | wc -c'` (khóa thật dài 57).
 
 ## Camera
 

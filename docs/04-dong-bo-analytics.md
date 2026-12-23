@@ -6,6 +6,7 @@ Nguồn: `analytics.laocai.gov.vn` (API, **chỉ đọc**, cần token của m�
 
 `analytics_sync/watchlist.json`: 10 nhóm, 37 CSDL cấp tỉnh (chợ, cầu đường, an toàn thực phẩm, xăng dầu, hạ tầng, địa giới, thiên tai, du lịch văn hóa, cơ sở xã hội, sản phẩm khu công nghiệp) = 154 bảng, ~103 nghìn dòng; cộng thu và chi ngân sách theo xã/phường (~199 CSDL xã gom bằng `database_prefixes`, ~1.584 bảng).
 
+- **Raw không chứa cột cá nhân** (email, điện thoại, họ tên, CCCD, người đại diện, giám đốc/hiệu trưởng, số nhà, fax...): `lakeio.safe_columns` lọc khi nạp, `lakeio.ensure` tự gỡ cột cũ còn sót. Test `assert_no_pii_columns` chặn `core_silver_dwh` nếu raw có cột trong sổ PII. Dòng vẫn băm trên nội dung đủ nên dò đổi/xóa không ảnh hưởng.
 - Chỉ giữ **bản mới nhất** (`keep_deleted: false`): dòng bị sửa/xóa ở nguồn bị thay/xóa hẳn, không giữ lịch sử.
 - **Không lấy** CSDL dữ liệu cá nhân (khai sinh/khai tử, hộ tịch, khám chữa bệnh, người có công, cán bộ, hội viên, ...); test báo lỗi nếu ai thêm nhầm. Không có bản đồ điểm hộ kinh doanh ATTP.
 - Chưa lấy ~4.185 CSDL nhân theo từng xã ngoài ngân sách.

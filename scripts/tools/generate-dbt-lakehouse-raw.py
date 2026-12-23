@@ -119,6 +119,8 @@ def main() -> None:
             src.append(f"      - name: {tl}")
             excl = [c.lower() for c in EXCLUDE.get((schema, t), [])]
             key = pks.get(f"{schema}.{t}", [])
+            if any(k.lower() in excl for k in key):     # khóa chứa cột bị loại (vd. cap_tren.nguoi_duyet.user_name): đích không có cột này -> bỏ so mẫu theo khóa, chỉ đối chiếu số dòng và checksum
+                key = []
             ref = f"source('src_ioc__{sn}', '{tl}')"
             body = table_model(f"{sn}__{tl}", ref, excl, key, modes.get(f"{schema}.{t}"))
             (OUT / f"raw_{sn}__{tl}.sql").write_text(body, encoding="utf-8")

@@ -53,7 +53,11 @@ Danh sách đầy đủ: `data/tai-khoan/TAI-KHOAN-DANG-NHAP-UAT.docx` (mật kh
 | Lỗi khi nạp `han_hoan_thanh` | giá trị `infinity` | đổi `9999-12-31` ở nguồn UAT |
 | `UNSAFE_LEGACY_RENEGOTIATION` khi crawl | TLS cũ của site | đã cho phép trong `analytics_crawler/client.py` |
 | Cổng 8090/12535 không trả lời từ host | Docker Desktop mất port-forward | `docker restart ioc-gateway ioc-seaweedfs-admin` |
-| `mart_moi_truong` lỗi | chưa có dữ liệu IoT | cần `IOT_PARTNER_KEY` |
+| `mart_moi_truong` lỗi | chưa có dữ liệu IoT | dựng IoT theo [06](06-file-iot-camera.md), chờ vài chu kỳ rồi chạy lại |
+| `core_silver_dwh` lỗi `assert_no_pii_columns` | raw `ext_sync__*` có cột cá nhân (email...) | đã lọc ở `lakeio.safe_columns`; bảng cũ tự được gỡ cột ở lần `ensure` kế tiếp, hoặc `alter table ... drop column` |
+| `ingest_raw_cap_tren` lỗi `Column 'user_name' cannot be resolved` | khóa chính của bảng chứa cột bị loại | bộ sinh model bỏ khóa khi khóa chứa cột bị loại (đã sửa); sinh lại và chạy lại |
+| `connect_watchdog`/`iot_alerts` lỗi `iot-db` | chưa dựng IoT | dựng IoT; `connect_watchdog` nay vẫn restart connector khi không ghi được cảnh báo |
+| Poller IoT 401 dù `.env` đúng | biến môi trường shell ghi đè `.env` | bỏ biến (`Remove-Item Env:IOT_PARTNER_KEY`) rồi `up -d --force-recreate iot-poller` |
 
 ## Ghi chú còn mở
 
