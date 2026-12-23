@@ -10,6 +10,8 @@
 | 05:00–23:45 | `cdc_lam_moi` mỗi 15 phút |
 | **09:30, 17:30** | `dong_bo_analytics` (cần token mới của ngày) |
 | mỗi 5 phút | `trang_thai_he_thong`, `cdc_slot_watchdog`, `connect_watchdog`, `iot_alerts` |
+| mỗi 30 phút | `giam_sat_chat_luong`: đối chiếu mới nhất của mỗi bảng phải OK; không cột cá nhân theo tên cột; bảng CDC có đối chiếu gần đây (đỏ = có điểm không đạt, xem log `[LỖI]`) |
+| Chủ nhật 04:30 | `airflow_db_clean`: xóa lịch sử chạy Airflow cũ hơn 30 ngày (`AIRFLOW_DB_KEEP_DAYS`) |
 | mỗi 15 phút | đồng bộ trạng thái DAG vào OM (tác vụ Windows) |
 | mỗi 30 giây | poller IoT (khi bật) |
 
@@ -58,6 +60,13 @@ Danh sách đầy đủ: `data/tai-khoan/TAI-KHOAN-DANG-NHAP-UAT.docx` (mật kh
 | `ingest_raw_cap_tren` lỗi `Column 'user_name' cannot be resolved` | khóa chính của bảng chứa cột bị loại | bộ sinh model bỏ khóa khi khóa chứa cột bị loại (đã sửa); sinh lại và chạy lại |
 | `connect_watchdog`/`iot_alerts` lỗi `iot-db` | chưa dựng IoT | dựng IoT; `connect_watchdog` nay vẫn restart connector khi không ghi được cảnh báo |
 | Poller IoT 401 dù `.env` đúng | biến môi trường shell ghi đè `.env` | bỏ biến (`Remove-Item Env:IOT_PARTNER_KEY`) rồi `up -d --force-recreate iot-poller` |
+| `giam_sat_chat_luong` đỏ ở phép `cot_ca_nhan` | cột khớp mẫu nhạy cảm ở raw/silver/dwh/mart (mẫu `SENSITIVE` trong `src/data_loader/giam_sat_san_pham.py`) | bảng thật chứa dữ liệu cá nhân: xóa/gỡ cột. Cột lành tính trùng mẫu: thêm vào `APPROVED` kèm lý do. Test mẫu: `scripts/tests/test-giam-sat-san-pham.py` |
+| Bảng `raw.ext_analytics__*` còn sau luồng crawl (có `ho_va_ten` người có công) | lần crawl bị ngắt trước bước `drop_raw` | `python3 run_crawl_flow.py --verify` rồi `--purge` (xóa cả `crawl_silver`); không model dbt nào đọc chúng |
+| Cảnh báo đĩa trong `data/status/may-chu.json` khóa `dia` | ổ C: hoặc đĩa ảo WSL dưới 15% / 20 GB | dọn `docker system prune`, file dump cũ, DB tạm |
+| Task Airflow treo giữ slot pool `dbt_heavy` | không có giới hạn thời gian | `DEFAULT_ARGS.execution_timeout` = 2 giờ (task raw dài nhất đo được 364 giây) |
+| `demo.sh d` bước 1 FAIL dù poller gọi 200 | gateway ghi log JSON `"status":200`, kiểm tra cũ tìm `status=200` | đã sửa `flows/d-iot.sh` |
+| Script Python gọi `docker exec -e TRINO_PASSWORD` từ WSL lỗi `NullPointerException` (Trino CLI) | WSL không chuyển biến môi trường sang `docker.exe` | `export WSLENV="${WSLENV:+$WSLENV:}TRINO_PASSWORD"` trước khi chạy |
+| `demo.sh d` bước 7 báo "DB nóng và mart lệch" vài giá trị | poller nạp liên tục (30 giây/lần), mart trễ một chu kỳ sink so với DB nóng | không phải lỗi luồng; phép đối chiếu số dòng (`iot-recon-...py`) vẫn `[OK]`; chạy lại ngay sau `dbt run` để so |
 
 ## Ghi chú còn mở
 

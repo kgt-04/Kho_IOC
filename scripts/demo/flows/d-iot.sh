@@ -21,7 +21,7 @@ d_poller_api() {
   g=$(docker logs --since 3m ioc-gateway 2>&1 | grep '/iot-partner/' | tail -4 | d_mask)
   p=$(docker logs --since 3m ioc-iot-poller 2>&1 | grep 'chu kỳ' | tail -3 | d_mask)
   echo "$g"; echo "$p"
-  grep -q 'status=200' <<<"$g" && [ -n "$p" ] && ok "poller đang gọi API thành công trong 3 phút qua" || fail "không thấy lời gọi 200 trong 3 phút qua"
+  grep -qE '"status":200|status=200' <<<"$g" && [ -n "$p" ] && ok "poller đang gọi API thành công trong 3 phút qua" || fail "không thấy lời gọi 200 trong 3 phút qua"
 }
 
 d_timescale() {

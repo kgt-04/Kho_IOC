@@ -51,6 +51,20 @@ def ram_part():
     return {"tong_mb": info["MemTotal"], "con_lai_mb": info["MemAvailable"]}
 
 
+def dia_part():
+    """Dung lượng đĩa: ổ C: của Windows (qua /mnt/c) và đĩa ảo WSL (chứa volume Docker, S3, Postgres). Ngưỡng cảnh báo sớm."""
+    import shutil
+    out = {}
+    for ten, duong_dan in (("c_windows", "/mnt/c"), ("wsl_docker", "/")):
+        try:
+            u = shutil.disk_usage(duong_dan)
+        except OSError:
+            continue
+        out[ten] = {"tong_gb": round(u.total / 2**30, 1), "trong_gb": round(u.free / 2**30, 1), "trong_pct": round(100 * u.free / u.total, 1)}
+    canh_bao = [f"{k}: chỉ còn {v['trong_gb']} GB ({v['trong_pct']}%)" for k, v in out.items() if v["trong_pct"] < 15 or v["trong_gb"] < 20]
+    return {**out, "canh_bao": canh_bao}
+
+
 def om_part():
     om = importlib.import_module("om-api-client")
     cases = om.listing("/dataQuality/testCases?fields=testCaseResult,testDefinition")
@@ -69,7 +83,7 @@ def om_part():
 
 def main():
     doc = {"tao_luc": datetime.now(timezone.utc).isoformat(), "loi": {}}
-    for key, fn in (("container", docker_part), ("ram", ram_part), ("om", om_part)):
+    for key, fn in (("container", docker_part), ("ram", ram_part), ("dia", dia_part), ("om", om_part)):
         try:
             doc[key] = fn()
         except (Exception, SystemExit) as e:  # noqa: BLE001 - khối lỗi không chặn khối khác
@@ -79,6 +93,8 @@ def main():
     tmp.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, OUT)
     print("Đã ghi", OUT.name, "| container:", len(doc.get("container", [])), "| lỗi:", doc["loi"] or "không")
+    for c in doc.get("dia", {}).get("canh_bao", []):
+        print("CẢNH BÁO ĐĨA:", c)
 
 
 if __name__ == "__main__":

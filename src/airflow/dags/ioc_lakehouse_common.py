@@ -50,7 +50,10 @@ def alert_on_failure(context):
 
 
 # Thử lại 2 lần (delay 30s): phòng lỗi catalog Iceberg thoáng qua đã gặp ở spike pha 02
-DEFAULT_ARGS = {"retries": 2, "retry_delay": timedelta(seconds=30), "on_failure_callback": alert_on_failure}
+# execution_timeout 2 giờ: task treo không được giữ slot pool dbt_heavy (chỉ 2 slot) mãi. Đo 23/12: task raw dài nhất 364 giây,
+# bảo trì Iceberg ~150 giây, nên 2 giờ rất rộng nhưng vẫn chặn được treo thật.
+DEFAULT_ARGS = {"retries": 2, "retry_delay": timedelta(seconds=30), "on_failure_callback": alert_on_failure,
+                "execution_timeout": timedelta(hours=2)}
 # Pool giới hạn số task dbt chạy cùng lúc (RAM ~200 MB/task) NHƯNG không chặn task nhẹ (iot_alerts, connect_watchdog...) vốn dùng default_pool.
 # Pool tạo idempotent trong entrypoint.sh (`airflow pools set dbt_heavy 2`).
 DBT_POOL = "dbt_heavy"
