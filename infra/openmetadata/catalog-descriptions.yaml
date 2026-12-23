@@ -1,6 +1,6 @@
 # Mô tả tiếng Việt cho danh mục OpenMetadata. Sửa file này rồi chạy: python3 scripts/tools/om-enrich-catalog.py
 # Quy tắc: chỉ ghi vào chỗ ĐANG TRỐNG (không đè mô tả sửa tay trên giao diện); muốn ghi đè hết thêm --force.
-# Khóa bảng = <schema>.<bảng> trong catalog ioc-trino.iceberg. Nguồn: docs/guides/data-flow/05, 05b và mã SQL dbt.
+# Khóa bảng = <schema>.<bảng> trong catalog ioc-trino.iceberg. Nguồn: docs/02-silver-dwh-mart.md và mã SQL dbt.
 owner_team:
   name: doi-du-lieu
   displayName: Đội dữ liệu

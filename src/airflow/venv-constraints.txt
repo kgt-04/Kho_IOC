@@ -1,5 +1,5 @@
 # Ghim các gói phụ thuộc gián tiếp của venv công cụ (/opt/venv) về bản phát hành >= 2 tuần trước 01/12/2026
-# (quy ước ghim phiên bản, docs/guides/naming-conventions-lakehouse.md). Kiểm bằng ngày upload PyPI.
+# (quy ước ghim phiên bản, docs/README.md (mục Quy ước)). Kiểm bằng ngày upload PyPI.
 botocore==1.44.5
 babel==2.18.0
 certifi==2026.10.23

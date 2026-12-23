@@ -3,7 +3,7 @@
 (host) mới thấy: container đang chạy + RAM (docker), RAM máy, và tóm tắt OpenMetadata (test theo trạng thái, sự cố mở,
 chiều chất lượng, chứng nhận). Chỉ ĐỌC. Không in/ghi mật khẩu, token. Chạy:
   set -a; . ./.env; set +a; python3 scripts/tools/om-export-host-status.py
-Nên đặt cron 5 phút (xem docs/guides/trang-tinh-trang-he-thong.md); om-sync-all.sh cũng gọi ở cuối chuỗi.
+Nên đặt cron 5 phút (xem docs/07-giam-sat-om-superset.md); om-sync-all.sh cũng gọi ở cuối chuỗi.
 """
 import importlib
 import json

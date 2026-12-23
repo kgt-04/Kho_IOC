@@ -184,7 +184,7 @@ services:
       retries: 3
 
   # Cổng chia sẻ dữ liệu cho đội khác: đăng nhập, tải file, nhật ký vào/ra chống sửa. Chỉ stdlib, thư mục chia sẻ gắn CHỈ ĐỌC.
-  # Bật: docker compose --profile share up -d share-portal. Hướng dẫn mở ra ngoài an toàn: docs/guides/cong-chia-se-du-lieu.md
+  # Bật: docker compose --profile share up -d share-portal. Hướng dẫn mở ra ngoài an toàn: docs/09-chia-se-du-lieu.md
   share-portal:
     profiles: ["share"]
     image: python:3.12-alpine

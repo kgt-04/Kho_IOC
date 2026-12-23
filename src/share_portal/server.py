@@ -2,7 +2,7 @@
 """Cổng chia sẻ dữ liệu IOC: đăng nhập, xem danh sách file, tải file (có Range/tiếp tục tải), và NHẬT KÝ VÀO/RA chống sửa.
 Chỉ dùng thư viện chuẩn. Thư mục chia sẻ gắn CHỈ ĐỌC; app không có chức năng tải lên.
 
-Chạy server : python server.py                      (biến môi trường ở đầu file; xem docs/guides/cong-chia-se-du-lieu.md)
+Chạy server : python server.py                      (biến môi trường ở đầu file; xem docs/09-chia-se-du-lieu.md)
 Quản lý user : python server.py adduser TEN [--admin] [--team DOI] [--allow thu_muc1,thu_muc2 | --allow '*']
                python server.py passwd TEN | disable TEN | enable TEN | list
 Kiểm nhật ký : python server.py verify-log           (kiểm chuỗi băm, báo dòng nào bị sửa/xóa giữa chừng)

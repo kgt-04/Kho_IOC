@@ -5,8 +5,7 @@ Mọi nguồn đi qua gateway (giả lập WSO2), dữ liệu lưu dạng Iceber
 dbt chạy trên Trino, điều phối bằng Apache Airflow (Cosmos), phục vụ BI bằng Apache Superset (IoT xem bằng trang HTML trực tiếp). Có thêm luồng CDC (Debezium →
 Redpanda → Iceberg) và luồng IoT trạm quan trắc gần thời gian thực.
 
-Quyết định kiến trúc: [ADR-004](docs/adr/adr-004-openmetadata-bo-landing-hop-sftp-tam.md)
-Kiến trúc chi tiết: [system-architecture.md](docs/architecture/system-architecture.md) · Hạ tầng: [ha-tang-hien-tai.md](docs/architecture/ha-tang-hien-tai.md)
+Tài liệu các luồng: [docs/README.md](docs/README.md)
 Kế hoạch các pha: [plans/261201-1002-lakehouse-target-architecture](plans/261201-1002-lakehouse-target-architecture/plan.md)
 
 ## 1. Kiến trúc tóm tắt
@@ -131,7 +130,7 @@ python3 scripts/tools/generate-dbt-lakehouse-raw.py
 ```
 
 Khôi phục dump UAT: `./scripts/tools/check_checksums.sh` rồi `./scripts/ops/restore_uat_db.sh`
-(chi tiết: [runbook_uat_restore.md](docs/guides/runbook_uat_restore.md)).
+(chi tiết: [docs/00-trien-khai.md](docs/00-trien-khai.md)).
 
 ## 5. Quy tắc an toàn
 
@@ -140,13 +139,5 @@ Khôi phục dump UAT: `./scripts/tools/check_checksums.sh` rồi `./scripts/ops
 - Không commit `.env`, `infra/trino/secrets/`, `*.dump`, `*.tgz`, dữ liệu `data/inbox/`.
 
 ## 6. Tài liệu
-
-- Kiến trúc: [system-architecture.md](docs/architecture/system-architecture.md) · [ADR-004](docs/adr/adr-004-openmetadata-bo-landing-hop-sftp-tam.md)
-- Hạ tầng: [ha-tang-hien-tai.md](docs/architecture/ha-tang-hien-tai.md)
-- **Theo dõi dữ liệu trong OpenMetadata** (chiều chất lượng, chứng nhận, KPI nháp, Insights): [dung-openmetadata-de-theo-doi.md](docs/guides/dung-openmetadata-de-theo-doi.md)
-- **Trang tình trạng hệ thống** (tiếng Việt, http://127.0.0.1:8090/trang-thai/): [trang-tinh-trang-he-thong.md](docs/guides/trang-tinh-trang-he-thong.md)
-- **Pipeline đêm (cấu trúc, kiểm tra từng bước)**: [pipeline-dem-chia-nho-va-cach-kiem-tra.md](docs/guides/pipeline-dem-chia-nho-va-cach-kiem-tra.md)
-- **Luồng pipeline đêm**: [luong-lakehouse-daily.md](docs/guides/luong-lakehouse-daily.md)
-- Xử lý dữ liệu raw → mart: [05](docs/guides/data-flow/05-xu-ly-du-lieu-raw-den-mart.md) · [05b](docs/guides/data-flow/05b-xu-ly-du-lieu-dwh-dq-mart.md)
-- Camera: [camera-connection-troubleshooting.md](docs/guides/camera-connection-troubleshooting.md)
-- Schema nguồn: [docs/reference/](docs/reference/) · khôi phục nguồn UAT: [runbook_uat_restore.md](docs/guides/runbook_uat_restore.md)
+- Từng luồng (batch, silver/dwh/mart, CDC, đồng bộ analytics, crawl, file/IoT/camera, giám sát, vận hành, chia sẻ dữ liệu): [docs/README.md](docs/README.md)
+- Schema nguồn: [docs/reference/](docs/reference/)

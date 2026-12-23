@@ -1,4 +1,4 @@
-"""DAG dong_bo_analytics: đồng bộ TĂNG DẦN dữ liệu theo dõi từ analytics.laocai.gov.vn (xem src/data_loader/analytics_sync, docs/guides/dong-bo-analytics-va-api-du-lieu.md).
+"""DAG dong_bo_analytics: đồng bộ TĂNG DẦN dữ liệu theo dõi từ analytics.laocai.gov.vn (xem src/data_loader/analytics_sync, docs/04-dong-bo-analytics.md).
 
 Lịch: 09:30 và 17:00 hằng ngày (09:30 = sau khi dán token mới lúc 9h sáng) (giờ VN; đổi bằng biến SYNC_CRON). Mỗi lần chỉ 1 lời gọi/CSDL để so dấu vân tay; không đổi thì chỉ ghi nhật ký; có đổi mới tải bảng
 và ghi phần thay đổi vào raw.ext_sync__* và bản xuất cho API /data/v1/. Lúc 09:30 (SYNC_VERIFY_HOUR) chạy chế độ verify (tải đủ các bảng và so nội dung từng dòng).

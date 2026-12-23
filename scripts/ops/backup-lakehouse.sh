@@ -4,7 +4,7 @@
 #  1) pg_dump các DB quan trọng trong ioc-dwh-pg -> backups/lakehouse/<ngày-giờ>/*.dump (GIỮ n bản gần nhất)
 #  2) chép TĂNG DẦN các bucket S3 (lakehouse, backup) -> backups/lakehouse/s3/ (file Iceberg bất biến: chỉ chép file mới, không xóa bản cũ)
 # THỨ TỰ QUAN TRỌNG: dump catalog TRƯỚC, chép S3 SAU, để mọi file mà catalog nhắc tới đều có trong bản S3.
-# Đừng chạy trùng giờ bảo trì Iceberg (03:30). Khôi phục: xem docs/architecture/ha-tang-hien-tai.md mục 8.
+# Đừng chạy trùng giờ bảo trì Iceberg (03:30). Khôi phục: xem docs/08-van-hanh.md (mục Sao lưu).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 KEEP="${1:-7}"

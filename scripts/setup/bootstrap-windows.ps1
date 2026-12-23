@@ -49,4 +49,4 @@ if ($SkipUp) { Step 'Bo qua khoi dong (-SkipUp)'; return }
 Step 'Khoi dong stack'
 docker compose --env-file .env --profile lakehouse --profile orchestration --profile bi --profile cdc up -d --build
 docker compose ps --format 'table {{.Name}}\t{{.Status}}'
-Write-Host "Xong. Nap dump va chay DAG: xem docs/guides/runbook_uat_restore.md" -ForegroundColor Green
+Write-Host "Xong. Nap dump va chay DAG: xem docs/00-trien-khai.md" -ForegroundColor Green
