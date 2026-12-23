@@ -148,3 +148,13 @@ Cấu hình và cách hoạt động: [dong-bo-analytics-va-api-du-lieu.md](dong
 - Chưa có trong zip: thu/chi ngân sách theo xã (nhóm `ngan_sach` chưa bật xuất), IoT, camera. Cổng API 8491 và tunnel đã tạm gác (mục 9b), bảo mật làm sau.
 - Zip nằm trong `data\` nên không bị commit (đã gitignore). Token analytics hết hạn lúc 09:07 sáng 23/12; hết token thì lần đồng bộ lỗi và zip giữ bản cũ.
 
+
+## 11. Mart ngân sách theo xã và lịch hằng ngày (23/12)
+- **Dữ liệu:** thu và chi ngân sách của 99 xã, phường (16 bảng, khoảng 640 nghìn dòng) nạp vào `raw.ext_sync__thu_ns__*` và `raw.ext_sync__chi_ns__*`, mỗi bảng gom 99 xã bằng cột `nguon_xa`. Chỉ lấy bản theo xã, phường; không lấy bản cấp tỉnh (tổng hợp của các xã, 2,4 triệu dòng, có bảng quá `MAX_ROWS`; bật lại bằng `"include_toan_tinh": true` trong `watchlist.json`).
+- **Model dbt:** `silver.stg_analytics_ngan_sach_thu`, `silver.stg_analytics_ngan_sach_chi`, `mart_dia_ban.thu_ngan_sach` (xã, năm, tháng, cấp ngân sách, tỷ đồng) và `mart_dia_ban.chi_ngan_sach` (xã, năm, tháng, chỉ tiêu, cấp chỉ tiêu). Thuộc `tag:crawl` nên DAG `dong_bo_analytics` tự dựng lại sau mỗi lần đồng bộ. Dashboard "8. Địa bàn" có thêm 5 thẻ ngân sách.
+- **Cần lưu ý khi đọc số:**
+  - Thu là các khoản kết sổ theo ngày (đồng), có khoản âm do điều chỉnh; mart cộng theo tháng.
+  - Chi có cấp bậc: chỉ tiêu cấp 0 đã gồm các cấp con, đừng cộng các cấp với nhau. Tổng chi NSĐP 2026 trên dashboard (khoảng 40 nghìn tỷ cho 99 xã) lớn so với thu (khoảng 12 nghìn tỷ cấp tỉnh); chưa đối chiếu với nghiệp vụ, nên coi là số thô của nguồn cho đến khi có người kiểm.
+  - Chưa có mart ngân sách trong file zip giao đối tác (nhóm `ngan_sach` đặt `export.enabled=false`).
+- **Lịch:** DAG `dong_bo_analytics` chạy `30 9,17 * * *` giờ VN (09:30 và 17:30). Token hết hạn 24 giờ: dán lúc khoảng 9h sáng là phủ cả hai lần trong ngày. Hết token thì bước kéo thử lại 3 lần cách 20 phút rồi báo lỗi, zip giữ bản cũ.
+- **Kiểm tra dashboard bằng mắt:** chưa làm được qua tự động hóa (mở tab mới bị trả về trang khác); xem tay ở http://127.0.0.1:8088/superset/dashboard/ioc-d8/.
