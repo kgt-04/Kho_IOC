@@ -1,0 +1,27 @@
+[project]
+name = "cmc-ioc-uat"
+version = "0.1.0"
+description = "Môi trường Python riêng (uv) cho nền tảng dữ liệu Lakehouse IOC Lào Cai"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # dbt trên Trino + loader file (khớp /opt/venv trong src/airflow/Dockerfile)
+    "dbt-core==1.12.7",
+    "dbt-trino==1.12.0",
+    "trino==0.340.0",
+    "boto3==1.44.5",
+    "openpyxl==3.1.5",
+    "pyyaml==6.0.3",
+    # scripts/setup/generate-trino-secrets.py
+    "bcrypt",
+    # IoT trạm quan trắc + crawler
+    "httpx>=0.27",
+    "tenacity>=8.2",
+    "python-dotenv>=1.0",
+    "psycopg[binary]==3.2.3",
+    "confluent-kafka==2.6.1",
+    "fastapi==0.115.6",
+    "uvicorn[standard]==0.34.0",
+]
+
+[tool.uv]
+package = false

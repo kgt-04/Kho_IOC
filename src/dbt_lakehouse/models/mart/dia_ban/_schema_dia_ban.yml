@@ -9,3 +9,15 @@ models:
     columns:
       - name: so_co_so
         data_tests: [not_null]
+  - name: mart_dia_ban__diem
+    description: Lớp điểm tọa độ WGS84 (trạm BTS, cửa hàng xăng dầu, cầu, tài nguyên du lịch, điểm nguy cơ sạt lở) cho bản đồ.
+  - name: mart_dia_ban__xang_dau
+    description: Cửa hàng xăng dầu theo xã, phường (số cửa hàng, diện tích, cột bơm, chống sét).
+  - name: mart_dia_ban__bts
+    description: Trạm BTS theo xã, phường và nhà mạng (4G/5G, kiểm định hết hạn).
+  - name: mart_dia_ban__sat_lo
+    description: Điểm nguy cơ sạt lở theo xã, phường và mức độ, số hộ và nhân khẩu ảnh hưởng.
+  - name: mart_dia_ban__du_lich
+    description: Tài nguyên du lịch theo địa bàn và kiểu tài nguyên.
+  - name: mart_dia_ban__dan_cu
+    description: Thôn, tổ dân phố, số hộ, dân số theo xã, phường (đã khử trùng nguồn; không có diện tích vì nguồn lẫn đơn vị).

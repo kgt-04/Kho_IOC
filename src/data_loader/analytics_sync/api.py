@@ -43,16 +43,24 @@ def jwt_exp(token: str):
         return None
 
 
+def clean_secret(v):
+    """Bỏ BOM (\\ufeff), khoảng trắng, nháy khỏi token dán/chuyển qua đường ống. Một BOM đầu token làm mọi lời gọi lỗi
+    UnicodeEncodeError khi ghép header Authorization (đã xảy ra khi nạp token bằng PowerShell)."""
+    return v.replace("\ufeff", "").strip().strip("\"'").strip() if isinstance(v, str) else v
+
+
 def load_token() -> dict:
     try:
-        return json.loads(TOKEN_FILE.read_text(encoding="utf-8"))
+        d = json.loads(TOKEN_FILE.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return {}
+    return {k: clean_secret(v) if k in ("token", "refresh_token") else v for k, v in d.items()}
 
 
 def save_token(**fields) -> dict:
     """Ghi token (0600, nguyên tử). Chỉ ghi các trường có giá trị; giữ trường cũ còn lại."""
     SYNC_DIR.mkdir(parents=True, exist_ok=True)
+    fields = {k: clean_secret(v) if k in ("token", "refresh_token") else v for k, v in fields.items()}
     data = {**load_token(), **{k: v for k, v in fields.items() if v}, "saved_at": int(time.time())}
     tmp = TOKEN_FILE.with_suffix(".tmp")
     with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:

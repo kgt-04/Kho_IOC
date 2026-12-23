@@ -63,7 +63,7 @@ def put_product(name, spec, domain, inputs, outputs, assets, consumes=()):
 def domain_product(key, spec):
     marts = tables(f"mart_{key}")
     checks = tables("dq") if key == "chat_luong_du_lieu" else []  # bảng dq thuộc lĩnh vực chất lượng (om-assign-domains.py)
-    dash = om.call("GET", f"/dashboards/name/{spec['dashboard']}")
+    dash = om.call("GET", f"/dashboards/name/{om.dashboard_fqn(spec)}")
     # chart + dataset Superset nằm trên đường mart -> dataset -> chart -> dashboard
     extra = [(n["type"], n) for n in upstream(dash, "dashboard", 2) if n["type"] in ("dashboardDataModel", "chart")]
     ins = {}

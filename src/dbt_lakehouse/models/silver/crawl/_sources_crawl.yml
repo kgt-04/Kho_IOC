@@ -1,11 +1,23 @@
 version: 2
-# Bảng do loader crawl (src/data_loader/load_crawl.py) ghi. Model dùng chúng mang tag `crawl`: chỉ DAG nap_crawl_analytics dựng,
-# pipeline đêm không phụ thuộc (máy chưa crawl vẫn chạy bình thường).
+# Nguồn của dashboard "Địa bàn" nay là bảng raw.ext_sync__* do DAG dong_bo_analytics đồng bộ lúc 08:00 và 17:00 (chỉ giữ bản mới nhất,
+# cùng số dòng và cột với bản crawl tay cũ đã đối chiếu). Model dùng chúng mang tag `crawl`: dựng sau mỗi lần đồng bộ, pipeline đêm không phụ thuộc.
+# Ba bảng ext_analytics__* bên dưới là nguồn crawl tay (src/data_loader/load_crawl.py) cũ, giữ khai báo để DAG nap_crawl_analytics còn dùng được.
 sources:
   - name: crawl_analytics
     database: iceberg
     schema: raw
     tables:
+      - name: ext_sync__cho_mo__tbl_mo_thongtin_cho
+      - name: ext_sync__cau_mo__tbl_mo_thongtin_cauham_duongbo
+      - name: ext_sync__attp_mo__tbl_mo_antoanthucpham
+      - name: ext_sync__bts_mo__tbl_mo_trambts
+      - name: ext_sync__xd_mo__tbl_mo_thongtin_cuahang_xangdau
+      - name: ext_sync__tai_nguyen_dl__tk_ketquadieutratainguyendulich
+      - name: ext_sync__thang_canh_mo__tbl_mo_danhlam_thangcanh
+      - name: ext_sync__thu_ns__tk_thungansach_v4_thunsnn_capns
+      - name: ext_sync__chi_ns__tk_csdl_chingansach_chitieu
+      - name: ext_sync__sat_lo_mo__tbl_mo_thongtin_khuvuc_nguyco_satlo_luquet
+      - name: ext_sync__dgh_mo__tbl_mo_diagioihanhchinh
       - name: ext_analytics__csdl_mo_thong_tin_cho__tbl_mo_thongtin_cho
       - name: ext_analytics__csdl_mo_cau_ham_duong_bo__tbl_mo_thongtin_cauham_duongbo
       - name: ext_analytics__csdl_mo_an_toan_thuc_pham__tbl_mo_antoanthucpham
@@ -19,3 +31,26 @@ models:
     description: Cầu trên đường bộ, đã ép kiểu và tách tên xã (CSDL Mở - Cầu hầm đường bộ).
   - name: stg_analytics_attp
     description: Cơ sở thực phẩm, ĐÃ BỎ cột cá nhân (tên chủ cơ sở, tên cơ sở, điện thoại, địa chỉ).
+  - name: stg_analytics_xang_dau
+    description: Cửa hàng xăng dầu, 1 dòng/cửa hàng, đã bỏ liên hệ và địa chỉ.
+    columns:
+      - name: ten_cua_hang
+        data_tests: [not_null, unique]
+  - name: stg_analytics_bts
+    description: Trạm BTS (mã trạm, xã, nhà mạng, 4G/5G, hạn kiểm định).
+    columns:
+      - name: ma_tram
+        data_tests: [not_null, unique]
+  - name: stg_analytics_sat_lo
+    description: Điểm nguy cơ sạt lở đất, lũ quét (không có địa chỉ cụ thể).
+  - name: stg_analytics_du_lich
+    description: Tài nguyên du lịch (phân loại và địa bàn).
+  - name: stg_analytics_dan_cu
+    description: Thôn, tổ dân phố đang hoạt động (số hộ, dân số, diện tích), đã bỏ họ tên người.
+  - name: stg_dia_ban_diem
+    description: Lớp điểm tọa độ WGS84 đã làm sạch (đảo kinh/vĩ độ ngược, đổi VN2000 sang WGS84). Điểm không có tọa độ hợp lệ bị loại.
+    columns:
+      - name: vi_do
+        data_tests: [not_null]
+      - name: kinh_do
+        data_tests: [not_null]

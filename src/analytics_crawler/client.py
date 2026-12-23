@@ -6,9 +6,11 @@ metadata/search, data/filter) là truy vấn đọc; chỉ được gọi qua t�
 """
 import fcntl
 import logging
+import ssl
 import threading
 import time
 
+import certifi
 import httpx
 from urllib.parse import quote
 from tenacity import (before_sleep_log, retry, retry_if_exception_type, stop_after_attempt,
@@ -49,7 +51,10 @@ class ApiClient:
             raise SystemExit("Thiếu CRAWL_TOKEN trong .env (xem README)")
         self._set_token(token or config.TOKEN)
         self._last_refresh_try = -1e9
-        self._http = httpx.Client(base_url=config.BASE_URL, timeout=config.TIMEOUT_SEC)
+        # Máy chủ analytics dùng TLS cũ (renegotiation không an toàn): OpenSSL 3 mặc định từ chối -> bật cờ legacy, CHỈ cho client này.
+        ctx = ssl.create_default_context(cafile=certifi.where())   # cùng bộ CA với httpx mặc định (không dùng kho CA của hệ điều hành)
+        ctx.options |= getattr(ssl, "OP_LEGACY_SERVER_CONNECT", 0x4)
+        self._http = httpx.Client(base_url=config.BASE_URL, timeout=config.TIMEOUT_SEC, verify=ctx)
         self._lock = threading.Lock()
         self._auth_lock = threading.Lock()
         self._last_call = 0.0

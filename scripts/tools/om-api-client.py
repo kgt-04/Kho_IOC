@@ -39,6 +39,24 @@ def call(method: str, path: str, body=None, content_type="application/json", mis
         raise SystemExit(f"{method} {path}: HTTP {e.code} {e.read().decode()[:400]}")
 
 
+_dash_cache: dict = {}
+
+
+def dashboard_fqn(spec: dict) -> str:
+    """FQN dashboard Superset của một Data Product. Id Superset đổi theo lần dựng (15..21 trên máy chủ cũ, 1..7 khi dựng mới)
+    nên ưu tiên dò theo số thứ tự ở đầu tên ("1. Tiến độ ..."), rơi về `dashboard` (id cố định) nếu không có `dashboard_no`."""
+    no = spec.get("dashboard_no")
+    if no:
+        if not _dash_cache:
+            for d in listing("/dashboards?service=ioc-superset"):
+                head = (d.get("displayName") or "").split(".", 1)[0].strip()
+                if head.isdigit():
+                    _dash_cache[int(head)] = d["fullyQualifiedName"]
+        if no in _dash_cache:
+            return _dash_cache[no]
+    return spec["dashboard"]
+
+
 def listing(path: str) -> list[dict]:
     """Đọc hết các trang của một API danh sách."""
     out, after = [], ""

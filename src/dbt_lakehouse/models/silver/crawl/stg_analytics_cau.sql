@@ -14,5 +14,6 @@ select
     try_cast(chieu_dai as double)                             as chieu_dai_m,
     try_cast(vi_do as double)                                 as vi_do,
     try_cast(kinh_do as double)                               as kinh_do,
-    _loaded_at
-from {{ source('crawl_analytics', 'ext_analytics__csdl_mo_cau_ham_duong_bo__tbl_mo_thongtin_cauham_duongbo') }}
+    _first_seen_at                                            as _loaded_at   -- lần đầu thấy dòng này (đồng bộ 08:00/17:00 chỉ giữ bản mới nhất)
+from {{ source('crawl_analytics', 'ext_sync__cau_mo__tbl_mo_thongtin_cauham_duongbo') }}
+where _deleted_at is null

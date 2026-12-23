@@ -37,6 +37,8 @@ fi
 printf 'ioc:%s\n' "$(printf '%s' "$pw" | openssl passwd -apr1 -stdin)" > "$D/htpasswd"
 chmod 644 "$D/htpasswd"
 echo 'include /etc/nginx/https-server.conf;' > "$D/enable-https.conf"
+# Cổng HTTPS thứ hai CHỈ có /data/v1/ (host :8491): cổng nên mở ra ngoài, không kèm trang quản trị/tình trạng/upload như :8490.
+echo 'include /etc/nginx/https-data-server.conf;' > "$D/enable-https-data.conf"
 
 # Khóa nội bộ giữa Nginx và ingest-api cho cổng quản trị /quan-tri/ (giữ nguyên nếu đã có). Nginx gắn header X-Admin-Key,
 # ingest-api so với ADMIN_PROXY_KEY trong .env: container khác trong mạng docker không có khóa thì không gọi thẳng được.

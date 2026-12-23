@@ -6,5 +6,6 @@ select
     xa_phuong,
     try_cast(try(date_parse(ngay_cap_gcn_attp, '%d-%m-%Y')) as date)     as ngay_cap_gcn,
     try_cast(try(date_parse(ngay_het_han_gcn_attp, '%d-%m-%Y')) as date) as ngay_het_han_gcn,
-    _loaded_at
-from {{ source('crawl_analytics', 'ext_analytics__csdl_mo_an_toan_thuc_pham__tbl_mo_antoanthucpham') }}
+    _first_seen_at                                                       as _loaded_at   -- lần đầu thấy dòng này (đồng bộ 08:00/17:00 chỉ giữ bản mới nhất)
+from {{ source('crawl_analytics', 'ext_sync__attp_mo__tbl_mo_antoanthucpham') }}
+where _deleted_at is null

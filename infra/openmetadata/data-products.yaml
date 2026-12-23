@@ -21,28 +21,35 @@ products:
   tien_do_bieu:
     displayName: Tiến độ nộp và duyệt biểu
     dashboard: "ioc-superset.15"
+    dashboard_no: 1
     description: "Theo dõi các đơn vị đã nộp, đã duyệt hay bị trả lại biểu báo cáo; tra cứu số liệu đã duyệt. Dành cho người theo dõi tiến độ báo cáo."
   dieu_hanh:
     displayName: "Điều hành - nhiệm vụ, phản ánh, đề án"
     dashboard: "ioc-superset.19"
+    dashboard_no: 5
     description: "Nhiệm vụ được giao, phản ánh hiện trường của người dân và tiến độ Đề án xã hội hóa. Trả lời: việc nào quá hạn, phản ánh nào xử lý trễ."
   chi_tieu:
     displayName: Chỉ tiêu Tỉnh ủy và Sở KHCN
     dashboard: "ioc-superset.17"
+    dashboard_no: 3
     description: "Chỉ tiêu kế hoạch và kết quả thực hiện theo kỳ của Tỉnh ủy và Sở Khoa học và Công nghệ."
   hoat_dong:
     displayName: Hoạt động sử dụng hệ thống
     dashboard: "ioc-superset.18"
+    dashboard_no: 4
     description: "Mức độ sử dụng hệ thống: lượt đăng nhập, thao tác theo ngày, số tài khoản theo nhóm quyền."
   moi_truong:
     displayName: Quan trắc môi trường
     dashboard: "ioc-superset.21"
+    dashboard_no: 7
     description: "Số đo từ các trạm quan trắc: giá trị mới nhất và xu hướng theo giờ."
   tai_san_cong:
     displayName: Tài sản công
     dashboard: "ioc-superset.20"
+    dashboard_no: 6
     description: "Danh mục tài sản công theo đơn vị quản lý với nguyên giá, giá trị còn lại, hao mòn."
   chat_luong_du_lieu:
     displayName: Chất lượng dữ liệu
     dashboard: "ioc-superset.16"
+    dashboard_no: 2
     description: "Các phép kiểm tra dữ liệu: độ phủ bảng phẳng, quyền và hạn nộp mồ côi, tờ khai đã duyệt thiếu số liệu."

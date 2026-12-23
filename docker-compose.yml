@@ -140,6 +140,8 @@ services:
       - "127.0.0.1:${GATEWAY_PORT:-8090}:8081"   # HTTP, chỉ máy này (/ingest/, /video/, /trang-thai/); không mở 5432/5442
       # HTTPS cho máy khác gọi vào: đặt GATEWAY_BIND=0.0.0.0 trong .env khi đã sinh chứng chỉ có tên/IP máy chủ
       - "${GATEWAY_BIND:-127.0.0.1}:${GATEWAY_HTTPS_PORT:-8490}:8444"
+      # HTTPS CHỈ có /data/v1/ (không quản trị, không tình trạng, không upload): cổng này mới là cổng nên mở ra ngoài. Đặt GATEWAY_DATA_BIND=0.0.0.0
+      - "${GATEWAY_DATA_BIND:-127.0.0.1}:${GATEWAY_DATA_PORT:-8491}:8445"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/health"]
       interval: 30s
@@ -177,6 +179,37 @@ services:
       - ./infra/gateway/snippets/server-common.conf:/gateway-conf/server-common.conf:ro
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Cổng chia sẻ dữ liệu cho đội khác: đăng nhập, tải file, nhật ký vào/ra chống sửa. Chỉ stdlib, thư mục chia sẻ gắn CHỈ ĐỌC.
+  # Bật: docker compose --profile share up -d share-portal. Hướng dẫn mở ra ngoài an toàn: docs/guides/cong-chia-se-du-lieu.md
+  share-portal:
+    profiles: ["share"]
+    image: python:3.12-alpine
+    container_name: ioc-share-portal
+    restart: unless-stopped
+    mem_limit: 192m
+    user: "1000:1000"
+    command: ["python", "-u", "/app/server.py"]
+    environment:
+      SHARE_DIR: /share
+      STATE_DIR: /state
+      PORT: "8100"
+      TZ: "<+07>-7"
+      PORTAL_TRUST_PROXY: ${PORTAL_TRUST_PROXY:-0}          # 1 khi đứng sau reverse proxy/tunnel (để ghi IP thật của người dùng)
+      PORTAL_SECURE_COOKIE: ${PORTAL_SECURE_COOKIE:-0}      # 1 khi truy cập qua HTTPS
+      PORTAL_MAX_DOWNLOADS: ${PORTAL_MAX_DOWNLOADS:-4}
+      PYTHONDONTWRITEBYTECODE: "1"
+    ports:
+      - "${PORTAL_BIND:-127.0.0.1}:${PORTAL_PORT:-8100}:8100"   # mặc định chỉ máy này; đổi PORTAL_BIND chỉ khi đã có tường lửa/VPN
+    volumes:
+      - ./src/share_portal:/app:ro
+      - ./data/share:/share:ro
+      - ./data/share-state:/state
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8100/health"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -228,7 +261,7 @@ services:
     image: trinodb/trino:483
     container_name: ioc-trino
     restart: unless-stopped
-    mem_limit: 1536m
+    mem_limit: 3584m
     environment:
       TRINO_SHARED_SECRET: ${TRINO_SHARED_SECRET:?Thiếu TRINO_SHARED_SECRET trong .env}
       ICEBERG_CATALOG_PASSWORD: ${ICEBERG_CATALOG_PASSWORD:?Thiếu ICEBERG_CATALOG_PASSWORD trong .env}

@@ -1,0 +1,70 @@
+# OpenMetadata (ADR-004): dùng lại ioc-dwh-pg (DB `openmetadata`), OpenSearch riêng, KHÔNG có container ingestion kèm sẵn
+# (ingestion chạy bằng scripts/tools/om-ingest.sh). Cần ~3 GB RAM: đặt .wslconfig memory>=11GB.
+# Dùng:  docker compose -f docker-compose.yml -f docker-compose.om.yml --profile om up -d
+# Lần đầu tạo role/DB:  bash scripts/setup/om-init-db.sh
+services:
+  om-opensearch:
+    profiles: ["om"]
+    image: opensearchproject/opensearch:2.19.2
+    container_name: ioc-om-opensearch
+    restart: unless-stopped
+    mem_limit: 1600m
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms1g -Xmx1g"
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+      nofile: { soft: 65536, hard: 65536 }
+    volumes:
+      - om_opensearch_data:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS localhost:9200/_cluster/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  om-migrate:
+    profiles: ["om"]
+    image: docker.getcollate.io/openmetadata/server:2.1.1
+    container_name: ioc-om-migrate
+    restart: "no"
+    mem_limit: 1g
+    command: "./bootstrap/openmetadata-ops.sh migrate"
+    environment: &om_env
+      DB_DRIVER_CLASS: org.postgresql.Driver
+      DB_SCHEME: postgresql
+      DB_PARAMS: allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+      DB_HOST: dwh-postgres
+      DB_PORT: "5432"
+      DB_USER: openmetadata
+      DB_USER_PASSWORD: ${OM_PG_PASSWORD:?Thiếu OM_PG_PASSWORD trong .env}
+      OM_DATABASE: openmetadata
+      ELASTICSEARCH_HOST: om-opensearch
+      ELASTICSEARCH_PORT: "9200"
+      SEARCH_TYPE: opensearch
+      ELASTICSEARCH_SCHEME: http
+      OPENMETADATA_HEAP_OPTS: "-Xmx1G -Xms512M"
+    depends_on:
+      om-opensearch: { condition: service_healthy }
+
+  om-server:
+    profiles: ["om"]
+    image: docker.getcollate.io/openmetadata/server:2.1.1
+    container_name: ioc-openmetadata
+    restart: unless-stopped
+    mem_limit: 1536m
+    environment: *om_env
+    ports:
+      - "127.0.0.1:8585:8585"
+    depends_on:
+      om-migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8586/healthcheck >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  om_opensearch_data:

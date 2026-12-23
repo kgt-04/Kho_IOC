@@ -83,3 +83,18 @@ data/gateway-log/
 data/crawl_moi/
 data/sync/
 data/export/
+
+# Cổng chia sẻ dữ liệu: dữ liệu chia sẻ, user (băm mật khẩu) và nhật ký vào/ra KHÔNG được commit
+data/share/
+data/share-state/
+
+# File zip giao tay cho đối tác (dữ liệu, không commit)
+data/giao-doi-tac/
+
+# Tài liệu tài khoản đăng nhập (chứa mật khẩu thật, không commit)
+data/tai-khoan/
+
+# Công cụ tải về, log chạy tay và ảnh chụp
+data/tunnel/
+data/*.log
+image/

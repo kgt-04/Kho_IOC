@@ -24,7 +24,7 @@ TAG = "TrangThaiMetric.BanNhapChoNghiepVuDuyet"
 OWNER = yaml.safe_load((ROOT / "infra/openmetadata/catalog-descriptions.yaml").read_text(encoding="utf-8"))["owner_team"]["name"]
 OVR = (yaml.safe_load((ROOT / "infra/openmetadata/metrics-overrides.yaml").read_text(encoding="utf-8")) or {}).get("charts") or {}
 PRODUCTS = yaml.safe_load((ROOT / "infra/openmetadata/data-products.yaml").read_text(encoding="utf-8"))["products"]
-DOMAIN_OF = {p["dashboard"]: k for k, p in PRODUCTS.items()}  # "ioc-superset.15" -> tien_do_bieu
+DOMAIN_OF = {om.dashboard_fqn(p): k for k, p in PRODUCTS.items()}  # "ioc-superset.15" -> tien_do_bieu
 
 
 def slug(text: str) -> str:
@@ -62,7 +62,17 @@ def unit_of(title: str, kind: str):
     return ("PERCENTAGE" if kind == "PERCENTAGE" or text == "%" else "COUNT" if kind == "COUNT" else "OTHER"), text
 
 
+def ensure_tag():
+    """Tag nhãn bản nháp: OM mới dựng chưa có; PUT = tạo hoặc cập nhật, chạy lại an toàn."""
+    om.call("PUT", "/classifications", {"name": "TrangThaiMetric", "description": "Trạng thái duyệt của KPI (Metrics)",
+                                        "mutuallyExclusive": True})
+    om.call("PUT", "/tags", {"classification": "TrangThaiMetric", "name": "BanNhapChoNghiepVuDuyet",
+                             "displayName": "Bản nháp - chờ nghiệp vụ duyệt",
+                             "description": "KPI tự sinh từ chart Superset, chưa được nghiệp vụ duyệt."})
+
+
 def main():
+    ensure_tag()
     dash_fqn = {d["displayName"]: d["fullyQualifiedName"] for d in om.listing("/dashboards?service=ioc-superset")}
     owners = {t["name"]: "team" for t in om.listing("/teams")}
     uid = lambda name: [{"id": om.call("GET", f"/{'teams' if owners.get(name) else 'users'}/name/{name}")["id"],

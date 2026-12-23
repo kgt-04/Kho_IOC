@@ -37,6 +37,11 @@
   },
   {
    "containerName": "lakehouse",
+   "dataPath": "warehouse/crawl_silver",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
    "dataPath": "warehouse/dq",
    "unstructuredData": true
   },
@@ -62,17 +67,17 @@
   },
   {
    "containerName": "lakehouse",
+   "dataPath": "warehouse/mart_dia_ban",
+   "unstructuredData": true
+  },
+  {
+   "containerName": "lakehouse",
    "dataPath": "warehouse/mart_dieu_hanh",
    "unstructuredData": true
   },
   {
    "containerName": "lakehouse",
    "dataPath": "warehouse/mart_hoat_dong",
-   "unstructuredData": true
-  },
-  {
-   "containerName": "lakehouse",
-   "dataPath": "warehouse/mart_moi_truong",
    "unstructuredData": true
   },
   {

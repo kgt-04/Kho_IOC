@@ -80,8 +80,18 @@ def mark_deleted(cur, name: str, hashes: list):
         lake.q(cur, f"update {name} set _deleted_at = current_timestamp where _deleted_at is null and _row_hash in ({_in(hashes[i:i + 500])})")
 
 
-def live_hashes(cur, name: str) -> set:
-    return {r[0] for r in lake.q(cur, f"select _row_hash from {name} where _deleted_at is null")} if exists(cur, name) else set()
+def purge(cur, name: str, hashes: list):
+    """Chế độ "chỉ giữ bản mới nhất": XÓA HẲN dòng đã mất/bị sửa ở nguồn thay vì chỉ đánh dấu _deleted_at."""
+    for i in range(0, len(hashes), 500):
+        lake.q(cur, f"delete from {name} where _row_hash in ({_in(hashes[i:i + 500])})")
+
+
+def live_hashes(cur, name: str, nguon: str | None = None) -> set:
+    """Hash các dòng còn sống. Bảng gộp nhiều xã (cột nguon_xa) phải lọc theo xã, nếu không dòng của xã khác bị coi là "đã bỏ" và bị xóa."""
+    if not exists(cur, name):
+        return set()
+    where = " and nguon_xa = " + lake.lit(nguon) if nguon is not None else ""
+    return {r[0] for r in lake.q(cur, f"select _row_hash from {name} where _deleted_at is null{where}")}
 
 
 def log_events(cur, events: list):

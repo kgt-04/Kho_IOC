@@ -1,13 +1,13 @@
 # Đồng bộ định kỳ từ analytics.laocai.gov.vn và API dữ liệu cho bên ngoài
 
 Mục tiêu: **kéo dữ liệu theo lịch, chỉ ghi phần thay đổi, mọi lần kiểm đều có nhật ký**, rồi **mở cổng cho bên ngoài (BE/app) lấy dữ liệu** qua gateway.
-Hiện theo dõi bộ `xang_dau` (2 CSDL: `CSDL cửa hàng xăng dầu`, `CSDL Mở - Thông tin cửa hàng xăng dầu`; 10 bảng, 2.123 dòng). Dashboard/mart do đội khác làm, không thuộc phần này.
+Theo dõi **10 nhóm, 37 CSDL cấp tỉnh, 154 bảng, khoảng 103 nghìn dòng** (xăng dầu, chợ, cầu/đoạn đường/tuyến đường, an toàn thực phẩm, trạm BTS và bưu chính, địa giới hành chính, khu vực sạt lở, du lịch/di tích/thờ tự/lễ hội, cơ sở giáo dục/y tế/dược, OCOP/khu công nghiệp/khu kinh tế). Danh sách ở `src/data_loader/analytics_sync/watchlist.json`. **Cố ý không lấy** CSDL chứa dữ liệu cá nhân (người dùng, khai sinh/khai tử/hôn nhân, khám chữa bệnh, người có công, cán bộ, hội viên...) và chưa lấy 4.185 CSDL nhân theo từng xã/phường. Dòng bị bỏ/sửa ở nguồn bị **xóa hẳn** khỏi lakehouse (`"keep_deleted": false`, chỉ giữ bản mới nhất). Sau mỗi lần đồng bộ DAG dựng lại `tag:crawl` (silver + `mart_dia_ban`) cho dashboard "Địa bàn".
 Mã: `src/data_loader/analytics_sync/`, DAG `src/airflow/dags/dong_bo_analytics.py`, API `src/ingest_api/data_api.py`, tab Đồng bộ ở [cổng quản trị](gateway-quan-tri.md).
 
 ## 1. Cách hoạt động
 
 ```
-Airflow dong_bo_analytics (mỗi 2 giờ; 02:00 chế độ verify)
+Airflow dong_bo_analytics (08:00 và 17:00; 08:00 là chế độ verify)
   └─ analytics_sync.run ─ 1 lời gọi/CSDL lấy danh sách bảng ─ dấu vân tay mỗi bảng (số dòng, dung lượng, phiên bản cấu trúc)
         ├─ không đổi ─▶ chỉ ghi sự kiện "không đổi" (không tải gì)
         └─ đổi / verify ─▶ tải bảng ─ băm từng dòng ─ so với lần trước
@@ -22,7 +22,7 @@ Airflow dong_bo_analytics (mỗi 2 giờ; 02:00 chế độ verify)
 - Chạy lại an toàn: trước khi chèn luôn loại hash đã có; mất `state.sqlite` thì dựng lại từ chính bảng lakehouse.
 
 ## 2. Lịch và tần suất cập nhật của dữ liệu
-- Lịch: `0 */2 * * *` giờ VN (biến `SYNC_CRON`); lúc 02:00 (`SYNC_VERIFY_HOUR`) chạy **verify**: tải đủ các bảng và so nội dung từng dòng (bắt được sửa dòng mà số dòng không đổi).
+- Lịch: `0 8,17 * * *` giờ VN (biến `SYNC_CRON`); lúc 08:00 (`SYNC_VERIFY_HOUR`) chạy **verify**: tải đủ các bảng và so nội dung từng dòng (bắt được sửa dòng mà số dòng không đổi).
 - Mỗi lần kiểm thường chỉ 2 lời gọi trang. Số liệu hiện có: **số dòng của 102/103 CSDL xăng dầu không đổi trong 13 ngày (08 đến 21/12)**; bảng `ct_SanLuongXangDau` có kỳ báo cáo theo năm; còn lại là danh bạ cửa hàng. Tần suất đổi thực tế **chưa đủ dữ liệu**:
   tab Đồng bộ hiển thị "giờ trung bình giữa 2 lần đổi" từng bảng, tự tính khi có ít nhất 2 lần đổi. Sau 1 đến 2 tuần nên chỉnh lịch theo số đó.
 
@@ -59,6 +59,11 @@ Hạn mức: 5 yêu cầu/giây/mã và 10 yêu cầu/giây/IP (vượt trả `4
 ## 6. Thêm bộ dữ liệu mới
 Sửa `src/data_loader/analytics_sync/watchlist.json`: thêm khóa bộ (tên chữ thường, số, `_`) với `databases` = {bí danh: tên hiển thị chính xác của CSDL trên trang}; chạy `python -m analytics_sync.run --mode check` (nạp nền) trong `/opt/loader`; bộ mới tự có API `api:<bộ>`.
 CSDL được tìm theo **tên** nên bị tạo lại với id mới vẫn nhận diện được (ghi `db_resolved`); mất hẳn thì ghi `db_missing`.
+
+**Nhiều CSDL cùng tên gốc theo xã, phường** (vd. "CSDL Thu ngân sách - Phường Cam Đường"): khai `database_prefixes` = {khóa: tên gốc} thay vì liệt kê từng CSDL. Engine khớp CSDL cấp tỉnh (nguồn "Toàn tỉnh") và mọi bản "<tên gốc> - Phường|Xã|Thị trấn|Đặc khu <tên>", rồi **gộp chung một bảng** theo loại bảng (`raw.ext_sync__<khóa>__<bảng>`) với thêm cột `nguon_xa`, thay vì mỗi xã một bảng (hàng nghìn bảng Iceberg nhỏ). Bộ `ngan_sach` (thu, chi ngân sách, khoảng 100 CSDL mỗi loại) dùng cách này, đặt `"export": {"enabled": false}` nên không có API, chỉ nội bộ. Lưu ý khi dựng lại state từ lakehouse (mất `state.sqlite`): `live_hashes` lọc theo `nguon_xa`, nếu không xã nạp sau sẽ xóa dòng của xã nạp trước (đã có test).
+**Cố ý không lấy** các CSDL theo xã có dữ liệu cá nhân hoặc CCCD (trang thiết bị CNTT có cột "Số CCCD người sử dụng", người dùng, hội viên, người có công, khai sinh/khai tử...), và các bản theo xã trùng hệt bản cấp tỉnh (sạt lở, cầu: cùng số dòng).
+
+**Bản xuất (API) bỏ cột định danh cá nhân:** `export.PERSON` luôn bỏ họ tên/CCCD bí thư, trưởng thôn, người đại diện, chủ cơ sở, giám đốc, hiệu trưởng, số nhà...; `export.exclude_columns` (regex, theo bộ) bỏ thêm, vd. `attp` bỏ `dia_chi`, `ten_co_so` (tên hộ kinh doanh). Bảng raw trong lakehouse vẫn đủ cột (chỉ nội bộ), nên model silver phải chọn cột rõ ràng. Mở cổng cho bên ngoài: xem [mo-cong-ra-ngoai.md](mo-cong-ra-ngoai.md).
 
 ## 7. Kiểm thử
 ```bash

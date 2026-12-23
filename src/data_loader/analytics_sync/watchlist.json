@@ -1,12 +1,119 @@
 {
+  "ngan_sach": {
+    "title": "Thu, chi ngân sách theo xã, phường",
+    "databases": {},
+    "database_prefixes": {
+      "thu_ns": "CSDL Thu ngân sách",
+      "chi_ns": "CSDL Chi ngân sách"
+    },
+    "export": {"exclude_contact": true, "enabled": false},
+    "keep_deleted": false
+  },
   "xang_dau": {
     "title": "Cửa hàng xăng dầu",
     "databases": {
       "xd_chinh": "CSDL cửa hàng xăng dầu",
       "xd_mo": "CSDL Mở - Thông tin cửa hàng xăng dầu"
     },
-    "export": {
-      "exclude_contact": true
-    }
+    "export": {"exclude_contact": true},
+    "keep_deleted": false
+  },
+  "cho": {
+    "title": "Chợ",
+    "databases": {
+      "cho_chinh": "CSDL Chợ",
+      "cho_mo": "CSDL Mở - Thông tin Chợ"
+    },
+    "export": {"exclude_contact": true},
+    "keep_deleted": false
+  },
+  "cau_duong": {
+    "title": "Cầu, hầm, đoạn đường, tuyến đường",
+    "databases": {
+      "cau_chinh": "CSDL Cầu, hầm đường bộ",
+      "cau_mo": "CSDL Mở - Cầu hầm đường bộ",
+      "doan_duong": "CSDL Đoạn đường",
+      "tuyen_duong": "CSDL Tuyến đường"
+    },
+    "export": {"exclude_contact": true},
+    "keep_deleted": false
+  },
+  "attp": {
+    "title": "An toàn thực phẩm",
+    "databases": {
+      "attp_chinh": "CSDL an toàn thực phẩm",
+      "attp_mo": "CSDL Mở An toàn thực phẩm"
+    },
+    "export": {"exclude_contact": true, "exclude_columns": "^dia_chi$|^ten_co_so$|toa_do_gps"},
+    "keep_deleted": false
+  },
+  "ha_tang": {
+    "title": "Hạ tầng viễn thông, bưu chính (trạm BTS, bưu cục)",
+    "databases": {
+      "bts_chinh": "CSDL Trạm BTS",
+      "bts_mo": "CSDL Mở Trạm BTS",
+      "buu_chinh": "CSDL Hạ tầng bưu chính",
+      "buu_cuc_mo": "CSDL Mở Bưu cục"
+    },
+    "export": {"exclude_contact": true},
+    "keep_deleted": false
+  },
+  "dia_gioi": {
+    "title": "Địa giới hành chính",
+    "databases": {
+      "dgh_chinh": "CSDL Địa giới hành chính",
+      "dgh_mo": "CSDL Mở địa giới hành chính"
+    },
+    "export": {"exclude_contact": true},
+    "keep_deleted": false
+  },
+  "thien_tai": {
+    "title": "Khu vực nguy cơ sạt lở đất, lũ quét",
+    "databases": {
+      "sat_lo_chinh": "CSDL Các khu vực có nguy cơ cao xảy ra sạt đất lở đất, lũ quét",
+      "sat_lo_mo": "CSDL Mở - Khu vực nguy cơ sạt lở đất, lũ quét"
+    },
+    "export": {"exclude_contact": true, "exclude_columns": "vi_tri_dia_chi_cu_the|^mo_ta"},
+    "keep_deleted": false
+  },
+  "du_lich_van_hoa": {
+    "title": "Du lịch, di tích, cơ sở thờ tự, lễ hội",
+    "databases": {
+      "luu_tru": "CSDL cơ sở lưu trú du lịch",
+      "tai_nguyen_dl": "CSDL kết quả điều tra tài nguyên du lịch",
+      "thang_canh_mo": "CSDL Mở - Danh lam thắng cảnh",
+      "di_tich": "CSDL di tích",
+      "di_tich_mo": "CSDL Mở - Di tích lịch sử",
+      "tho_tu_tg": "CSDL Cơ sở thờ tự tôn giáo",
+      "tho_tu_tn": "CSDL Cơ sở thờ tự tín ngưỡng",
+      "tho_tu_mo": "CSDL Mở: Thờ tự tôn giáo",
+      "le_hoi": "CSDL Lễ hội"
+    },
+    "export": {"exclude_contact": true},
+    "keep_deleted": false
+  },
+  "co_so_xa_hoi": {
+    "title": "Cơ sở giáo dục, y tế, kinh doanh dược",
+    "databases": {
+      "giao_duc": "CSDL cơ sở giáo dục",
+      "y_te": "CSDL về các cơ sở y tế",
+      "y_te_mo": "CSDL Mở Cơ sở y tế",
+      "duoc_mo": "CSDL Mở Cơ sở kinh doanh dược"
+    },
+    "export": {"exclude_contact": true},
+    "keep_deleted": false
+  },
+  "san_pham_khu_cn": {
+    "title": "Sản phẩm OCOP, khu công nghiệp, khu kinh tế",
+    "databases": {
+      "ocop": "CSDL Sản phẩm OCOP",
+      "ocop_mo": "CSDL Mở sản phẩm OCOP",
+      "kcn": "CSDL Thông tin khu công nghiệp",
+      "kkt": "CSDL Thông tin Khu kinh tế",
+      "dn_kcn": "CSDL Thông tin doanh nghiệp khu công nghiệp",
+      "dn_kkt": "CSDL Thông tin doanh nghiệp khu kinh tế"
+    },
+    "export": {"exclude_contact": true},
+    "keep_deleted": false
   }
 }

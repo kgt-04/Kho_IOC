@@ -96,9 +96,12 @@ def iot_lineage(raw):
         "description": "Poller ioc-iot-poller lấy chi tiết trạm. Hai đường: (1) đường lạnh: topic iot.stations.raw -> "
                        "lakehouse; (2) đường nóng: poller ghi thẳng TimescaleDB iot-db cho dashboard HTML và cảnh báo "
                        "(DAG iot_alerts). Đường nóng chỉ ghi mô tả, không có thực thể trong catalog."})
-    topic = om.call("GET", f"/topics/name/{om.q(TOPIC + '.' + chr(34) + 'iot.stations.raw' + chr(34))}")
-    edge("IoT", ("topic", topic), ("table", raw[f"{RAW}.iot__stations_raw"]),
-         "Connector iceberg-sink-iot-stations-raw, append-only.")
+    topic = om.call("GET", f"/topics/name/{om.q(TOPIC + '.' + chr(34) + 'iot.stations.raw' + chr(34))}", missing_ok=True)
+    target = raw.get(f"{RAW}.iot__stations_raw")
+    if not topic or not target:   # chưa dựng IoT (profile iot): bỏ qua, không làm hỏng cả luồng đồng bộ
+        print("IoT: chưa có topic iot.stations.raw hoặc bảng raw.iot__stations_raw -> bỏ qua cạnh lineage IoT")
+        return
+    edge("IoT", ("topic", topic), ("table", target), "Connector iceberg-sink-iot-stations-raw, append-only.")
 
 
 def main():

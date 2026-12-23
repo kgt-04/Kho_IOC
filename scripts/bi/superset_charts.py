@@ -16,7 +16,7 @@ for _p in (HERE, os.path.join(HERE, "..", "..", "legacy", "metabase")):
 from metabase_dashboards import DASHBOARDS  # noqa: E402
 
 VIZ = {"scalar": "big_number_total", "pie": "pie", "bar": "echarts_timeseries_bar",
-       "row": "echarts_timeseries_bar", "line": "echarts_timeseries_line", "table": "table"}
+       "row": "echarts_timeseries_bar", "line": "echarts_timeseries_line", "table": "table", "scatter": "bubble_v2"}
 
 
 def metric(agg, col, label=None):
@@ -38,6 +38,16 @@ def build_chart(card, cols):
         return "table", {**base, "viz_type": "table", "query_mode": "raw", "all_columns": names, "row_limit": 1000,
                          "table_timestamp_format": "smart_date", "page_length": 10, "include_search": True}, \
             {"columns": names, "metrics": [], "orderby": []}
+    if disp == "scatter":
+        # Bản đồ điểm không cần khóa bản đồ nền: trục ngang = kinh độ, trục dọc = vĩ độ, mỗi nhóm (loại điểm) một màu.
+        ent, ser, xc, yc = st["scatter.entity"], st["scatter.series"], st["scatter.x"], st["scatter.y"]
+        mx, my, ms = metric("MAX", xc, xc), metric("MAX", yc, yc), metric("COUNT", ent, "so_diem")
+        return "bubble_v2", {**base, "viz_type": "bubble_v2", "entity": ent, "series": ser, "x": mx, "y": my, "size": ms,
+                             "max_bubble_size": "6", "row_limit": 10000, "show_legend": True, "x_axis_title": "Kinh độ",
+                             "y_axis_title": "Vĩ độ", "xAxisFormat": "SMART_NUMBER", "yAxisFormat": "SMART_NUMBER",
+                             "x_axis_title_margin": 30, "y_axis_title_margin": 40, "truncateXAxis": True, "truncateYAxis": True,
+                             "opacity": 0.7}, \
+            {"columns": [ent, ser], "metrics": [mx, my, ms], "orderby": [], "row_limit": 10000}
     dims = st.get("graph.dimensions") or names[:1]
     met = (st.get("graph.metrics") or [names[-1]])[0]
     m = metric("SUM", met)

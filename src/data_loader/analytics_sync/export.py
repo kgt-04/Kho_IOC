@@ -18,6 +18,17 @@ from . import lakeio
 ROOT = Path(os.environ.get("DATA_DIR", "/data")) / "export"
 KEEP_VERSIONS = 60
 CONTACT = re.compile(r"dien_thoai|sdt|email|thu_dien_tu")
+# Cột định danh cá nhân: LUÔN bỏ khỏi bản xuất (họ tên và CCCD bí thư/trưởng thôn, người đại diện, chủ cơ sở, giám đốc, hiệu trưởng, người quản lý...).
+# Bản xuất mở cho bên ngoài, còn bảng raw trong lakehouse giữ nguyên đủ cột (chỉ nội bộ). Nhóm cần bỏ thêm (vd. địa chỉ hộ kinh doanh) khai `export.exclude_columns`.
+PERSON = re.compile(r"cccd|dinh_danh|ho_va_ten|ho_ten|nguoi_dai_dien|chu_co_so|ten_chu|chu_dau_tu|chu_so_huu|nguoi_su_dung|nguoi_lien_he|"
+                    r"bi_thu_chi_bo|truong_thon|giam_doc|hieu_truong|nguoi_quan_ly|can_bo_phu_trach|so_nha|fax")
+
+
+def keep_columns(cols: dict, exclude_contact: bool = True, extra_exclude: str | None = None) -> dict:
+    """cols = {tên gốc: tên cột an toàn}; giữ cột được phép xuất."""
+    extra = re.compile(extra_exclude) if extra_exclude else None
+    return {k: v for k, v in cols.items()
+            if not (exclude_contact and CONTACT.search(v)) and not PERSON.search(v) and not (extra and extra.search(v))}
 
 
 def table_id(alias: str, lake_name: str) -> str:
@@ -39,10 +50,11 @@ def manifest(group: str) -> dict:
         return {"version": 0, "updated_at": None, "tables": {}}
 
 
-def publish(group: str, alias: str, source_table: str, lake_name: str, rows: list, hashes: list, added: set, removed: list, exclude_contact: bool = True):
+def publish(group: str, alias: str, source_table: str, lake_name: str, rows: list, hashes: list, added: set, removed: list, exclude_contact: bool = True,
+            extra_exclude: str | None = None):
     """Xuất bảng sau khi đã ghi lakehouse thành công. added: tập _row_id mới; removed: danh sách _row_id bị bỏ. Trả phiên bản mới của bộ dữ liệu."""
     cols = lakeio.columns(rows) if rows else {}
-    keep = {k: v for k, v in cols.items() if not (exclude_contact and CONTACT.search(v))}
+    keep = keep_columns(cols, exclude_contact, extra_exclude)
     recs = [{"_row_id": h, **{v: r.get(k) for k, v in keep.items()}} for r, h in zip(rows, hashes)]
     m, tid = manifest(group), table_id(alias, lake_name)
     m["version"] += 1
