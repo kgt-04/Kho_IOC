@@ -23,6 +23,7 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột so_luot bắt buộc có giá trị"}
       - name: ket_qua
+        description: "Kết quả thao tác (ok hoặc denied)."
         data_tests:
           - accepted_values:
               arguments:
@@ -30,6 +31,12 @@ models:
               config:
                 tags: [dq_validity]
                 meta: {dimension: validity, description: "Cột ket_qua chỉ nhận các giá trị đã biết: ok, denied"}
+      - name: nhom_hanh_dong
+        description: "Nhóm hành động: phần của action trước dấu chấm đầu tiên."
+      - name: la_hanh_vi_giao_dien
+        description: "Đúng nếu action bắt đầu bằng 'ui.' (thao tác trên giao diện, thường là nhiễu khi thống kê)."
+      - name: kho
+        description: "Kho hoặc phạm vi nơi xảy ra thao tác (scope_store)."
   - name: mart_hoat_dong__nguoi_dung_theo_nhom
     description: "Số tài khoản theo từng nhóm quyền (kể cả tài khoản đã xóa). Trả lời: mỗi nhóm quyền có bao nhiêu người."
     columns:

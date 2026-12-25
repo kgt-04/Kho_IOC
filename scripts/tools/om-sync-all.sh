@@ -10,8 +10,8 @@ exec 9>/tmp/ioc-om-sync.lock
 flock -n 9 || { echo "om-sync-all đang chạy ở tiến trình khác, bỏ qua."; exit 0; }
 set -a; . ./.env; set +a
 
-STEPS=("om-ingest.sh trino" "om-ingest.sh dbt" "om-assign-dq-dimensions.py" "om-ingest.sh postgres" "om-ingest.sh redpanda" "om-ingest.sh s3"
-       "om-sync-airflow.py" "om-sync-gateway.py" "om-sync-cdc.py" "om-add-lineage.py" "om-ingest.sh superset" "om-assign-domains.py"
+STEPS=("om-ingest.sh trino" "om-ingest.sh dbt" "om-assign-dq-dimensions.py" "om-gen-postgres-filter.py --apply" "om-ingest.sh postgres" "om-ingest.sh redpanda" "om-ingest.sh s3"
+       "om-sync-airflow.py" "om-sync-gateway.py" "om-sync-cdc.py" "om-sync-analytics.py" "om-add-lineage.py" "om-ingest.sh superset" "om-assign-domains.py"
        "om-build-data-products.py" "om-enrich-catalog.py" "om-fill-descriptions.py" "om-tag-table-dag.py" "om-tidy-services.py" "om-build-metrics.py" "om-refresh-lineage-edges.py" "om-link-task-nodes.py"
        "om-column-lineage.py" "om-crawl-lineage.py" "om-kpi-summary.py")
 [ "${1:-}" = --no-profiler ] || STEPS+=("om-ingest.sh profiler" "om-push-sample-data.py")

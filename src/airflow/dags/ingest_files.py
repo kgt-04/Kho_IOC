@@ -1,4 +1,4 @@
-"""DAG ingest_files_<nguồn> (sinh động từ data/contracts/*.yml): inbox đổi -> loader -> dbt các model phụ thuộc.
+"""DAG ingest_files_<nguồn> (sinh động từ data/contracts/*.yml): inbox đổi -> loader (kiểm hợp đồng + chất lượng) -> dbt các model phụ thuộc;\nsong song: bao_loi_don_vi (báo cáo lỗi theo đơn vị cung cấp, data/outbox/bao-loi); sau dbt: doi_chieu_hien_thi (số hiển thị khớp file nguồn).
 
 Mỗi lần chạy = 1 vòng: sensor (reschedule, poke 60s) chờ dấu vân tay data/inbox/<nguồn> đổi (tên+kích thước+mtime,
 như sensor Dagster cũ) -> task loader (src/data_loader/load_files.py, KHÔNG nhân bản mã) -> `dbt build ext_<nguồn>__*+`.
@@ -59,7 +59,18 @@ def build_dag(source: str) -> DAG:
             dbt_executable_path=str(EXECUTION_CONFIG.dbt_executable_path),
             **OPERATOR_ARGS,
         )
-        wait >> load >> transform
+        # Báo lại đơn vị cung cấp: chạy cả khi file bị từ chối (load lỗi), bỏ qua khi sensor hết hạn không có file mới
+        report = BashOperator(
+            task_id="bao_loi_don_vi", trigger_rule="none_skipped",
+            bash_command=f"cd {LOADER_DIR} && {PY_BIN} bao_loi_don_vi.py --source {source}",
+        )
+        # Số hiển thị (silver) phải khớp file nguồn: các cặp `reconcile` trong hợp đồng; lệch thì DAG đỏ
+        show = BashOperator(
+            task_id="doi_chieu_hien_thi",
+            bash_command=f"cd {LOADER_DIR} && {PY_BIN} doi_chieu_hien_thi.py --source {source}",
+        )
+        wait >> load >> transform >> show
+        load >> report
     return dag
 
 

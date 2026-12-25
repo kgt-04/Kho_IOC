@@ -3,20 +3,59 @@
 # - optional: nếu có thì phải đúng kiểu nếu không rỗng.
 # - cột thừa ngoài hợp đồng: cho phép (vào raw, bị bỏ qua ở silver).
 source: demo
+# Đơn vị cung cấp mặc định: nhận báo cáo lỗi chất lượng (bao_loi_don_vi.py). Mỗi thực thể có thể chỉ ra cột đơn vị riêng (unit).
+provider: {code: DM, name: Demo Department}
 entities:
   forms:
     file: forms.csv
     required: {form_code: text, form_name: text, department_code: text, department_name: text, period_type: text}
+    key: [form_code]                                   # trùng: mỗi biểu một dòng
+    unit: {code: department_code, name: department_name}
+    reference: {department_code: don_vi, period_type: ky_bao_cao}   # lệch mã: phải có trong data/reference/*.csv
+    min_rows: 1                                        # thiếu: file không được rỗng
   sheets:
     file: sheets.csv
     required: {form_code: text, period: date, status: text}
     optional: {submitted_by: text, submitted_at: timestamp, approved_by: text, approved_at: timestamp}
+    key: [form_code, period]
+    reference:
+      form_code: {entity: forms, column: form_code}    # mã biểu phải có trong file forms.csv
+      status: trang_thai_nguon
+    completeness: {submitted_by: 0.5}                  # thiếu: ít nhất 50% dòng có người trình
+    min_rows: 1
   values:
     file: values.xlsx
     sheet: values
     required: {form_code: text, period: date, row_no: int, column_key: text, value: text}
     optional: {row_label: text, column_label: text}
+    key: [form_code, period, row_no, column_key]
+    reference: {form_code: {entity: forms, column: form_code}}
+    min_rows: 1
 
 
 # nếu cần thêm entity thì thêm vào hợp đồng , hợp đồng này sẽ là bước 2(check theo hợp đồng để tìm được entity) trong pipeline. Nếu không có entity thì bỏ qua bước 2.
 
+# Đối chiếu số hiển thị (silver, dashboard) với file nguồn: doi_chieu_hien_thi.py chạy sau dbt, lệch thì DAG đỏ.
+# file_sql tính từ raw (đúng như file gửi lên, áp quy tắc nghiệp vụ của silver); target_sql tính từ bảng dashboard đọc.
+reconcile:
+  - name: so_bieu
+    mo_ta: "Số biểu trong forms.csv so với silver.ext_demo__report_form"
+    file_sql: "select count(distinct form_code) from iceberg.raw.ext_demo__forms"
+    target_sql: "select count(*) from iceberg.silver.ext_demo__report_form"
+  - name: so_to_khai
+    mo_ta: "Số tờ khai (biểu x kỳ) trong sheets.csv so với silver.ext_demo__report_sheet"
+    file_sql: "select count(*) from (select distinct form_code, period from iceberg.raw.ext_demo__sheets)"
+    target_sql: "select count(*) from iceberg.silver.ext_demo__report_sheet"
+  - name: so_o_so_lieu_da_duyet
+    mo_ta: "Số ô số liệu thuộc tờ khai đã duyệt (silver chỉ lấy số đã duyệt) so với silver.ext_demo__bieu_so_lieu"
+    file_sql: >-
+      select count(*) from iceberg.raw.ext_demo__values v join (select distinct form_code, period from iceberg.raw.ext_demo__sheets
+      where lower(status) = 'approved') s on s.form_code = v.form_code and s.period = v.period
+    target_sql: "select count(*) from iceberg.silver.ext_demo__bieu_so_lieu"
+  - name: tong_gia_tri_so_da_duyet
+    mo_ta: "Tổng các giá trị số của ô thuộc tờ khai đã duyệt so với tổng gia_tri_so trong silver (số liệu hiển thị khớp file)"
+    tol: 0.0001
+    file_sql: >-
+      select sum(try_cast(v.value as double)) from iceberg.raw.ext_demo__values v join (select distinct form_code, period from iceberg.raw.ext_demo__sheets
+      where lower(status) = 'approved') s on s.form_code = v.form_code and s.period = v.period
+    target_sql: "select sum(gia_tri_so) from iceberg.silver.ext_demo__bieu_so_lieu"

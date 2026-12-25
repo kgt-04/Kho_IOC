@@ -6,15 +6,68 @@ models:
     description: Số đo trạm quan trắc (parse JSON gốc), khử trùng theo (trạm, chỉ số, thời điểm đo).
     columns:
       - name: ma_tram
+        description: "Mã trạm quan trắc."
         tests: [not_null]
       - name: ma_chi_so
+        description: "Mã chỉ số đo."
         tests: [not_null]
       - name: thoi_diem_do
+        description: "Thời điểm thiết bị đo (measured_at)."
         tests: [not_null]
+      - name: ten_tram
+        description: "Tên trạm quan trắc."
+      - name: loai_moi_truong
+        description: "Loại môi trường của trạm (environment_type)."
+      - name: ma_don_vi_hanh_chinh
+        description: "Mã đơn vị hành chính của trạm (admin_unit_key)."
+      - name: vi_do
+        description: "Vĩ độ trạm."
+      - name: kinh_do
+        description: "Kinh độ trạm."
+      - name: trang_thai_ket_noi
+        description: "Trạng thái kết nối của trạm (ONLINE, OFFLINE)."
+      - name: ten_chi_so
+        description: "Tên chỉ số đo."
+      - name: nhom_chi_so
+        description: "Nhóm chỉ số đo."
+      - name: don_vi
+        description: "Đơn vị đo của chỉ số."
+      - name: gia_tri
+        description: "Giá trị đo."
+      - name: thoi_diem_lay
+        description: "Thời điểm hệ thống lấy dữ liệu từ API đối tác."
   - name: fct_iot_measurements
     description: Sự kiện số đo trạm quan trắc, hạt (trạm, chỉ số, thời điểm đo); `gio` = giờ UTC (đối chiếu TimescaleDB).
     columns:
       - name: ma_tram
+        description: "Mã trạm quan trắc."
         tests: [not_null]
       - name: gio
+        description: "Giờ của thời điểm đo, cắt theo UTC (khớp time_bucket của TimescaleDB khi đối chiếu)."
         tests: [not_null]
+      - name: ma_chi_so
+        description: "Mã chỉ số đo."
+      - name: thoi_diem_do
+        description: "Thời điểm thiết bị đo (measured_at)."
+      - name: ngay
+        description: "Ngày của thời điểm đo theo giờ Việt Nam."
+      - name: gia_tri
+        description: "Giá trị đo."
+      - name: ten_tram
+        description: "Tên trạm quan trắc."
+      - name: loai_moi_truong
+        description: "Loại môi trường của trạm (environment_type)."
+      - name: ma_don_vi_hanh_chinh
+        description: "Mã đơn vị hành chính của trạm (admin_unit_key)."
+      - name: vi_do
+        description: "Vĩ độ trạm."
+      - name: kinh_do
+        description: "Kinh độ trạm."
+      - name: ten_chi_so
+        description: "Tên chỉ số đo."
+      - name: nhom_chi_so
+        description: "Nhóm chỉ số đo."
+      - name: don_vi
+        description: "Đơn vị đo của chỉ số."
+      - name: thoi_diem_lay
+        description: "Thời điểm hệ thống lấy dữ liệu từ API đối tác."

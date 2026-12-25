@@ -3,13 +3,257 @@ version: 2
 models:
   - name: dq_acl_mo_coi
     description: "Phép kiểm tra: quyền truy cập trỏ tới biểu không tồn tại. Mỗi dòng là một lỗi."
+    columns:
+      - name: acl_id
+        description: "Mã định danh bản ghi phân quyền (ACL)."
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu."
+      - name: ma_bieu
+        description: "Mã biểu báo cáo."
+      - name: user_name
+        description: "Tên tài khoản được cấp quyền."
+      - name: quyen
+        description: "Loại quyền (xem, nhập, duyệt...)."
+      - name: created_at_utc
+        description: "Thời điểm tạo bản ghi (UTC)."
   - name: dq_han_nop_mo_coi
     description: "Phép kiểm tra: hạn nộp trỏ tới biểu không tồn tại. Mỗi dòng là một lỗi."
+    columns:
+      - name: han_nop_id
+        description: "Mã định danh quy tắc hạn nộp."
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu."
+      - name: ma_bieu
+        description: "Mã biểu báo cáo."
+      - name: chu_ky
+        description: "Chu kỳ báo cáo của quy tắc (ngày, tuần, tháng...)."
+      - name: dang_bat
+        description: "Quy tắc hạn nộp đang bật hay tắt."
+      - name: hieu_luc_tu
+        description: "Ngày quy tắc bắt đầu có hiệu lực."
   - name: dq_ket_qua_tong_hop
     description: "Tổng hợp kết quả các phép kiểm tra dq (số dòng lỗi trên tổng dòng)."
+    columns:
+      - name: kiem_tra
+        description: "Tên phép kiểm tra dq."
+      - name: muc_do
+        description: "Mức độ nghiêm trọng của phép kiểm tra: cao, trung_binh, thap."
+      - name: so_dong_loi
+        description: "Số dòng bị phát hiện lỗi."
+      - name: tong_dong
+        description: "Tổng số dòng của bảng được kiểm tra."
+      - name: chay_luc
+        description: "Thời điểm chạy phép kiểm tra."
   - name: dq_sheet_da_duyet_thieu_so_lieu
     description: "Phép kiểm tra: tờ khai đã duyệt mà thiếu số liệu phẳng. Mỗi dòng là một lỗi."
+    columns:
+      - name: sheet_key
+        description: "Khóa tờ khai (biểu x kỳ) dạng kho:uuid."
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu."
+      - name: ma_bieu
+        description: "Mã biểu báo cáo."
+      - name: ten_bieu
+        description: "Tên biểu báo cáo."
+      - name: ky
+        description: "Mã kỳ báo cáo (ví dụ D2026-01-10, N2024)."
+      - name: approved_at_utc
+        description: "Thời điểm duyệt tờ khai (UTC)."
+      - name: has_bang_phang
+        description: "Tờ khai đã có số liệu dạng bảng phẳng hay chưa."
+      - name: nguyen_nhan
+        description: "Nguyên nhân dẫn tới lỗi, theo quy tắc của phép kiểm tra."
   - name: dq_sheet_thieu_trang_thai
     description: "Phép kiểm tra: tờ khai không có trạng thái gốc (không tính dữ liệu seed)."
+    columns:
+      - name: sheet_key
+        description: "Khóa tờ khai (biểu x kỳ) dạng kho:uuid."
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu."
+      - name: form_key
+        description: "Khóa biểu dạng kho:uuid."
+      - name: ky
+        description: "Mã kỳ báo cáo (ví dụ D2026-01-10, N2024)."
+      - name: nguon_tao
+        description: "Nguồn tạo bản ghi (ví dụ app, demo_cdc)."
+      - name: updated_at_utc
+        description: "Thời điểm cập nhật cuối (UTC)."
   - name: dq_so_lieu_phang_trung_o
     description: "Phép kiểm tra: ô số liệu bị trùng dòng giống hệt trong bảng phẳng."
+    columns:
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu."
+      - name: bang
+        description: "Tên bảng phẳng."
+      - name: ky
+        description: "Mã kỳ báo cáo (ví dụ D2026-01-10, N2024)."
+      - name: ma_dong
+        description: "Mã dòng số liệu trong bảng phẳng."
+      - name: cot
+        description: "Tên cột số liệu."
+      - name: so_ban_ghi
+        description: "Số bản ghi trùng nhau."
+  - name: dq_bieu_trung_ma
+    description: "Phép kiểm tra TRÙNG: định nghĩa biểu bị nhân đôi theo (kho, mã biểu) hoặc theo form_key. Mỗi dòng là một nhóm trùng."
+    columns:
+      - name: kieu_trung
+        description: "Kiểu trùng (trùng mã, trùng khóa, trùng biểu-kỳ)"
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: khoa
+        description: "Khóa bị trùng"
+      - name: so_ban_ghi
+        description: "Số bản ghi trùng nhau"
+      - name: cac_form_key
+        description: "Danh sách form_key trong nhóm trùng"
+  - name: dq_sheet_trung_khoa
+    description: "Phép kiểm tra TRÙNG: tờ khai bị nhân đôi theo sheet_key hoặc theo (biểu, kỳ). Mỗi dòng là một nhóm trùng."
+    columns:
+      - name: kieu_trung
+        description: "Kiểu trùng (trùng mã, trùng khóa, trùng biểu-kỳ)"
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: khoa
+        description: "Khóa bị trùng"
+      - name: so_ban_ghi
+        description: "Số bản ghi trùng nhau"
+  - name: dq_acl_trung
+    description: "Phép kiểm tra TRÙNG: cùng một quyền (kho, biểu, người dùng, quyền) được cấp nhiều lần."
+    columns:
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: ma_bieu
+        description: "Mã biểu"
+      - name: user_name
+        description: "Tài khoản được cấp quyền"
+      - name: quyen
+        description: "Quyền được cấp"
+      - name: so_ban_ghi
+        description: "Số bản ghi trùng nhau"
+      - name: cac_acl_id
+        description: "Danh sách mã quyền trong nhóm trùng"
+  - name: dq_fct_trang_thai_trung
+    description: "Phép kiểm tra TRÙNG: fact tiến độ phải 1 dòng trên tờ khai; sheet_key lặp là join với dim_bieu bị nhân dòng."
+    columns:
+      - name: sheet_key
+        description: "Khóa tờ khai (kho:id)"
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: so_ban_ghi
+        description: "Số bản ghi trùng nhau"
+  - name: dq_bieu_thieu_truong
+    description: "Phép kiểm tra THIẾU: biểu thiếu trường bắt buộc (mã biểu, tên biểu, mã phòng, loại kỳ)."
+    columns:
+      - name: form_key
+        description: "Khóa biểu (kho:id)"
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: ma_bieu
+        description: "Mã biểu"
+      - name: ten_bieu
+        description: "Tên biểu"
+      - name: truong_thieu
+        description: "Các trường còn thiếu, cách nhau bằng dấu phẩy"
+  - name: dq_sheet_thieu_truong
+    description: "Phép kiểm tra THIẾU: tờ khai thiếu trường theo trạng thái (đã trình thiếu thời điểm trình, đã duyệt thiếu thời điểm hoặc người duyệt, bị trả thiếu thời điểm trả, kỳ ngày không đọc được)."
+    columns:
+      - name: sheet_key
+        description: "Khóa tờ khai (kho:id)"
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: form_key
+        description: "Khóa biểu (kho:id)"
+      - name: ky
+        description: "Mã kỳ báo cáo (D ngày, T tháng, Q quý, N năm)"
+      - name: trang_thai
+        description: "Trạng thái tờ khai"
+      - name: nguon_tao
+        description: "Nguồn tạo tờ khai (seed, api, demo_cdc...)"
+      - name: truong_thieu
+        description: "Các trường còn thiếu, cách nhau bằng dấu phẩy"
+  - name: dq_bieu_han_nop_khong_phat_sinh
+    description: "Phép kiểm tra THIẾU: biểu đang bật hạn nộp mà chưa có tờ khai, hoặc tờ khai mới nhất cũ hơn dq_ngay_khong_phat_sinh ngày (mặc định 60)."
+    columns:
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: ma_bieu
+        description: "Mã biểu"
+      - name: chu_ky
+        description: "Chu kỳ hạn nộp (tuần, tháng...)"
+      - name: form_key
+        description: "Khóa biểu (kho:id)"
+      - name: ten_phong
+        description: "Tên phòng phụ trách biểu"
+      - name: so_to_khai
+        description: "Số tờ khai đã có của biểu"
+      - name: ky_moi_nhat
+        description: "Ngày kỳ của tờ khai mới nhất"
+      - name: nguyen_nhan
+        description: "Nguyên nhân phân loại lỗi"
+  - name: dq_sheet_lech_bieu
+    description: "Phép kiểm tra LỆCH MÃ: tờ khai trỏ tới form_key không có trong danh mục biểu."
+    columns:
+      - name: sheet_key
+        description: "Khóa tờ khai (kho:id)"
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: form_key
+        description: "Khóa biểu (kho:id)"
+      - name: ky
+        description: "Mã kỳ báo cáo (D ngày, T tháng, Q quý, N năm)"
+      - name: trang_thai
+        description: "Trạng thái tờ khai"
+      - name: nguon_tao
+        description: "Nguồn tạo tờ khai (seed, api, demo_cdc...)"
+  - name: dq_ma_trang_thai_la
+    description: "Phép kiểm tra LỆCH MÃ: trạng thái tờ khai ngoài danh mục chuẩn (nhap, cho_duyet, da_duyet, tra_lai, chua_phat_sinh)."
+    columns:
+      - name: sheet_key
+        description: "Khóa tờ khai (kho:id)"
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: form_key
+        description: "Khóa biểu (kho:id)"
+      - name: ky
+        description: "Mã kỳ báo cáo (D ngày, T tháng, Q quý, N năm)"
+      - name: trang_thai
+        description: "Trạng thái tờ khai"
+      - name: nguon_tao
+        description: "Nguồn tạo tờ khai (seed, api, demo_cdc...)"
+  - name: dq_ma_ky_lech
+    description: "Phép kiểm tra LỆCH MÃ: mã kỳ sai quy ước, ngày không tồn tại, hoặc tiền tố kỳ không khớp loại kỳ của biểu."
+    columns:
+      - name: sheet_key
+        description: "Khóa tờ khai (kho:id)"
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: form_key
+        description: "Khóa biểu (kho:id)"
+      - name: ky
+        description: "Mã kỳ báo cáo (D ngày, T tháng, Q quý, N năm)"
+      - name: loai_ky_bieu
+        description: "Loại kỳ khai báo của biểu (chữ thường)"
+      - name: nguyen_nhan
+        description: "Nguyên nhân phân loại lỗi"
+  - name: dq_loai_ky_ngoai_danh_muc
+    description: "Phép kiểm tra LỆCH MÃ: loại kỳ của biểu ngoài danh mục chuẩn (ngay, thang, quy, nam; chữ thường)."
+    columns:
+      - name: form_key
+        description: "Khóa biểu (kho:id)"
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: ma_bieu
+        description: "Mã biểu"
+      - name: loai_ky
+        description: "Loại kỳ của biểu (ngay, thang, quy, nam)"
+      - name: nguyen_nhan
+        description: "Nguyên nhân phân loại lỗi"
+  - name: dq_kho_ngoai_danh_muc
+    description: "Phép kiểm tra LỆCH MÃ: mã kho/đơn vị cung cấp không thuộc danh mục kho đã khai báo (kho_bieu, ext_sources). Mỗi dòng là một cặp (bảng, kho) lạ."
+    columns:
+      - name: bang
+        description: "Bảng nguồn có mã kho lạ"
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: so_dong
+        description: "Số dòng bị ảnh hưởng"

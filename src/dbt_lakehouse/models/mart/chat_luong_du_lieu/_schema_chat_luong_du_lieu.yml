@@ -41,6 +41,14 @@ models:
   - name: mart_chat_luong_du_lieu__acl_mo_coi
     description: "Danh sách quyền truy cập trỏ tới biểu không còn tồn tại (quyền mồ côi). Trả lời: quyền nào cần dọn."
     columns:
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu."
+      - name: user_name
+        description: "Tên tài khoản được cấp quyền."
+      - name: quyen
+        description: "Loại quyền (xem, nhập, duyệt...)."
+      - name: created_at_utc
+        description: "Thời điểm tạo bản ghi (UTC)."
       - name: acl_id
         data_tests:
           - unique:
@@ -60,6 +68,14 @@ models:
   - name: mart_chat_luong_du_lieu__han_nop_mo_coi
     description: "Danh sách hạn nộp báo cáo trỏ tới biểu không còn tồn tại. Trả lời: hạn nộp nào cần dọn."
     columns:
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu."
+      - name: chu_ky
+        description: "Chu kỳ báo cáo của quy tắc (ngày, tuần, tháng...)."
+      - name: dang_bat
+        description: "Quy tắc hạn nộp đang bật hay tắt."
+      - name: hieu_luc_tu
+        description: "Ngày quy tắc bắt đầu có hiệu lực."
       - name: han_nop_id
         data_tests:
           - unique:
@@ -79,6 +95,14 @@ models:
   - name: mart_chat_luong_du_lieu__sheet_da_duyet_thieu_so_lieu
     description: "Tờ khai đã duyệt nhưng không tìm thấy số liệu phẳng của kỳ đó. Trả lời: tờ khai nào duyệt rồi mà số liệu chưa về kho."
     columns:
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu."
+      - name: ten_bieu
+        description: "Tên biểu báo cáo."
+      - name: approved_at_utc
+        description: "Thời điểm duyệt tờ khai (UTC)."
+      - name: has_bang_phang
+        description: "Tờ khai đã có số liệu dạng bảng phẳng hay chưa."
       - name: sheet_key
         data_tests:
           - unique:
@@ -128,3 +152,227 @@ models:
               config:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột tong_bieu bắt buộc có giá trị"}
+  - name: mart_chat_luong_du_lieu__bieu_trung_ma
+    description: "Phép kiểm tra TRÙNG: định nghĩa biểu bị nhân đôi theo (kho, mã biểu) hoặc theo form_key. Mỗi dòng là một nhóm trùng. Trả lời: dữ liệu nguồn nào cần đơn vị cung cấp sửa."
+    columns:
+      - name: kieu_trung
+        description: "Kiểu trùng (trùng mã, trùng khóa, trùng biểu-kỳ)"
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột kieu_trung bắt buộc có giá trị"}
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: khoa
+        description: "Khóa bị trùng"
+      - name: so_ban_ghi
+        description: "Số bản ghi trùng nhau"
+      - name: cac_form_key
+        description: "Danh sách form_key trong nhóm trùng"
+  - name: mart_chat_luong_du_lieu__sheet_trung_khoa
+    description: "Phép kiểm tra TRÙNG: tờ khai bị nhân đôi theo sheet_key hoặc theo (biểu, kỳ). Mỗi dòng là một nhóm trùng. Trả lời: dữ liệu nguồn nào cần đơn vị cung cấp sửa."
+    columns:
+      - name: kieu_trung
+        description: "Kiểu trùng (trùng mã, trùng khóa, trùng biểu-kỳ)"
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột kieu_trung bắt buộc có giá trị"}
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: khoa
+        description: "Khóa bị trùng"
+      - name: so_ban_ghi
+        description: "Số bản ghi trùng nhau"
+  - name: mart_chat_luong_du_lieu__acl_trung
+    description: "Phép kiểm tra TRÙNG: cùng một quyền (kho, biểu, người dùng, quyền) được cấp nhiều lần. Trả lời: dữ liệu nguồn nào cần đơn vị cung cấp sửa."
+    columns:
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột kho bắt buộc có giá trị"}
+      - name: ma_bieu
+        description: "Mã biểu"
+      - name: user_name
+        description: "Tài khoản được cấp quyền"
+      - name: quyen
+        description: "Quyền được cấp"
+      - name: so_ban_ghi
+        description: "Số bản ghi trùng nhau"
+      - name: cac_acl_id
+        description: "Danh sách mã quyền trong nhóm trùng"
+  - name: mart_chat_luong_du_lieu__fct_trang_thai_trung
+    description: "Phép kiểm tra TRÙNG: fact tiến độ phải 1 dòng trên tờ khai; sheet_key lặp là join với dim_bieu bị nhân dòng. Trả lời: dữ liệu nguồn nào cần đơn vị cung cấp sửa."
+    columns:
+      - name: sheet_key
+        description: "Khóa tờ khai (kho:id)"
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột sheet_key bắt buộc có giá trị"}
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: so_ban_ghi
+        description: "Số bản ghi trùng nhau"
+  - name: mart_chat_luong_du_lieu__bieu_thieu_truong
+    description: "Phép kiểm tra THIẾU: biểu thiếu trường bắt buộc (mã biểu, tên biểu, mã phòng, loại kỳ). Trả lời: dữ liệu nguồn nào cần đơn vị cung cấp sửa."
+    columns:
+      - name: form_key
+        description: "Khóa biểu (kho:id)"
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột form_key bắt buộc có giá trị"}
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: ma_bieu
+        description: "Mã biểu"
+      - name: ten_bieu
+        description: "Tên biểu"
+      - name: truong_thieu
+        description: "Các trường còn thiếu, cách nhau bằng dấu phẩy"
+  - name: mart_chat_luong_du_lieu__sheet_thieu_truong
+    description: "Phép kiểm tra THIẾU: tờ khai thiếu trường theo trạng thái (đã trình thiếu thời điểm trình, đã duyệt thiếu thời điểm hoặc người duyệt, bị trả thiếu thời điểm trả, kỳ ngày không đọc được). Trả lời: dữ liệu nguồn nào cần đơn vị cung cấp sửa."
+    columns:
+      - name: sheet_key
+        description: "Khóa tờ khai (kho:id)"
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột sheet_key bắt buộc có giá trị"}
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: form_key
+        description: "Khóa biểu (kho:id)"
+      - name: ky
+        description: "Mã kỳ báo cáo (D ngày, T tháng, Q quý, N năm)"
+      - name: trang_thai
+        description: "Trạng thái tờ khai"
+      - name: nguon_tao
+        description: "Nguồn tạo tờ khai (seed, api, demo_cdc...)"
+      - name: truong_thieu
+        description: "Các trường còn thiếu, cách nhau bằng dấu phẩy"
+  - name: mart_chat_luong_du_lieu__bieu_han_nop_khong_phat_sinh
+    description: "Phép kiểm tra THIẾU: biểu đang bật hạn nộp mà chưa có tờ khai, hoặc tờ khai mới nhất cũ hơn dq_ngay_khong_phat_sinh ngày (mặc định 60). Trả lời: dữ liệu nguồn nào cần đơn vị cung cấp sửa."
+    columns:
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột kho bắt buộc có giá trị"}
+      - name: ma_bieu
+        description: "Mã biểu"
+      - name: chu_ky
+        description: "Chu kỳ hạn nộp (tuần, tháng...)"
+      - name: form_key
+        description: "Khóa biểu (kho:id)"
+      - name: ten_phong
+        description: "Tên phòng phụ trách biểu"
+      - name: so_to_khai
+        description: "Số tờ khai đã có của biểu"
+      - name: ky_moi_nhat
+        description: "Ngày kỳ của tờ khai mới nhất"
+      - name: nguyen_nhan
+        description: "Nguyên nhân phân loại lỗi"
+  - name: mart_chat_luong_du_lieu__sheet_lech_bieu
+    description: "Phép kiểm tra LỆCH MÃ: tờ khai trỏ tới form_key không có trong danh mục biểu. Trả lời: dữ liệu nguồn nào cần đơn vị cung cấp sửa."
+    columns:
+      - name: sheet_key
+        description: "Khóa tờ khai (kho:id)"
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột sheet_key bắt buộc có giá trị"}
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: form_key
+        description: "Khóa biểu (kho:id)"
+      - name: ky
+        description: "Mã kỳ báo cáo (D ngày, T tháng, Q quý, N năm)"
+      - name: trang_thai
+        description: "Trạng thái tờ khai"
+      - name: nguon_tao
+        description: "Nguồn tạo tờ khai (seed, api, demo_cdc...)"
+  - name: mart_chat_luong_du_lieu__ma_trang_thai_la
+    description: "Phép kiểm tra LỆCH MÃ: trạng thái tờ khai ngoài danh mục chuẩn (nhap, cho_duyet, da_duyet, tra_lai, chua_phat_sinh). Trả lời: dữ liệu nguồn nào cần đơn vị cung cấp sửa."
+    columns:
+      - name: sheet_key
+        description: "Khóa tờ khai (kho:id)"
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột sheet_key bắt buộc có giá trị"}
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: form_key
+        description: "Khóa biểu (kho:id)"
+      - name: ky
+        description: "Mã kỳ báo cáo (D ngày, T tháng, Q quý, N năm)"
+      - name: trang_thai
+        description: "Trạng thái tờ khai"
+      - name: nguon_tao
+        description: "Nguồn tạo tờ khai (seed, api, demo_cdc...)"
+  - name: mart_chat_luong_du_lieu__ma_ky_lech
+    description: "Phép kiểm tra LỆCH MÃ: mã kỳ sai quy ước, ngày không tồn tại, hoặc tiền tố kỳ không khớp loại kỳ của biểu. Trả lời: dữ liệu nguồn nào cần đơn vị cung cấp sửa."
+    columns:
+      - name: sheet_key
+        description: "Khóa tờ khai (kho:id)"
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột sheet_key bắt buộc có giá trị"}
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: form_key
+        description: "Khóa biểu (kho:id)"
+      - name: ky
+        description: "Mã kỳ báo cáo (D ngày, T tháng, Q quý, N năm)"
+      - name: loai_ky_bieu
+        description: "Loại kỳ khai báo của biểu (chữ thường)"
+      - name: nguyen_nhan
+        description: "Nguyên nhân phân loại lỗi"
+  - name: mart_chat_luong_du_lieu__loai_ky_ngoai_danh_muc
+    description: "Phép kiểm tra LỆCH MÃ: loại kỳ của biểu ngoài danh mục chuẩn (ngay, thang, quy, nam; chữ thường). Trả lời: dữ liệu nguồn nào cần đơn vị cung cấp sửa."
+    columns:
+      - name: form_key
+        description: "Khóa biểu (kho:id)"
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột form_key bắt buộc có giá trị"}
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: ma_bieu
+        description: "Mã biểu"
+      - name: loai_ky
+        description: "Loại kỳ của biểu (ngay, thang, quy, nam)"
+      - name: nguyen_nhan
+        description: "Nguyên nhân phân loại lỗi"
+  - name: mart_chat_luong_du_lieu__kho_ngoai_danh_muc
+    description: "Phép kiểm tra LỆCH MÃ: mã kho/đơn vị cung cấp không thuộc danh mục kho đã khai báo (kho_bieu, ext_sources). Mỗi dòng là một cặp (bảng, kho) lạ. Trả lời: dữ liệu nguồn nào cần đơn vị cung cấp sửa."
+    columns:
+      - name: bang
+        description: "Bảng nguồn có mã kho lạ"
+        data_tests:
+          - not_null:
+              config:
+                tags: [dq_completeness]
+                meta: {dimension: completeness, description: "Cột bang bắt buộc có giá trị"}
+      - name: kho
+        description: "Mã kho / đơn vị cung cấp dữ liệu"
+      - name: so_dong
+        description: "Số dòng bị ảnh hưởng"

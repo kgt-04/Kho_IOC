@@ -5,6 +5,7 @@ models:
     description: "Mỗi dòng là một tài sản công (nhà, đất, xe...) với đơn vị quản lý, nguyên giá, giá trị còn lại, hao mòn. Trả lời: tài sản công của từng đơn vị trị giá bao nhiêu."
     columns:
       - name: ma_tai_san
+        description: "Mã tài sản công."
         data_tests:
           - unique:
               config:
@@ -21,3 +22,29 @@ models:
                 severity: warn
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột ten_tai_san bắt buộc có giá trị"}
+      - name: ma_loai
+        description: "Mã loại tài sản."
+      - name: ten_loai
+        description: "Tên loại tài sản."
+      - name: ma_nhom
+        description: "Mã nhóm tài sản."
+      - name: ten_nhom
+        description: "Tên nhóm tài sản."
+      - name: ma_don_vi
+        description: "Mã đơn vị quản lý tài sản."
+      - name: nguon_hinh_thanh
+        description: "Nguồn hình thành tài sản."
+      - name: so_luong
+        description: "Số lượng."
+      - name: trang_thai_id
+        description: "Mã trạng thái tài sản."
+      - name: ngay_ghi_tang
+        description: "Ngày ghi tăng tài sản."
+      - name: khau_hao_luy_ke
+        description: "Giá trị khấu hao lũy kế."
+      - name: dien_tich
+        description: "Diện tích (đất, nhà, công trình)."
+      - name: nam_xay_dung
+        description: "Năm xây dựng."
+      - name: nap_luc
+        description: "Thời điểm nạp bản ghi vào kho nguồn."

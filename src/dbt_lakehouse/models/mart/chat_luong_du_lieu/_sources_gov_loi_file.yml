@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: gov
+    description: "Nhật ký governance do bộ nạp file (load_files.py) và macro gov_setup tạo; không phải model dbt."
+    schema: gov
+    tables:
+      - name: dq_violation
+        description: "Lỗi chất lượng của file nguồn ngoài (trùng khóa, thiếu, lệch mã, sai hợp đồng), bản của file mới nhất mỗi nguồn/thực thể."

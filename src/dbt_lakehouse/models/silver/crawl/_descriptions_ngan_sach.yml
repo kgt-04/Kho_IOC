@@ -1,0 +1,41 @@
+version: 2
+# Mô tả cột các model ngân sách (chưa có entry yml trước đây)
+models:
+  - name: stg_analytics_ngan_sach_chi
+    columns:
+      - name: xa_phuong
+        description: "Xã, phường (cột nguon_xa của nguồn gom 99 xã)."
+      - name: nam
+        description: "Năm báo cáo."
+      - name: thang
+        description: "Tháng báo cáo."
+      - name: ngay
+        description: "Ngày báo cáo."
+      - name: ma_chi_tieu
+        description: "Mã chỉ tiêu chi."
+      - name: noi_dung_chi_tieu
+        description: "Nội dung chỉ tiêu chi (đã bỏ khoảng trắng đầu)."
+      - name: cap_chi_tieu
+        description: "Cấp bậc của chỉ tiêu: số khoảng trắng đầu tên chia 4; cấp 0 là tổng, đã gồm các cấp con."
+      - name: nsdp_ty
+        description: "Chi ngân sách địa phương (tỷ đồng)."
+      - name: ns_tinh_ty
+        description: "Chi ngân sách cấp tỉnh (tỷ đồng)."
+      - name: ns_xa_ty
+        description: "Chi ngân sách cấp xã (tỷ đồng)."
+      - name: nstw_ty
+        description: "Chi ngân sách trung ương (tỷ đồng)."
+  - name: stg_analytics_ngan_sach_thu
+    columns:
+      - name: xa_phuong
+        description: "Xã, phường (cột nguon_xa của nguồn gom 99 xã)."
+      - name: nam
+        description: "Năm kết sổ."
+      - name: thang
+        description: "Tháng kết sổ."
+      - name: ngay
+        description: "Ngày kết sổ."
+      - name: cap_ngan_sach
+        description: "Cấp ngân sách (chuẩn hóa 'Ngân sách cấp huyện')."
+      - name: thu_dong
+        description: "Tổng thu của khoản kết sổ (đồng); có thể âm do điều chỉnh."

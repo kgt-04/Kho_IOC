@@ -35,24 +35,43 @@ def normalize_value(v) -> str:
     return str(v).strip()
 
 
-def validate(entity: str, columns: list, rows: list, required: dict, optional: dict):
-    """Trả về danh sách lỗi (rỗng = hợp lệ)."""
-    errors = []
+def validate_detailed(entity: str, columns: list, rows: list, required: dict, optional: dict, limit: int | None = None) -> list[dict]:
+    """Như `validate` nhưng trả lỗi có cấu trúc để ghi gov.dq_violation và báo lại đơn vị cung cấp.
+
+    Mỗi lỗi: {line_no, rule, column, value, detail, row}. `row` là chỉ số dòng dữ liệu (0-based) để gán đơn vị; None nếu lỗi cấp file.
+    rule: thieu_cot (thiếu cột bắt buộc), thieu_bat_buoc (ô bắt buộc rỗng), sai_kieu (sai kiểu).
+    """
     missing = [c for c in required if c not in columns]
     if missing:
-        return [f"[{entity}] thiếu cột bắt buộc: {', '.join(missing)} (có: {', '.join(columns)})"]
+        return [{"line_no": 1, "rule": "thieu_cot", "column": c, "value": "", "row": None,
+                 "detail": f"thiếu cột bắt buộc '{c}' (file có: {', '.join(columns)})"} for c in missing]
     idx = {c: columns.index(c) for c in columns}
     specs = {**{c: (t, True) for c, t in required.items()},
              **{c: (t, False) for c, t in optional.items() if c in idx}}
-    for n, row in enumerate(rows, start=2):  # dòng 1 là header
+    out = []
+    for r, row in enumerate(rows):
+        n = r + 2  # dòng 1 là header
         for col, (typ, is_required) in specs.items():
             v = row[idx[col]]
             if v == "":
                 if is_required:
-                    errors.append(f"[{entity}] dòng {n}: '{col}' bắt buộc nhưng rỗng")
+                    out.append({"line_no": n, "rule": "thieu_bat_buoc", "column": col, "value": "", "row": r,
+                                "detail": f"'{col}' bắt buộc nhưng rỗng"})
             elif not TYPE_CHECKS[typ](v):
-                errors.append(f"[{entity}] dòng {n}: '{col}'='{v}' không phải {typ}")
-            if len(errors) >= 20:
-                errors.append("... (còn lỗi khác, đã dừng ở 20)")
-                return errors
+                out.append({"line_no": n, "rule": "sai_kieu", "column": col, "value": v, "row": r,
+                            "detail": f"'{col}'='{v}' không phải {typ}"})
+            if limit and len(out) >= limit:
+                return out
+    return out
+
+
+def validate(entity: str, columns: list, rows: list, required: dict, optional: dict):
+    """Trả về danh sách lỗi dạng chuỗi (rỗng = hợp lệ); tối đa 20 lỗi đầu tiên. Giữ nguyên hành vi cũ."""
+    found = validate_detailed(entity, columns, rows, required, optional, limit=21)
+    if found and found[0]["rule"] == "thieu_cot":
+        miss = [f["column"] for f in found]
+        return [f"[{entity}] thiếu cột bắt buộc: {', '.join(miss)} (có: {', '.join(columns)})"]
+    errors = [f"[{entity}] dòng {f['line_no']}: {f['detail']}" for f in found[:20]]
+    if len(found) > 20:
+        errors.append("... (còn lỗi khác, đã dừng ở 20)")
     return errors

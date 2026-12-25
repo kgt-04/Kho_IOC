@@ -5,6 +5,7 @@ models:
     description: "Chỉ tiêu của Sở Khoa học và Công nghệ: số nhập, số được duyệt theo kỳ. Trả lời: số liệu chỉ tiêu ngành KHCN đã duyệt chưa và bao nhiêu."
     columns:
       - name: so_lieu_id
+        description: "Mã ô số liệu (chỉ tiêu x kỳ)."
         data_tests:
           - unique:
               config:
@@ -15,12 +16,14 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột so_lieu_id bắt buộc có giá trị"}
       - name: ma_chi_tieu
+        description: "Mã chỉ tiêu."
         data_tests:
           - not_null:
               config:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột ma_chi_tieu bắt buộc có giá trị"}
       - name: ky_ma
+        description: "Mã kỳ báo cáo."
         data_tests:
           - not_null:
               config:
@@ -34,10 +37,27 @@ models:
               config:
                 tags: [dq_validity]
                 meta: {dimension: validity, description: "Cột trang_thai chỉ nhận các giá trị đã biết: nhap, cho_duyet, da_duyet, tra_lai"}
+      - name: khoi
+        description: "Khối chỉ tiêu."
+      - name: stt
+        description: "Số thứ tự chỉ tiêu."
+      - name: don_vi_tinh
+        description: "Đơn vị tính của chỉ tiêu."
+      - name: loai_ky
+        description: "Loại kỳ báo cáo của chỉ tiêu."
+      - name: chu_duyet
+        description: "Giá trị dạng chữ đã duyệt."
+      - name: nhap_luc_utc
+        description: "Thời điểm nhập số liệu (UTC)."
+      - name: trinh_luc_utc
+        description: "Thời điểm trình duyệt (UTC)."
+      - name: duyet_luc_utc
+        description: "Thời điểm duyệt (UTC)."
   - name: mart_chi_tieu__tinh_uy
     description: "Chỉ tiêu của Tỉnh ủy theo kỳ: kế hoạch năm, giá trị thực hiện và tỷ lệ đạt kế hoạch. Trả lời: chỉ tiêu nào đạt/chưa đạt, đơn vị nào chủ trì."
     columns:
       - name: fact_id
+        description: "Mã dòng số liệu chỉ tiêu."
         data_tests:
           - unique:
               config:
@@ -48,18 +68,21 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột fact_id bắt buộc có giá trị"}
       - name: chi_tieu_ma
+        description: "Mã chỉ tiêu."
         data_tests:
           - not_null:
               config:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột chi_tieu_ma bắt buộc có giá trị"}
       - name: ky_ma
+        description: "Mã kỳ số liệu."
         data_tests:
           - not_null:
               config:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột ky_ma bắt buộc có giá trị"}
       - name: loai_so_lieu
+        description: "Loại số liệu: uoc_tinh (ước tính) hoặc chinh_thuc (chính thức)."
         data_tests:
           - accepted_values:
               arguments:
@@ -68,6 +91,7 @@ models:
                 tags: [dq_validity]
                 meta: {dimension: validity, description: "Cột loai_so_lieu chỉ nhận các giá trị đã biết: uoc_tinh, chinh_thuc"}
       - name: loai_ky
+        description: "Loại kỳ: thang, quy, 6thang, 9thang, nam."
         data_tests:
           - accepted_values:
               arguments:
@@ -75,3 +99,23 @@ models:
               config:
                 tags: [dq_validity]
                 meta: {dimension: validity, description: "Cột loai_ky chỉ nhận các giá trị đã biết: thang, quy, 6thang, 9thang, nam"}
+      - name: stt
+        description: "Số thứ tự chỉ tiêu."
+      - name: don_vi_tinh
+        description: "Đơn vị tính."
+      - name: khoi
+        description: "Tên khối."
+      - name: linh_vuc
+        description: "Tên lĩnh vực."
+      - name: don_vi_cha
+        description: "Đơn vị cấp trên của đơn vị chủ trì."
+      - name: ten_ky
+        description: "Tên kỳ số liệu hiển thị (cột ky_so_lieu)."
+      - name: nam
+        description: "Năm của số liệu."
+      - name: gia_tri_chu
+        description: "Giá trị thực hiện dạng chữ."
+      - name: nguoi_duyet
+        description: "Người duyệt số liệu."
+      - name: duyet_luc
+        description: "Thời điểm duyệt."

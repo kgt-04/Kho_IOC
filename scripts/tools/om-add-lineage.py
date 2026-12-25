@@ -47,11 +47,12 @@ def table_map(path):
 
 def postgres_lineage(src, raw):
     for fqn, table in src.items():
-        schema, name = fqn.split(".")[-2:]
-        target = raw.get(f"{RAW}.{schema}__{name}".lower())
+        schema, name = (p.strip('"') for p in fqn.split(".")[-2:])
+        sn = schema.replace("-", "_")              # schema 'kho-ioc' -> raw kho_ioc__* (cùng quy tắc generate-dbt-lakehouse-raw.py)
+        target = raw.get(f"{RAW}.{sn}__{name}".lower())
         if target:
             edge("bảng nguồn -> raw", ("table", table), ("table", target),
-                 "Nạp hằng đêm qua Trino (catalog src_ioc, role chỉ đọc).", f"ingest_raw_{schema}")
+                 "Nạp hằng đêm qua Trino (catalog src_ioc, role chỉ đọc).", f"ingest_raw_{sn}")
 
 
 def bieu_lineage(src, raw):

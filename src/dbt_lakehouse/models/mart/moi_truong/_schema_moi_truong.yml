@@ -5,18 +5,21 @@ models:
     description: "Giá trị trung bình, nhỏ nhất, lớn nhất của mỗi chỉ số quan trắc theo từng giờ. Trả lời: xu hướng chỉ số môi trường trong ngày."
     columns:
       - name: ma_tram
+        description: "Mã trạm quan trắc."
         data_tests:
           - not_null:
               config:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột ma_tram bắt buộc có giá trị"}
       - name: ma_chi_so
+        description: "Mã chỉ số đo."
         data_tests:
           - not_null:
               config:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột ma_chi_so bắt buộc có giá trị"}
       - name: gio_utc
+        description: "Giờ (UTC) của nhóm số đo."
         data_tests:
           - not_null:
               config:
@@ -28,16 +31,30 @@ models:
               config:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột so_lan_do bắt buộc có giá trị"}
+      - name: ten_tram
+        description: "Tên trạm quan trắc."
+      - name: ten_chi_so
+        description: "Tên chỉ số đo."
+      - name: don_vi
+        description: "Đơn vị đo của chỉ số."
+      - name: ten_tram
+        description: "Tên trạm quan trắc."
+      - name: ten_chi_so
+        description: "Tên chỉ số đo."
+      - name: don_vi
+        description: "Đơn vị đo của chỉ số."
   - name: mart_moi_truong__gia_tri_moi_nhat
     description: "Giá trị đo mới nhất của từng chỉ số tại từng trạm quan trắc môi trường, kèm số phút từ lần đo cuối. Trả lời: lúc này chỉ số nào đang bao nhiêu, trạm nào mất tín hiệu."
     columns:
       - name: ma_tram
+        description: "Mã trạm quan trắc."
         data_tests:
           - not_null:
               config:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột ma_tram bắt buộc có giá trị"}
       - name: ma_chi_so
+        description: "Mã chỉ số đo."
         data_tests:
           - not_null:
               config:
@@ -55,3 +72,27 @@ models:
               config:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột gia_tri bắt buộc có giá trị"}
+      - name: loai_moi_truong
+        description: "Loại môi trường của trạm."
+      - name: ma_don_vi_hanh_chinh
+        description: "Mã đơn vị hành chính của trạm."
+      - name: vi_do
+        description: "Vĩ độ trạm."
+      - name: kinh_do
+        description: "Kinh độ trạm."
+      - name: nhom_chi_so
+        description: "Nhóm chỉ số đo."
+      - name: don_vi
+        description: "Đơn vị đo của chỉ số."
+      - name: loai_moi_truong
+        description: "Loại môi trường của trạm."
+      - name: ma_don_vi_hanh_chinh
+        description: "Mã đơn vị hành chính của trạm."
+      - name: vi_do
+        description: "Vĩ độ trạm."
+      - name: kinh_do
+        description: "Kinh độ trạm."
+      - name: nhom_chi_so
+        description: "Nhóm chỉ số đo."
+      - name: don_vi
+        description: "Đơn vị đo của chỉ số."

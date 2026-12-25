@@ -19,7 +19,7 @@ with DAG(
     maintenance = DbtRunOperationLocalOperator(
         task_id="iceberg_maintenance",
         macro_name="iceberg_maintenance",
-        args={"retention": os.getenv("ICEBERG_RETENTION", "7d")},
+        args={"retention": os.getenv("ICEBERG_RETENTION", "3d")},
         project_dir=str(PROJECT_CONFIG.dbt_project_path),
         profile_config=PROFILE_CONFIG,
         dbt_executable_path=str(EXECUTION_CONFIG.dbt_executable_path),

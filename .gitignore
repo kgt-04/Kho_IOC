@@ -98,3 +98,6 @@ data/tai-khoan/
 data/tunnel/
 data/*.log
 image/
+
+# Báo cáo lỗi chất lượng theo đơn vị (sinh tự động, gửi thủ công)
+data/outbox/

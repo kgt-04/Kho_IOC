@@ -1,0 +1,37 @@
+version: 2
+# Mô tả cột các model ngân sách (chưa có entry yml trước đây)
+models:
+  - name: mart_dia_ban__chi_ngan_sach
+    columns:
+      - name: xa_phuong
+        description: "Xã, phường."
+      - name: nam
+        description: "Năm báo cáo."
+      - name: thang
+        description: "Tháng báo cáo."
+      - name: ma_chi_tieu
+        description: "Mã chỉ tiêu chi."
+      - name: noi_dung_chi_tieu
+        description: "Nội dung chỉ tiêu chi."
+      - name: cap_chi_tieu
+        description: "Cấp bậc của chỉ tiêu; cấp 0 đã gồm các cấp con nên không cộng các cấp với nhau."
+      - name: chi_nsdp_ty
+        description: "Chi ngân sách địa phương trong tháng (tỷ đồng, tổng các ngày báo cáo)."
+      - name: chi_ns_tinh_ty
+        description: "Chi ngân sách cấp tỉnh trong tháng (tỷ đồng)."
+      - name: chi_ns_xa_ty
+        description: "Chi ngân sách cấp xã trong tháng (tỷ đồng)."
+  - name: mart_dia_ban__thu_ngan_sach
+    columns:
+      - name: xa_phuong
+        description: "Xã, phường."
+      - name: nam
+        description: "Năm kết sổ."
+      - name: thang
+        description: "Tháng kết sổ."
+      - name: cap_ngan_sach
+        description: "Cấp ngân sách."
+      - name: thu_ty_dong
+        description: "Tổng thu trong tháng (tỷ đồng), kể cả khoản điều chỉnh âm."
+      - name: so_khoan
+        description: "Số khoản kết sổ trong tháng."

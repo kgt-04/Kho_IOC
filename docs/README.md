@@ -14,6 +14,8 @@ Nguồn chỉ đọc. UAT không ghi hay đồng bộ sang Production.
 | 5 | Crawl toàn bộ analytics | chạy tay | `crawl_silver` | [05-crawl-analytics](05-crawl-analytics.md) |
 | 6 | File sở ngành, IoT, camera | sensor / 30 giây | `raw.ext_*`, TimescaleDB | [06-file-iot-camera](06-file-iot-camera.md) |
 | 7 | Giám sát, OpenMetadata, Superset | 5 phút / chạy tay | trang tình trạng, OM, dashboard | [07-giam-sat-om-superset](07-giam-sat-om-superset.md) |
+| 8 | Chất lượng dữ liệu: trùng, thiếu, lệch mã; báo lại đơn vị cung cấp | mỗi lần nạp file; DB: sau luồng 2 | gov.dq_violation, mart_chat_luong_du_lieu, data/outbox/bao-loi | [12-nguon-moi-va-chat-luong-file](12-nguon-moi-va-chat-luong-file.md), [11-kiem-tra-chat-luong-db](11-kiem-tra-chat-luong-db.md) |
+| 9 | Từ điển dữ liệu (tự sinh từ dbt) | chạy tay khi đổi model | docs/tu-dien-du-lieu/ | [10-tu-dien-du-lieu](10-tu-dien-du-lieu.md) |
 
 Việc cần làm một lần hoặc khi đổi dữ liệu: [00-trien-khai](00-trien-khai.md). Vận hành hằng ngày, sự cố, tài khoản: [08-van-hanh](08-van-hanh.md). Chia sẻ dữ liệu ra ngoài: [09-chia-se-du-lieu](09-chia-se-du-lieu.md).
 

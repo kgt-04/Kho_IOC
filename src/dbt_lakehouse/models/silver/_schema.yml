@@ -8,182 +8,326 @@ models:
     config: {contract: {enforced: true}}
     columns:
       - name: form_key
+        description: "Khóa biểu: kho + ':' + id biểu; duy nhất trong toàn kho dữ liệu."
         data_type: varchar
         tests: [unique, not_null]
       - name: kho
+        description: "Mã kho nộp biểu (đơn vị hoặc hệ thống nguồn, ví dụ phường, sở); là phần đầu của các khóa."
         data_type: varchar
       - name: form_id
+        description: "Mã nội bộ (uuid) của biểu trong kho nguồn."
         data_type: uuid
       - name: ma_bieu
+        description: "Mã biểu báo cáo (ví dụ VP-01-3)."
         data_type: varchar
       - name: ma_hien_thi
+        description: "Mã biểu hiển thị cho người dùng."
         data_type: varchar
       - name: ten_bieu
+        description: "Tên biểu báo cáo."
         data_type: varchar
       - name: ma_phong
+        description: "Mã phòng hoặc đơn vị phụ trách biểu."
         data_type: varchar
       - name: ten_phong
+        description: "Tên phòng hoặc đơn vị phụ trách biểu."
         data_type: varchar
       - name: ma_nhom
+        description: "Mã nhóm biểu."
         data_type: varchar
       - name: ten_nhom
+        description: "Tên nhóm biểu."
         data_type: varchar
       - name: don_vi_tinh
+        description: "Đơn vị tính của số liệu trong biểu."
         data_type: varchar
       - name: loai_bieu
+        description: "Loại biểu theo nguồn (cột kind)."
         data_type: varchar
       - name: loai_ky
+        description: "Chu kỳ báo cáo của biểu (ngày, tháng, quý, năm...)."
         data_type: varchar
       - name: ky_goc
+        description: "Kỳ gốc (base_period) mà chu kỳ báo cáo được tính từ đó."
         data_type: varchar
       - name: is_free
+        description: "Cờ biểu tự do (is_free) theo nguồn."
         data_type: boolean
       - name: sort_order
+        description: "Thứ tự sắp xếp biểu khi hiển thị."
         data_type: integer
       - name: da_khoa
+        description: "Đúng nếu biểu đã bị khóa (nguồn có mốc locked_at_utc)."
         data_type: boolean
       - name: da_ngung
+        description: "Đúng nếu biểu đã ngừng sử dụng (nguồn có mốc ngung_at_utc)."
         data_type: boolean
       - name: ten_bang_phang
+        description: "Tên bảng số liệu phẳng của biểu ở schema ioc_<kho>_bieu: mã biểu viết thường, dấu '-' đổi thành '_'."
         data_type: varchar
       - name: created_at_utc
+        description: "Thời điểm tạo bản ghi ở nguồn (UTC)."
         data_type: timestamp(6)
       - name: updated_at_utc
+        description: "Thời điểm cập nhật bản ghi gần nhất ở nguồn (UTC)."
         data_type: timestamp(6)
   - name: stg_report_sheet
     description: "Tờ khai (biểu x kỳ x đơn vị) đã làm sạch với trạng thái chuẩn hóa."
     config: {contract: {enforced: true}}
     columns:
       - name: sheet_key
+        description: "Khóa tờ khai: kho + ':' + id tờ khai; duy nhất trong toàn kho dữ liệu."
         data_type: varchar
         tests: [unique, not_null]
       - name: form_key
+        description: "Khóa biểu của tờ khai (nối với stg_report_form.form_key)."
         data_type: varchar
         tests:
           - not_null
           - relationships:
               arguments: {to: ref('stg_report_form'), field: form_key}
       - name: kho
+        description: "Mã kho nộp biểu (đơn vị hoặc hệ thống nguồn)."
         data_type: varchar
       - name: sheet_id
+        description: "Mã nội bộ (uuid) của tờ khai trong kho nguồn."
         data_type: uuid
       - name: form_id
+        description: "Mã nội bộ (uuid) của biểu trong kho nguồn."
         data_type: uuid
       - name: ky
+        description: "Mã kỳ báo cáo; kỳ ngày có dạng D<yyyy>-<mm>-<dd> (ví dụ D2026-10-18)."
         data_type: varchar
       - name: ngay_ky
+        description: "Ngày của kỳ khi mã kỳ có dạng D<yyyy>-<mm>-<dd>; trống với kỳ khác."
         data_type: date
       - name: trang_thai
+        description: "Trạng thái chuẩn của tờ khai: nhap, cho_duyet, da_duyet, tra_lai; chua_phat_sinh khi nguồn không ghi trạng thái."
         data_type: varchar
       - name: current_version
+        description: "Số phiên bản hiện hành của tờ khai."
         data_type: integer
       - name: submitted_version
+        description: "Số phiên bản đã được trình duyệt."
         data_type: integer
       - name: approved_version
+        description: "Số phiên bản đã được duyệt."
         data_type: integer
       - name: submitted_at_utc
+        description: "Thời điểm trình tờ khai (UTC)."
         data_type: timestamp(6)
       - name: submitted_by
+        description: "Tài khoản trình tờ khai."
         data_type: varchar
       - name: submitted_to
+        description: "Người hoặc đơn vị nhận trình duyệt."
         data_type: varchar
       - name: approved_at_utc
+        description: "Thời điểm duyệt tờ khai (UTC)."
         data_type: timestamp(6)
       - name: approved_by
+        description: "Tài khoản duyệt tờ khai."
         data_type: varchar
       - name: returned_at_utc
+        description: "Thời điểm trả lại tờ khai (UTC)."
         data_type: timestamp(6)
       - name: returned_by
+        description: "Tài khoản trả lại tờ khai."
         data_type: varchar
       - name: changed_at_utc
+        description: "Thời điểm thay đổi gần nhất của tờ khai (UTC)."
         data_type: timestamp(6)
       - name: changed_by
+        description: "Tài khoản thực hiện thay đổi gần nhất."
         data_type: varchar
       - name: nguon_tao
+        description: "Nguồn tạo tờ khai (cột source ở nguồn)."
         data_type: varchar
       - name: created_at_utc
+        description: "Thời điểm tạo bản ghi ở nguồn (UTC)."
         data_type: timestamp(6)
       - name: updated_at_utc
+        description: "Thời điểm cập nhật bản ghi gần nhất ở nguồn (UTC)."
         data_type: timestamp(6)
   - name: stg_bieu_danh_muc
     description: "Danh mục biểu có bảng số liệu phẳng, gộp từ các kho."
     config: {contract: {enforced: true}}
     columns:
       - name: kho
+        description: "Mã kho nộp biểu."
         data_type: varchar
       - name: ten_bang
+        description: "Tên bảng số liệu phẳng của biểu (schema ioc_<kho>_bieu)."
         data_type: varchar
       - name: ma_bieu
+        description: "Mã biểu báo cáo."
         data_type: varchar
       - name: ten_bieu
+        description: "Tên biểu báo cáo."
         data_type: varchar
       - name: ma_phong
+        description: "Mã phòng hoặc đơn vị phụ trách biểu (cột phong ở nguồn)."
         data_type: varchar
       - name: loai_ky
+        description: "Chu kỳ báo cáo của biểu."
         data_type: varchar
       - name: ky_goc
+        description: "Kỳ gốc mà chu kỳ báo cáo được tính từ đó."
         data_type: varchar
   - name: stg_bieu_so_lieu
     description: "Số liệu từng ô của các biểu phẳng, gộp về một dạng chung (kho, biểu, kỳ, dòng, cột, giá trị)."
     config: {contract: {enforced: true}}
     columns:
       - name: kho
+        description: "Mã kho nộp biểu."
         data_type: varchar
       - name: bang
+        description: "Tên bảng số liệu phẳng chứa ô."
         data_type: varchar
       - name: ky
+        description: "Mã kỳ báo cáo của số liệu."
         data_type: varchar
       - name: ma_dong
+        description: "Mã dòng trong biểu."
         data_type: varchar
       - name: thu_tu_dong
+        description: "Thứ tự dòng khi hiển thị."
         data_type: integer
       - name: loai_dong
+        description: "Loại dòng theo nguồn (dòng dữ liệu, dòng tổng...)."
         data_type: varchar
       - name: cap
+        description: "Cấp bậc của dòng trong cây dòng của biểu."
         data_type: integer
       - name: phien_ban
+        description: "Số phiên bản số liệu đã duyệt."
         data_type: integer
       - name: duyet_boi
+        description: "Tài khoản duyệt số liệu."
         data_type: varchar
       - name: duyet_luc
+        description: "Thời điểm duyệt số liệu."
         data_type: timestamp(6)
       - name: ngay_nhap_lieu
+        description: "Ngày nhập liệu."
         data_type: date
       - name: ngay_so_lieu
+        description: "Ngày mà số liệu phản ánh."
         data_type: date
       - name: cot
+        description: "Mã cột trong biểu."
         data_type: varchar
       - name: gia_tri_chu
+        description: "Giá trị của ô dạng chữ."
         data_type: varchar
       - name: gia_tri_so
+        description: "Giá trị của ô dạng số; trống nếu ô là chữ."
         data_type: decimal(38,10)
       - name: nhan_cot
+        description: "Nhãn cột do nguồn ngoài cung cấp; nguồn nội bộ để trống (nhãn lấy từ raw_bieu_cot)."
         data_type: varchar
   - name: stg_nguoi_dung
     description: "Tài khoản người dùng đã làm sạch; đã bỏ mật khẩu băm, email, điện thoại, CCCD, ảnh."
     columns:
       - name: user_id
+        description: "Mã tài khoản người dùng."
         tests: [unique, not_null]
+      - name: tenant_id
+        description: "Mã đơn vị thuê (tenant) của tài khoản."
+      - name: user_name
+        description: "Tên đăng nhập."
+      - name: display_name
+        description: "Tên hiển thị."
+      - name: chuc_danh_hien_thi
+        description: "Chức danh hiển thị của tài khoản (cột title ở nguồn)."
+      - name: gioi_tinh
+        description: "Giới tính theo nguồn."
+      - name: ma_can_bo
+        description: "Mã cán bộ (employee_id)."
+      - name: external_ref
+        description: "Mã tham chiếu tới hệ thống ngoài."
+      - name: ma_nhom_quyen
+        description: "Mã nhóm quyền của tài khoản."
+      - name: trang_thai_code
+        description: "Mã trạng thái tài khoản theo nguồn."
+      - name: must_change_password
+        description: "Đúng nếu tài khoản bắt buộc đổi mật khẩu ở lần đăng nhập sau."
+      - name: da_xoa
+        description: "Đúng nếu tài khoản đã bị xóa mềm (có mốc deleted_at_utc)."
+      - name: deleted_at_utc
+        description: "Thời điểm xóa mềm tài khoản (UTC); trống nếu chưa xóa."
   - name: stg_org_unit
     description: "Đơn vị/cơ quan đã làm sạch."
     columns:
       - name: org_unit_id
+        description: "Mã đơn vị."
         tests: [unique, not_null]
+      - name: tenant_id
+        description: "Mã đơn vị thuê (tenant)."
+      - name: ten_don_vi
+        description: "Tên đơn vị."
+      - name: ma_don_vi
+        description: "Mã đơn vị."
+      - name: parent_id
+        description: "Mã đơn vị cấp trên; trống nếu là đơn vị gốc."
+      - name: sort_order
+        description: "Thứ tự sắp xếp trong cùng cấp."
+      - name: da_xoa
+        description: "Đúng nếu đơn vị đã bị xóa mềm."
   - name: stg_user_org_unit
     description: "Quan hệ người dùng thuộc đơn vị nào, chức vụ, chức danh."
     columns:
       - name: user_id
+        description: "Mã tài khoản người dùng."
         tests:
           - relationships:
               arguments: {to: ref('stg_nguoi_dung'), field: user_id}
               config: {severity: warn}
       - name: org_unit_id
+        description: "Mã đơn vị mà người dùng thuộc về."
         tests:
           - relationships:
               arguments: {to: ref('stg_org_unit'), field: org_unit_id}
               config: {severity: warn}
+      - name: user_org_unit_id
+        description: "Mã bản ghi quan hệ người dùng thuộc đơn vị."
+      - name: position_id
+        description: "Mã chức vụ."
+      - name: ten_chuc_vu
+        description: "Tên chức vụ (nối từ danh mục chức vụ)."
+      - name: title_id
+        description: "Mã chức danh."
+      - name: ten_chuc_danh
+        description: "Tên chức danh (nối từ danh mục chức danh)."
+      - name: is_primary
+        description: "Đúng nếu đây là đơn vị chính của người dùng."
+      - name: da_xoa
+        description: "Đúng nếu quan hệ đã bị xóa mềm."
   - name: stg_audit_record
     description: "Nhật ký thao tác người dùng đã làm sạch; đã bỏ cột chi tiết văn bản tự do."
     columns:
       - name: audit_id
+        description: "Mã bản ghi nhật ký."
         tests: [unique, not_null]
+      - name: tenant_id
+        description: "Mã đơn vị thuê (tenant)."
+      - name: actor_user_id
+        description: "Mã tài khoản thực hiện thao tác."
+      - name: action
+        description: "Mã hành động đầy đủ (ví dụ ui.xem_bieu)."
+      - name: nhom_hanh_dong
+        description: "Nhóm hành động: phần của action trước dấu chấm đầu tiên."
+      - name: la_hanh_vi_giao_dien
+        description: "Đúng nếu action bắt đầu bằng 'ui.' (thao tác trên giao diện, thường là nhiễu khi thống kê)."
+      - name: target_type
+        description: "Loại đối tượng bị tác động."
+      - name: target_id
+        description: "Mã đối tượng bị tác động."
+      - name: ket_qua
+        description: "Kết quả thao tác (ok hoặc denied)."
+      - name: kho
+        description: "Kho hoặc phạm vi nơi xảy ra thao tác (scope_store)."
+      - name: created_at_utc
+        description: "Thời điểm ghi nhật ký (UTC)."
+      - name: ngay
+        description: "Ngày ghi nhật ký (cắt từ created_at_utc)."

@@ -1,0 +1,30 @@
+# MẪU hợp đồng dữ liệu cho một nguồn file mới. KHÔNG có đuôi .yml nên DAG không nạp. Cách dùng: docs/12-nguon-moi-va-chat-luong-file.md
+# Sinh khung từ file mẫu thật: python scripts/tools/tao-hop-dong-nguon.py --source <nguồn> --entity <tên>=<file>
+# Đổi tên thành data/contracts/<nguồn>.yml (tên file = mã nguồn, chữ thường, không dấu cách) thì DAG ingest_files_<nguồn> tự xuất hiện.
+source: skhcn
+provider: {code: SKHCN, name: "Sở Khoa học và Công nghệ"}   # đơn vị nhận báo cáo lỗi khi file không có cột đơn vị
+entities:
+  cong_viec:                                # tên thực thể -> bảng raw.ext_<nguồn>__<thực thể>
+    file: cong_viec.csv                     # CSV UTF-8 hoặc XLSX (thêm `sheet: <tên sheet>`)
+    required: {ma_cong_viec: text, ma_don_vi: text, ngay_bat_dau: date, kinh_phi: numeric}   # thiếu cột/ô rỗng/sai kiểu -> TỪ CHỐI file
+    optional: {ghi_chu: text}               # có thì phải đúng kiểu (kiểu: text, int, numeric, date yyyy-mm-dd, timestamp)
+    key: [ma_cong_viec]                     # trùng khóa -> cảnh báo, báo lại đơn vị
+    unit: {code: ma_don_vi, name: ten_don_vi}                  # cột cho biết đơn vị của từng dòng
+    reference:                              # lệch mã -> cảnh báo
+      ma_don_vi: don_vi                     #   mã phải có trong data/reference/don_vi.csv (cột ma, ten)
+      # ma_loai: {list: loai_cong_viec, severity: reject}      #   severity: reject = từ chối cả file
+      # ma_cong_viec: {entity: khac, column: ma_cong_viec}     #   mã phải có trong file khác cùng nguồn
+    completeness: {ghi_chu: 0.5}            # thiếu: ít nhất 50% dòng có giá trị
+    min_rows: 1                             # file không được rỗng
+    # severity: {trung_khoa: reject}        # ghi đè mức độ mặc định theo quy tắc
+
+# Đối chiếu số hiển thị với file nguồn (tùy chọn nhưng nên có): lệch thì DAG đỏ
+# reconcile:
+#   - name: so_cong_viec
+#     mo_ta: "Số công việc trong file so với silver.ext_skhcn__cong_viec"
+#     file_sql: "select count(distinct ma_cong_viec) from iceberg.raw.ext_skhcn__cong_viec"
+#     target_sql: "select count(*) from iceberg.silver.ext_skhcn__cong_viec"
+#   - name: tong_kinh_phi
+#     tol: 0.0001
+#     file_sql: "select sum(try_cast(kinh_phi as double)) from iceberg.raw.ext_skhcn__cong_viec"
+#     target_sql: "select sum(kinh_phi) from iceberg.silver.ext_skhcn__cong_viec"

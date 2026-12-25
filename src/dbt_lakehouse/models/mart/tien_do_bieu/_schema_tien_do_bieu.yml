@@ -5,6 +5,7 @@ models:
     description: "Danh mục các biểu báo cáo (mã, tên, phòng phụ trách, loại kỳ) và biểu nào đã có bảng số liệu phẳng. Trả lời: có những biểu nào, thuộc kho nào."
     columns:
       - name: form_key
+        description: "Khóa biểu: kho + ':' + id biểu; duy nhất trong toàn kho dữ liệu."
         data_tests:
           - unique:
               config:
@@ -15,6 +16,7 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột form_key bắt buộc có giá trị"}
       - name: kho
+        description: "Mã kho nộp biểu (đơn vị hoặc hệ thống nguồn, ví dụ phường, sở); là phần đầu của các khóa."
         data_tests:
           - not_null:
               config:
@@ -26,6 +28,22 @@ models:
               config:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột ma_bieu bắt buộc có giá trị"}
+      - name: ma_hien_thi
+        description: "Mã biểu hiển thị cho người dùng."
+      - name: ma_phong
+        description: "Mã phòng hoặc đơn vị phụ trách biểu."
+      - name: ten_phong
+        description: "Tên phòng hoặc đơn vị phụ trách biểu."
+      - name: ma_nhom
+        description: "Mã nhóm biểu."
+      - name: ten_nhom
+        description: "Tên nhóm biểu."
+      - name: da_khoa
+        description: "Đúng nếu biểu đã bị khóa (nguồn có mốc locked_at_utc)."
+      - name: da_ngung
+        description: "Đúng nếu biểu đã ngừng sử dụng (nguồn có mốc ngung_at_utc)."
+      - name: ten_bang_phang
+        description: "Tên bảng số liệu phẳng của biểu ở schema ioc_<kho>_bieu: mã biểu viết thường, dấu '-' đổi thành '_'."
   - name: mart_tien_do_bieu__so_lieu_da_duyet
     description: "Mỗi dòng là một ô số liệu của biểu đã được duyệt (biểu, kỳ, dòng, cột, giá trị). Trả lời: giá trị ô X của biểu B kỳ K là bao nhiêu và ai duyệt. Bảng rất lớn (hơn 1 triệu dòng)."
     columns:
@@ -54,15 +72,35 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột ma_dong bắt buộc có giá trị"}
       - name: cot
+        description: "Mã cột trong biểu."
         data_tests:
           - not_null:
               config:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột cot bắt buộc có giá trị"}
+      - name: ten_bieu
+        description: "Tên biểu (nối từ danh mục biểu phẳng)."
+      - name: bang
+        description: "Tên bảng số liệu phẳng chứa ô."
+      - name: ngay_so_lieu
+        description: "Ngày mà số liệu phản ánh."
+      - name: thu_tu_dong
+        description: "Thứ tự dòng khi hiển thị."
+      - name: loai_dong
+        description: "Loại dòng theo nguồn (dòng dữ liệu, dòng tổng...)."
+      - name: cap
+        description: "Cấp bậc của dòng trong cây dòng của biểu."
+      - name: thu_tu_cot
+        description: "Thứ tự cột khi hiển thị (raw_bieu_cot)."
+      - name: phien_ban
+        description: "Số phiên bản số liệu đã duyệt."
+      - name: duyet_boi
+        description: "Tài khoản duyệt số liệu."
   - name: mart_tien_do_bieu__trang_thai_bieu
     description: "Mỗi dòng là một tờ khai (một biểu của một đơn vị trong một kỳ) kèm trạng thái đang nhập, chờ duyệt, đã duyệt hay bị trả lại. Trả lời: bao nhiêu tờ khai đã duyệt, bao nhiêu đang chờ, mất bao lâu từ lúc trình đến lúc duyệt."
     columns:
       - name: sheet_key
+        description: "Khóa tờ khai: kho + ':' + id tờ khai; duy nhất trong toàn kho dữ liệu."
         data_tests:
           - unique:
               config:
@@ -73,6 +111,7 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột sheet_key bắt buộc có giá trị"}
       - name: form_key
+        description: "Khóa biểu của tờ khai (nối với stg_report_form.form_key)."
         data_tests:
           - not_null:
               config:
@@ -96,3 +135,25 @@ models:
               config:
                 tags: [dq_validity]
                 meta: {dimension: validity, description: "Cột trang_thai chỉ nhận các giá trị đã biết: nhap, cho_duyet, da_duyet, tra_lai, chua_phat_sinh"}
+      - name: ma_phong
+        description: "Mã phòng hoặc đơn vị phụ trách biểu."
+      - name: ten_phong
+        description: "Tên phòng hoặc đơn vị phụ trách biểu."
+      - name: ngay_ky
+        description: "Ngày của kỳ khi mã kỳ có dạng D<yyyy>-<mm>-<dd>; trống với kỳ khác."
+      - name: nguon_tao
+        description: "Nguồn tạo tờ khai (cột source ở nguồn)."
+      - name: current_version
+        description: "Số phiên bản hiện hành của tờ khai."
+      - name: approved_version
+        description: "Số phiên bản đã được duyệt."
+      - name: submitted_by
+        description: "Tài khoản trình tờ khai."
+      - name: approved_by
+        description: "Tài khoản duyệt tờ khai."
+      - name: returned_at_utc
+        description: "Thời điểm trả lại tờ khai (UTC)."
+      - name: returned_by
+        description: "Tài khoản trả lại tờ khai."
+      - name: updated_at_utc
+        description: "Thời điểm cập nhật bản ghi gần nhất ở nguồn (UTC)."

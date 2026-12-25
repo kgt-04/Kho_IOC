@@ -3,9 +3,123 @@ version: 2
 models:
   - name: fct_chi_tieu_skhcn
     description: "Chỉ tiêu Sở KHCN theo kỳ (số nhập, số duyệt), đã bỏ chỉ tiêu bị xóa."
+    columns:
+      - name: so_lieu_id
+        description: "Mã ô số liệu (chỉ tiêu x kỳ)."
+      - name: ma_chi_tieu
+        description: "Mã chỉ tiêu."
+      - name: khoi
+        description: "Khối chỉ tiêu."
+      - name: stt
+        description: "Số thứ tự chỉ tiêu."
+      - name: ten_chi_tieu
+        description: "Tên chỉ tiêu."
+      - name: don_vi_tinh
+        description: "Đơn vị tính của chỉ tiêu."
+      - name: loai_ky
+        description: "Loại kỳ báo cáo của chỉ tiêu."
+      - name: ky_ma
+        description: "Mã kỳ báo cáo."
+      - name: trang_thai
+        description: "Trạng thái số liệu (nhập, trình, duyệt)."
+      - name: so_nhap
+        description: "Số do đơn vị nhập (cột gia_tri_so)."
+      - name: so_duyet
+        description: "Số đã được duyệt; chỉ có khi trạng thái là da_duyet."
+      - name: chu_duyet
+        description: "Giá trị dạng chữ đã duyệt."
+      - name: nhap_luc_utc
+        description: "Thời điểm nhập số liệu (UTC)."
+      - name: trinh_luc_utc
+        description: "Thời điểm trình duyệt (UTC)."
+      - name: duyet_luc_utc
+        description: "Thời điểm duyệt (UTC)."
   - name: fct_hoat_dong_nguoi_dung
     description: "Số lượt thao tác của người dùng gom theo ngày, hành động, kết quả, kho. Nguồn của mart hoạt động."
+    columns:
+      - name: ngay
+        description: "Ngày ghi nhật ký (cắt từ created_at_utc)."
+      - name: nhom_hanh_dong
+        description: "Nhóm hành động: phần của action trước dấu chấm đầu tiên."
+      - name: action
+        description: "Mã hành động đầy đủ (ví dụ ui.xem_bieu)."
+      - name: la_hanh_vi_giao_dien
+        description: "Đúng nếu action bắt đầu bằng 'ui.' (thao tác trên giao diện, thường là nhiễu khi thống kê)."
+      - name: ket_qua
+        description: "Kết quả thao tác (ok hoặc denied)."
+      - name: kho
+        description: "Kho hoặc phạm vi nơi xảy ra thao tác (scope_store)."
+      - name: so_luot
+        description: "Số lượt thao tác (số dòng nhật ký) trong nhóm."
+      - name: so_nguoi_dung
+        description: "Số người dùng khác nhau thực hiện thao tác trong nhóm."
   - name: fct_so_lieu_da_duyet
     description: "Từng ô số liệu của biểu đã duyệt, đã gắn tên biểu và nhãn cột. Nguồn của mart số liệu đã duyệt."
+    columns:
+      - name: kho
+        description: "Mã kho nộp biểu."
+      - name: ma_bieu
+        description: "Mã biểu (nối từ danh mục biểu phẳng)."
+      - name: ten_bieu
+        description: "Tên biểu (nối từ danh mục biểu phẳng)."
+      - name: bang
+        description: "Tên bảng số liệu phẳng chứa ô."
+      - name: ky
+        description: "Mã kỳ báo cáo của số liệu."
+      - name: ngay_so_lieu
+        description: "Ngày mà số liệu phản ánh."
+      - name: ma_dong
+        description: "Mã dòng trong biểu."
+      - name: thu_tu_dong
+        description: "Thứ tự dòng khi hiển thị."
+      - name: loai_dong
+        description: "Loại dòng theo nguồn (dòng dữ liệu, dòng tổng...)."
+      - name: cap
+        description: "Cấp bậc của dòng trong cây dòng của biểu."
+      - name: cot
+        description: "Mã cột trong biểu."
+      - name: nhan_cot
+        description: "Nhãn cột: lấy từ raw_bieu_cot, nếu trống thì lấy nhãn do nguồn ngoài cung cấp."
+      - name: thu_tu_cot
+        description: "Thứ tự cột khi hiển thị (raw_bieu_cot)."
+      - name: gia_tri_so
+        description: "Giá trị của ô dạng số; trống nếu ô là chữ."
+      - name: gia_tri_chu
+        description: "Giá trị của ô dạng chữ."
+      - name: phien_ban
+        description: "Số phiên bản số liệu đã duyệt."
+      - name: duyet_boi
+        description: "Tài khoản duyệt số liệu."
+      - name: duyet_luc
+        description: "Thời điểm duyệt số liệu."
   - name: fct_tien_do_de_an_xhcn
     description: "Báo cáo tiến độ Đề án xã hội hóa, đã gắn tên nhiệm vụ hoặc tiêu chí."
+    columns:
+      - name: bao_cao_id
+        description: "Mã báo cáo."
+      - name: loai
+        description: "Loại báo cáo: tc (tiêu chí) hoặc nv (nhiệm vụ)."
+      - name: ma
+        description: "Mã nhiệm vụ (loại nv) hoặc số thứ tự tiêu chí (loại tc)."
+      - name: ten_nhiem_vu
+        description: "Tên nhiệm vụ của đề án (khi loại báo cáo là nv)."
+      - name: ten_tieu_chi
+        description: "Tên tiêu chí của đề án (khi loại báo cáo là tc)."
+      - name: phan
+        description: "Phần của đề án mà báo cáo thuộc về."
+      - name: ky_ma
+        description: "Mã kỳ báo cáo."
+      - name: pct
+        description: "Phần trăm hoàn thành."
+      - name: tien_do
+        description: "Tiến độ theo nguồn."
+      - name: trang_thai_duyet
+        description: "Trạng thái duyệt báo cáo (cột duyet ở nguồn)."
+      - name: nop_luc_utc
+        description: "Thời điểm nộp báo cáo (UTC)."
+      - name: duyet_luc_utc
+        description: "Thời điểm duyệt báo cáo (UTC)."
+      - name: phien_ban
+        description: "Số phiên bản báo cáo."
+      - name: ngay_so_lieu
+        description: "Ngày mà số liệu phản ánh."

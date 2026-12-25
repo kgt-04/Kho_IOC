@@ -5,7 +5,7 @@ Ba phép kiểm, mỗi phép in một dòng [OK]/[LỖI]:
      sau sửa thì không báo.
   2. Cột cá nhân theo TÊN CỘT ở raw/silver/dwh/mart_* (bổ sung cho seeds/gov/pii_register.csv, vốn khớp tên chính xác). Cột
      nằm trong danh sách duyệt (APPROVED) được bỏ qua.
-  3. Độ tươi: mỗi bảng CDC phải có dòng đối chiếu trong CDC_STALE_HOURS giờ qua (khi cdc_lam_moi đang chạy).
+  3. CDC còn sống: mọi connector Kafka Connect phải RUNNING.
 Không ghi vào nguồn; chỉ SELECT qua Trino.
 """
 import os
@@ -34,6 +34,10 @@ APPROVED = {
     "cccd_last4": "4 số cuối CCCD để đối chiếu người dùng nội bộ (đã được bộ lọc nguồn giữ lại có chủ đích)",
     "raw.skhcn__phan_cong.ho_ten": "tên cán bộ nội bộ được phân công (nguồn hệ thống); KHÔNG đưa ra bản xuất đối tác",
 }
+# Ngoại lệ CÓ CHỦ ĐÍCH: raw của luồng crawl (ext_analytics__*) giữ NGUYÊN BẢN dữ liệu nguồn để dựng lại/kiểm chứng; silver (crawl_silver) mới bỏ cột cá nhân.
+# Không tính là lỗi nhưng luôn in ra ở dòng [GHI CHÚ] để không bị lãng quên; quyền đọc raw phải chặt (xem docs/08).
+RAW_NGUYEN_BAN = re.compile(r"^ext_analytics__")
+NOTES: list[str] = []
 CDC_STALE_HOURS = float(os.getenv("CDC_STALE_HOURS", "7"))   # cdc_lam_moi nghỉ 00:00-05:00 nên khoảng trống ban đêm tới ~6 giờ là bình thường
 
 
@@ -47,24 +51,35 @@ def check_recon(cur) -> list[str]:
 def check_pii(cur) -> list[str]:
     rows = lake.q(cur, "select table_schema, table_name, column_name from iceberg.information_schema.columns "
                        "where table_schema in ('raw','silver','dwh') or table_schema like 'mart\\_%' escape '\\'")
-    bad = [f"{s}.{t}.{c}" for s, t, c in rows if SENSITIVE.search(c.lower()) and c.lower() not in APPROVED
-           and f"{s}.{t}.{c}".lower() not in APPROVED]
+    hits = [(s, t, c) for s, t, c in rows if SENSITIVE.search(c.lower()) and c.lower() not in APPROVED
+            and f"{s}.{t}.{c}".lower() not in APPROVED]
+    keep = [h for h in hits if h[0] == "raw" and RAW_NGUYEN_BAN.match(h[1])]
+    if keep:
+        NOTES.append(f"raw nguyên bản của luồng crawl có {len(keep)} cột nghi cá nhân ở {len({h[1] for h in keep})} bảng (giữ có chủ đích, silver đã bỏ)")
+    bad = [f"{s}.{t}.{c}" for s, t, c in hits if (s, t, c) not in keep]
     return [f"cột nghi cá nhân: {b}" for b in sorted(bad)[:30]] + ([f"... và {len(bad) - 30} cột nữa"] if len(bad) > 30 else [])
 
 
 def check_cdc_fresh(cur) -> list[str]:
-    rows = lake.q(cur, "select target_table, max(checked_at) from iceberg.gov.recon_result where layer = 'raw_cdc' group by 1")
-    out, now = [], datetime.now(timezone.utc)
-    for t, last in rows:
-        age = (now - last).total_seconds() / 3600
-        if age > CDC_STALE_HOURS:
-            out.append(f"{t}: lần đối chiếu cuối cách đây {age:.1f} giờ (> {CDC_STALE_HOURS})")
+    """CDC còn sống: mọi connector Kafka Connect phải RUNNING (cả connector và task).
+    Không đo tuổi bản ghi đối chiếu: hệ thống rảnh thì CDC không có thay đổi để ghi, và bản đối chiếu `raw_cdc` chỉ do
+    `cdc_recon_all` thủ công tạo ra nên sẽ cũ dần và báo sai."""
+    import json, urllib.request
+    url = os.getenv("CONNECT_URL", "http://kafka-connect:8083") + "/connectors?expand=status"
+    data = json.load(urllib.request.urlopen(url, timeout=15))
+    out = []
+    for name, v in data.items():
+        st = v.get("status", {})
+        bad = [st.get("connector", {}).get("state")] + [t.get("state") for t in st.get("tasks", [])]
+        if any(s != "RUNNING" for s in bad):
+            out.append(f"connector {name}: trạng thái {bad}")
+    if not data:
+        out.append("Kafka Connect không có connector nào")
     return out
-
 
 def main() -> int:
     cur, rc = lake.connect().cursor(), 0
-    for name, fn in (("doi_chieu", check_recon), ("cot_ca_nhan", check_pii), ("cdc_do_tuoi", check_cdc_fresh)):
+    for name, fn in (("doi_chieu", check_recon), ("cot_ca_nhan", check_pii), ("cdc_connector", check_cdc_fresh)):
         try:
             problems = fn(cur)
         except Exception as e:  # noqa: BLE001 - một phép kiểm lỗi không che các phép khác
@@ -73,6 +88,8 @@ def main() -> int:
         for p in problems:
             print("   -", p)
         rc |= bool(problems)
+    for n in NOTES:
+        print("[GHI CHÚ]", n)
     return rc
 
 

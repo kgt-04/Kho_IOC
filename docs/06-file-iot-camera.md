@@ -10,6 +10,7 @@ DAG ingest_files_<nguồn> (@continuous): sensor chờ dấu vân tay (tên+kíc
 
 - DAG **sinh từ `data/contracts/*.yml`**: thêm file hợp đồng là có DAG. Hiện chỉ nguồn `demo`.
 - Hợp đồng cột: từ chối file sai cột/kiểu; chống nạp trùng bằng sha256. Kết quả ghi `gov.ingest_log`.
+- Quy tắc chất lượng (trùng khóa, thiếu, lệch mã) khai trong hợp đồng; lỗi ghi `gov.dq_violation`, DAG có thêm task `bao_loi_don_vi` xuất báo cáo theo đơn vị cung cấp vào `data/outbox/bao-loi/`. Chi tiết, cách thêm nguồn mới: [12](12-nguon-moi-va-chat-luong-file.md).
 - `@continuous`, sensor hết hạn sau 1 giờ (~24 run/ngày/nguồn); run hết hạn là `skipped`, không phải lỗi.
 - Nạp tay: `python src/data_loader/load_files.py --source demo`.
 - Tool thu thập `ioc-collector` mới là đề xuất, chưa có.

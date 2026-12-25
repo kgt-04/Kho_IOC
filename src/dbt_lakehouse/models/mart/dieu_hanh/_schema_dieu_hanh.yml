@@ -5,6 +5,7 @@ models:
     description: "Mỗi dòng là một phản ánh hiện trường của người dân (lĩnh vực, khu vực, trạng thái, thời gian xử lý). Trả lời: phản ánh nào xử lý trễ, lĩnh vực nào nhiều phản ánh nhất."
     columns:
       - name: phan_anh_id
+        description: "Mã phản ánh."
         data_tests:
           - unique:
               config:
@@ -15,6 +16,7 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột phan_anh_id bắt buộc có giá trị"}
       - name: ma_co_quan
+        description: "Mã cơ quan tiếp nhận."
         data_tests:
           - not_null:
               config:
@@ -38,10 +40,23 @@ models:
               config:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột thoi_diem_tiep_nhan_utc bắt buộc có giá trị"}
+      - name: nguon
+        description: "Nguồn phản ánh."
+      - name: ma
+        description: "Mã phản ánh."
+      - name: ma_linh_vuc
+        description: "Mã lĩnh vực của phản ánh."
+      - name: to_dan_pho
+        description: "Tên tổ dân phố nơi phát sinh phản ánh."
+      - name: phong_xu_ly
+        description: "Phòng được giao xử lý."
+      - name: thoi_diem_xu_ly_utc
+        description: "Thời điểm xử lý xong (UTC); trống nếu chưa xử lý."
   - name: mart_dieu_hanh__de_an_xhcn
     description: "Báo cáo tiến độ Đề án xã hội hóa theo từng nhiệm vụ/tiêu chí và kỳ (phần trăm, trạng thái duyệt). Trả lời: đề án đang chậm ở nhiệm vụ nào."
     columns:
       - name: bao_cao_id
+        description: "Mã báo cáo."
         data_tests:
           - unique:
               config:
@@ -52,6 +67,7 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột bao_cao_id bắt buộc có giá trị"}
       - name: ma
+        description: "Mã nhiệm vụ (loại nv) hoặc số thứ tự tiêu chí (loại tc)."
         data_tests:
           - not_null:
               config:
@@ -64,6 +80,7 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột ky_ma bắt buộc có giá trị"}
       - name: loai
+        description: "Loại báo cáo: tc (tiêu chí) hoặc nv (nhiệm vụ)."
         data_tests:
           - accepted_values:
               arguments:
@@ -79,10 +96,23 @@ models:
               config:
                 tags: [dq_validity]
                 meta: {dimension: validity, description: "Cột trang_thai_duyet chỉ nhận các giá trị đã biết: nhap, cho, da_duyet"}
+      - name: phan
+        description: "Phần của đề án mà báo cáo thuộc về."
+      - name: tien_do
+        description: "Tiến độ theo nguồn."
+      - name: nop_luc_utc
+        description: "Thời điểm nộp báo cáo (UTC)."
+      - name: duyet_luc_utc
+        description: "Thời điểm duyệt báo cáo (UTC)."
+      - name: phien_ban
+        description: "Số phiên bản báo cáo."
+      - name: ngay_so_lieu
+        description: "Ngày mà số liệu phản ánh."
   - name: mart_dieu_hanh__nhiem_vu
     description: "Mỗi dòng là một nhiệm vụ điều hành (ngày giao, hạn, trạng thái, % hoàn thành). Trả lời: nhiệm vụ nào quá hạn, hoàn thành trễ, đơn vị nào chủ trì."
     columns:
       - name: nhiem_vu_id
+        description: "Mã nhiệm vụ."
         data_tests:
           - unique:
               config:
@@ -93,6 +123,7 @@ models:
                 tags: [dq_completeness]
                 meta: {dimension: completeness, description: "Cột nhiem_vu_id bắt buộc có giá trị"}
       - name: ma_co_quan
+        description: "Mã cơ quan giao nhiệm vụ."
         data_tests:
           - not_null:
               config:
@@ -110,3 +141,15 @@ models:
               config:
                 tags: [dq_validity]
                 meta: {dimension: validity, description: "Cột trang_thai chỉ nhận các giá trị đã biết: dang_thuc_hien, hoan_thanh"}
+      - name: nguon
+        description: "Nguồn phát sinh nhiệm vụ."
+      - name: ma_nguon
+        description: "Mã nhiệm vụ ở hệ thống nguồn."
+      - name: ngay_giao
+        description: "Ngày giao nhiệm vụ."
+      - name: ngay_hoan_thanh
+        description: "Ngày thực tế hoàn thành; trống nếu chưa xong."
+      - name: nhom
+        description: "Nhóm nhiệm vụ."
+      - name: thuong_xuyen
+        description: "Đúng nếu là nhiệm vụ thường xuyên."

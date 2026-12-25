@@ -2,22 +2,165 @@ version: 2
 models:
   - name: mart_dia_ban__cho
     description: Chợ trên địa bàn (hạng, tình trạng, PCCC, vốn đầu tư).
+    columns:
+      - name: ten_cho
+        description: "Tên chợ."
+      - name: xa_phuong
+        description: "Địa chỉ (xã, phường) của chợ, lấy từ cột dia_chi của nguồn."
+      - name: tinh_trang
+        description: "Tình trạng hoạt động của chợ."
+      - name: hang_cho
+        description: "Hạng chợ ('Chưa xếp hạng' nếu trống)."
+      - name: hinh_thuc_dau_tu
+        description: "Hình thức đầu tư ('Chưa rõ' nếu trống)."
+      - name: mo_hinh_quan_ly
+        description: "Mô hình tổ chức quản lý chợ."
+      - name: he_thong_pccc
+        description: "Tình trạng hệ thống phòng cháy chữa cháy."
+      - name: ve_sinh_nuoc
+        description: "Tình trạng nhà vệ sinh và nước sinh hoạt."
+      - name: nam_xay_dung
+        description: "Năm đầu tư xây dựng chợ."
+      - name: so_ho_kinh_doanh
+        description: "Số hộ kinh doanh cố định."
+      - name: dien_tich_dat_m2
+        description: "Diện tích đất của chợ (m2)."
+      - name: von_dau_tu_trieu
+        description: "Tổng vốn đầu tư (triệu đồng)."
+      - name: _loaded_at
+        description: "Lần đầu hệ thống thấy dòng này ở bảng đồng bộ (_first_seen_at); đồng bộ chỉ giữ bản mới nhất."
   - name: mart_dia_ban__cau
     description: Cầu đường bộ (tuyến, tình trạng, tải trọng, tọa độ).
+    columns:
+      - name: ten_cau
+        description: "Tên cầu."
+      - name: ten_tuyen
+        description: "Tên tuyến đường mà cầu thuộc về."
+      - name: ly_trinh
+        description: "Lý trình của cầu trên tuyến."
+      - name: xa_phuong
+        description: "Xã, phường nơi có cầu (tách từ chuỗi JSON của nguồn)."
+      - name: tinh_trang
+        description: "Tình trạng cầu ('Chưa đánh giá' nếu trống)."
+      - name: loai_ket_cau
+        description: "Loại kết cấu cầu."
+      - name: cap_ky_thuat
+        description: "Cấp kỹ thuật của cầu."
+      - name: tai_trong_thiet_ke
+        description: "Tải trọng thiết kế."
+      - name: han_che_tai_trong
+        description: "Đúng nếu cầu đang bị hạn chế tải trọng."
+      - name: nam_xay_dung
+        description: "Năm xây dựng."
+      - name: chieu_dai_m
+        description: "Chiều dài cầu (mét)."
+      - name: vi_do
+        description: "Vĩ độ."
+      - name: kinh_do
+        description: "Kinh độ."
+      - name: _loaded_at
+        description: "Lần đầu hệ thống thấy dòng này ở bảng đồng bộ (_first_seen_at); đồng bộ chỉ giữ bản mới nhất."
   - name: mart_dia_ban__attp
     description: Số cơ sở thực phẩm và tình trạng giấy chứng nhận ATTP theo xã, loại hình (không có dữ liệu cá nhân).
     columns:
       - name: so_co_so
+        description: "Số cơ sở trong nhóm (xã, loại hình, phân tuyến)."
         data_tests: [not_null]
+      - name: xa_phuong
+        description: "Xã, phường."
+      - name: loai_hinh
+        description: "Loại hình cơ sở thực phẩm."
+      - name: phan_tuyen
+        description: "Phân tuyến quản lý cơ sở."
+      - name: co_ngay_cap_gcn
+        description: "Số cơ sở có ngày cấp giấy chứng nhận ATTP."
+      - name: gcn_het_han
+        description: "Số cơ sở có giấy chứng nhận đã hết hạn."
+      - name: gcn_sap_het_han_90_ngay
+        description: "Số cơ sở có giấy chứng nhận sẽ hết hạn trong 90 ngày tới."
   - name: mart_dia_ban__diem
     description: Lớp điểm tọa độ WGS84 (trạm BTS, cửa hàng xăng dầu, cầu, tài nguyên du lịch, điểm nguy cơ sạt lở) cho bản đồ.
+    columns:
+      - name: loai
+        description: "Loại điểm: Trạm BTS, Cửa hàng xăng dầu, Cầu, Tài nguyên du lịch hoặc Điểm nguy cơ sạt lở."
+      - name: ten
+        description: "Tên điểm (trống với điểm nguy cơ sạt lở)."
+      - name: xa_phuong
+        description: "Xã, phường nơi có điểm."
+      - name: thuoc_tinh
+        description: "Thuộc tính phụ của điểm: nhà mạng (BTS), tình trạng (cầu), kiểu tài nguyên (du lịch), mức nguy cơ (sạt lở)."
+      - name: vi_do
+        description: "Vĩ độ WGS84 sau khi làm sạch (đảo ngược nếu ghi ngược, đổi VN2000 sang WGS84)."
+      - name: kinh_do
+        description: "Kinh độ WGS84 sau khi làm sạch."
   - name: mart_dia_ban__xang_dau
     description: Cửa hàng xăng dầu theo xã, phường (số cửa hàng, diện tích, cột bơm, chống sét).
+    columns:
+      - name: xa_phuong
+        description: "Xã, phường."
+      - name: so_cua_hang
+        description: "Số cửa hàng xăng dầu."
+      - name: tong_dien_tich_m2
+        description: "Tổng diện tích các cửa hàng (m2)."
+      - name: tong_cot_bom
+        description: "Tổng số cột bơm."
+      - name: co_chong_set
+        description: "Số cửa hàng có hệ thống chống sét."
   - name: mart_dia_ban__bts
     description: Trạm BTS theo xã, phường và nhà mạng (4G/5G, kiểm định hết hạn).
+    columns:
+      - name: xa_phuong
+        description: "Xã, phường."
+      - name: don_vi_quan_ly
+        description: "Đơn vị hoặc nhà mạng quản lý trạm."
+      - name: so_tram
+        description: "Số trạm BTS."
+      - name: tram_4g
+        description: "Số trạm có 4G."
+      - name: tram_5g
+        description: "Số trạm có 5G."
+      - name: kiem_dinh_het_han
+        description: "Số trạm có giấy kiểm định đã hết hạn."
+      - name: kiem_dinh_sap_het_han_90_ngay
+        description: "Số trạm có giấy kiểm định sẽ hết hạn trong 90 ngày tới."
+      - name: do_cao_cot_tb_m
+        description: "Độ cao cột trung bình (mét, làm tròn 1 chữ số)."
   - name: mart_dia_ban__sat_lo
     description: Điểm nguy cơ sạt lở theo xã, phường và mức độ, số hộ và nhân khẩu ảnh hưởng.
+    columns:
+      - name: xa_phuong
+        description: "Xã, phường."
+      - name: muc_do_nguy_co
+        description: "Mức độ nguy cơ sạt lở."
+      - name: so_diem
+        description: "Số điểm nguy cơ."
+      - name: so_ho_anh_huong
+        description: "Tổng số hộ bị ảnh hưởng."
+      - name: so_khau_anh_huong
+        description: "Tổng số nhân khẩu bị ảnh hưởng."
   - name: mart_dia_ban__du_lich
     description: Tài nguyên du lịch theo địa bàn và kiểu tài nguyên.
+    columns:
+      - name: xa_phuong
+        description: "Địa bàn (xã, phường)."
+      - name: kieu_tai_nguyen
+        description: "Kiểu tài nguyên du lịch."
+      - name: kieu_di_san
+        description: "Kiểu di sản."
+      - name: so_tai_nguyen
+        description: "Số tài nguyên du lịch trong nhóm."
   - name: mart_dia_ban__dan_cu
     description: Thôn, tổ dân phố, số hộ, dân số theo xã, phường (đã khử trùng nguồn; không có diện tích vì nguồn lẫn đơn vị).
+    columns:
+      - name: xa_phuong
+        description: "Xã, phường."
+      - name: so_don_vi
+        description: "Số thôn và tổ dân phố đang hoạt động."
+      - name: so_thon
+        description: "Số thôn."
+      - name: so_to_dan_pho
+        description: "Số tổ dân phố."
+      - name: tong_ho
+        description: "Tổng số hộ."
+      - name: tong_dan_so
+        description: "Tổng dân số (người)."

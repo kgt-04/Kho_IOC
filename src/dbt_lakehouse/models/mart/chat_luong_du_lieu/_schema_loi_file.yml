@@ -1,0 +1,80 @@
+version: 2
+
+models:
+  - name: mart_chat_luong_du_lieu__loi_file_theo_don_vi
+    description: "Lỗi chất lượng file nguồn ngoài (trùng khóa, thiếu, lệch mã, sai hợp đồng) gom theo đơn vị cung cấp. Trả lời: đơn vị nào đang gửi dữ liệu lỗi, loại lỗi gì, bao nhiêu."
+    columns:
+      - name: nguon
+        description: "Mã nguồn dữ liệu (tên hợp đồng data/contracts/<nguồn>.yml)."
+      - name: ma_don_vi
+        description: "Mã đơn vị cung cấp lấy từ cột unit của file hoặc provider của hợp đồng; KHONG-RO-DON-VI nếu không xác định."
+      - name: ten_don_vi
+        description: "Tên đơn vị cung cấp (nếu có trong file hoặc hợp đồng)."
+      - name: thuc_the
+        description: "Thực thể của hợp đồng (ví dụ forms, sheets, values)."
+      - name: tep
+        description: "Tên file nguồn bị lỗi."
+      - name: loai_loi
+        description: "Loại lỗi: thieu_cot, thieu_bat_buoc, sai_kieu, trung_khoa, lech_ma, thieu_ty_le, it_dong, thieu_file, sai_hop_dong."
+      - name: muc_do
+        description: "reject = file bị từ chối (raw giữ bản cũ); warn = file đã nạp nhưng cần đơn vị sửa."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [reject, warn]
+      - name: so_loi
+        description: "Số dòng lỗi cùng loại trong file."
+      - name: ghi_nhan_luc
+        description: "Thời điểm bộ nạp ghi nhận lỗi."
+  - name: mart_chat_luong_du_lieu__loi_file_chi_tiet
+    description: "Từng dòng lỗi của file nguồn ngoài, kèm dòng/cột/giá trị để đơn vị cung cấp sửa. Giá trị ở cột cá nhân đã che."
+    columns:
+      - name: nguon
+        description: "Mã nguồn dữ liệu."
+      - name: ma_don_vi
+        description: "Mã đơn vị cung cấp (KHONG-RO-DON-VI nếu không xác định)."
+      - name: ten_don_vi
+        description: "Tên đơn vị cung cấp."
+      - name: thuc_the
+        description: "Thực thể của hợp đồng."
+      - name: tep
+        description: "Tên file nguồn."
+      - name: dong
+        description: "Số dòng trong file (dòng 1 là tiêu đề; 0 là lỗi cấp file hoặc dòng tổng kết)."
+      - name: cot
+        description: "Cột bị lỗi."
+      - name: gia_tri
+        description: "Giá trị sai (che *** nếu là cột cá nhân)."
+      - name: loai_loi
+        description: "Loại lỗi (xem mart loi_file_theo_don_vi)."
+      - name: muc_do
+        description: "reject hoặc warn."
+      - name: mo_ta
+        description: "Mô tả lỗi bằng lời."
+      - name: ghi_nhan_luc
+        description: "Thời điểm bộ nạp ghi nhận lỗi."
+
+  - name: mart_chat_luong_du_lieu__loi_db_theo_kho
+    description: "Lỗi chất lượng dữ liệu nguồn DB (trùng, thiếu, lệch mã) gom theo kho, tức đơn vị cung cấp. Trả lời: kho nào đang có dữ liệu lỗi gì, bao nhiêu."
+    columns:
+      - name: kiem_tra
+        description: "Tên phép kiểm tra dq (xem mart ket_qua_tong_hop)."
+      - name: loai_loi
+        description: "trung (trùng khóa/mã), thieu (thiếu trường, thiếu số liệu), lech_ma (mã không khớp danh mục hoặc quan hệ)."
+      - name: kho
+        description: "Mã kho (đơn vị cung cấp); KHONG-RO-DON-VI nếu bản ghi không có kho."
+      - name: so_loi
+        description: "Số bản ghi lỗi của kho theo phép kiểm tra."
+  - name: mart_chat_luong_du_lieu__loi_db_chi_tiet
+    description: "Từng bản ghi lỗi của dữ liệu nguồn DB kèm kho và mô tả, để đơn vị biết sửa bản ghi nào."
+    columns:
+      - name: kiem_tra
+        description: "Tên phép kiểm tra dq."
+      - name: loai_loi
+        description: "trung, thieu hoặc lech_ma."
+      - name: kho
+        description: "Mã kho (đơn vị cung cấp)."
+      - name: doi_tuong
+        description: "Khóa nhận diện bản ghi lỗi (mã biểu, khóa tờ khai, ...)."
+      - name: mo_ta
+        description: "Mô tả lỗi bằng lời."

@@ -333,7 +333,7 @@ services:
       LOADER_DIR: /opt/loader
       LAKEHOUSE_CRON: ${LAKEHOUSE_CRON:-0 2 * * *}
       MAINTENANCE_CRON: ${MAINTENANCE_CRON:-30 3 * * *}
-      ICEBERG_RETENTION: ${ICEBERG_RETENTION:-7d}
+      ICEBERG_RETENTION: ${ICEBERG_RETENTION:-3d}
       ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
       # DAG iot_alerts (thay alert Grafana): đọc DB IoT bằng role chỉ-đọc `reader` (cùng mạng compose; cần profile iot đang chạy)
       IOT_DATABASE_URL: postgresql://reader:${IOT_READER_PASSWORD:-}@iot-db:5432/${IOT_DB_NAME:-}

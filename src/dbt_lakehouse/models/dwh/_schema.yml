@@ -5,54 +5,303 @@ models:
     description: "Cây đơn vị hành chính/cơ quan (cấp, đường dẫn từ gốc). Dùng để gom số liệu theo đơn vị."
     columns:
       - name: org_unit_id
+        description: "Mã đơn vị."
         tests: [unique, not_null]
+      - name: ten_don_vi
+        description: "Tên đơn vị."
+      - name: ma_don_vi
+        description: "Mã đơn vị."
+      - name: parent_id
+        description: "Mã đơn vị cấp trên; trống nếu là đơn vị gốc."
+      - name: cap
+        description: "Cấp trong cây đơn vị (1 là gốc)."
+      - name: duong_dan
+        description: "Đường dẫn từ gốc đến đơn vị, nối tên bằng ' > '."
+      - name: sort_order
+        description: "Thứ tự sắp xếp trong cùng cấp."
   - name: dim_nguoi_dung
     description: "Danh mục người dùng hệ thống kèm đơn vị chính và nhóm quyền. Chứa thông tin cá nhân dạng tên tài khoản; đã loại mật khẩu, email, số điện thoại."
     columns:
       - name: user_id
+        description: "Mã tài khoản người dùng."
         tests: [unique, not_null]
+      - name: user_name
+        description: "Tên đăng nhập."
+      - name: display_name
+        description: "Tên hiển thị."
+      - name: ma_can_bo
+        description: "Mã cán bộ (employee_id)."
+      - name: ma_nhom_quyen
+        description: "Mã nhóm quyền của tài khoản."
+      - name: trang_thai_code
+        description: "Mã trạng thái tài khoản theo nguồn."
+      - name: da_xoa
+        description: "Đúng nếu tài khoản đã bị xóa mềm (có mốc deleted_at_utc)."
+      - name: don_vi_chinh_id
+        description: "Mã đơn vị chính của người dùng."
+      - name: don_vi_chinh
+        description: "Tên đơn vị chính của người dùng."
+      - name: ten_chuc_vu
+        description: "Tên chức vụ (nối từ danh mục chức vụ)."
+      - name: ten_chuc_danh
+        description: "Tên chức danh (nối từ danh mục chức danh)."
   - name: dim_bieu
     description: "Danh mục biểu báo cáo đã chuẩn hóa, một dòng một biểu, kèm cờ đã có bảng phẳng. Dùng nối với các bảng số liệu."
     columns:
       - name: form_key
+        description: "Khóa biểu: kho + ':' + id biểu; duy nhất trong toàn kho dữ liệu."
         tests: [unique, not_null]
+      - name: kho
+        description: "Mã kho nộp biểu (đơn vị hoặc hệ thống nguồn, ví dụ phường, sở); là phần đầu của các khóa."
+      - name: ma_bieu
+        description: "Mã biểu báo cáo (ví dụ VP-01-3)."
+      - name: ma_hien_thi
+        description: "Mã biểu hiển thị cho người dùng."
+      - name: ten_bieu
+        description: "Tên biểu báo cáo."
+      - name: ma_phong
+        description: "Mã phòng hoặc đơn vị phụ trách biểu."
+      - name: ten_phong
+        description: "Tên phòng hoặc đơn vị phụ trách biểu."
+      - name: ma_nhom
+        description: "Mã nhóm biểu."
+      - name: ten_nhom
+        description: "Tên nhóm biểu."
+      - name: loai_ky
+        description: "Chu kỳ báo cáo của biểu (ngày, tháng, quý, năm...)."
+      - name: da_khoa
+        description: "Đúng nếu biểu đã bị khóa (nguồn có mốc locked_at_utc)."
+      - name: da_ngung
+        description: "Đúng nếu biểu đã ngừng sử dụng (nguồn có mốc ngung_at_utc)."
+      - name: ten_bang_phang
+        description: "Tên bảng số liệu phẳng của biểu ở schema ioc_<kho>_bieu: mã biểu viết thường, dấu '-' đổi thành '_'."
+      - name: has_bang_phang
+        description: "Đúng nếu biểu đã có bảng số liệu phẳng đã duyệt (khớp tên bảng trong stg_bieu_danh_muc)."
   - name: dim_ky
     description: "Danh mục kỳ báo cáo (tháng, quý, năm) tách ngày, tháng, năm từ mã kỳ."
     columns:
       - name: ky
+        description: "Mã kỳ báo cáo (ví dụ D2026-10-18)."
         tests: [unique, not_null]
+      - name: ngay
+        description: "Ngày của kỳ khi mã kỳ có dạng D<yyyy>-<mm>-<dd>; trống với kỳ khác."
+      - name: loai_ky_code
+        description: "Ký tự đầu của mã kỳ (D là kỳ ngày)."
+      - name: nam
+        description: "Năm của kỳ (tách từ mã kỳ dạng ngày)."
+      - name: thang
+        description: "Tháng của kỳ (tách từ mã kỳ dạng ngày)."
   - name: fct_trang_thai_bieu
     description: "Tiến độ nhập, trình, duyệt của từng tờ khai (một biểu, một kỳ). Nguồn của mart tiến độ biểu."
     columns:
       - name: sheet_key
+        description: "Khóa tờ khai: kho + ':' + id tờ khai; duy nhất trong toàn kho dữ liệu."
         tests: [unique, not_null]
       - name: form_key
+        description: "Khóa biểu của tờ khai (nối với stg_report_form.form_key)."
         tests:
           - not_null
           - relationships:
               arguments: {to: ref('dim_bieu'), field: form_key}
       - name: trang_thai
+        description: "Trạng thái chuẩn của tờ khai: nhap, cho_duyet, da_duyet, tra_lai; chua_phat_sinh khi nguồn không ghi trạng thái."
         tests:
           - accepted_values:
               arguments:
                 values: [nhap, cho_duyet, da_duyet, tra_lai, chua_phat_sinh]
+      - name: kho
+        description: "Mã kho nộp biểu (đơn vị hoặc hệ thống nguồn)."
+      - name: ma_bieu
+        description: "Mã biểu báo cáo (ví dụ VP-01-3)."
+      - name: ten_bieu
+        description: "Tên biểu báo cáo."
+      - name: ma_phong
+        description: "Mã phòng hoặc đơn vị phụ trách biểu."
+      - name: ten_phong
+        description: "Tên phòng hoặc đơn vị phụ trách biểu."
+      - name: ky
+        description: "Mã kỳ báo cáo; kỳ ngày có dạng D<yyyy>-<mm>-<dd> (ví dụ D2026-10-18)."
+      - name: ngay_ky
+        description: "Ngày của kỳ khi mã kỳ có dạng D<yyyy>-<mm>-<dd>; trống với kỳ khác."
+      - name: nguon_tao
+        description: "Nguồn tạo tờ khai (cột source ở nguồn)."
+      - name: current_version
+        description: "Số phiên bản hiện hành của tờ khai."
+      - name: approved_version
+        description: "Số phiên bản đã được duyệt."
+      - name: submitted_at_utc
+        description: "Thời điểm trình tờ khai (UTC)."
+      - name: submitted_by
+        description: "Tài khoản trình tờ khai."
+      - name: approved_at_utc
+        description: "Thời điểm duyệt tờ khai (UTC)."
+      - name: approved_by
+        description: "Tài khoản duyệt tờ khai."
+      - name: returned_at_utc
+        description: "Thời điểm trả lại tờ khai (UTC)."
+      - name: returned_by
+        description: "Tài khoản trả lại tờ khai."
+      - name: updated_at_utc
+        description: "Thời điểm cập nhật bản ghi gần nhất ở nguồn (UTC)."
+      - name: gio_tu_trinh_den_duyet
+        description: "Số giờ từ lúc trình đến lúc duyệt."
+      - name: da_duyet
+        description: "Đúng nếu trạng thái là da_duyet."
+      - name: bi_tra_lai
+        description: "Đúng nếu trạng thái là tra_lai."
+      - name: cho_duyet
+        description: "Đúng nếu trạng thái là cho_duyet."
   - name: fct_chi_tieu_tinh_uy
     description: "Chỉ tiêu Tỉnh ủy theo kỳ, đã tính tỷ lệ đạt kế hoạch."
     columns:
       - name: fact_id
+        description: "Mã dòng số liệu chỉ tiêu."
         tests: [unique, not_null]
+      - name: chi_tieu_ma
+        description: "Mã chỉ tiêu."
+      - name: stt
+        description: "Số thứ tự chỉ tiêu."
+      - name: ten_chi_tieu
+        description: "Tên chỉ tiêu."
+      - name: don_vi_tinh
+        description: "Đơn vị tính."
+      - name: khoi
+        description: "Tên khối."
+      - name: linh_vuc
+        description: "Tên lĩnh vực."
+      - name: don_vi_chu_tri
+        description: "Đơn vị chủ trì chỉ tiêu."
+      - name: don_vi_cha
+        description: "Đơn vị cấp trên của đơn vị chủ trì."
+      - name: ky_ma
+        description: "Mã kỳ số liệu."
+      - name: ten_ky
+        description: "Tên kỳ số liệu hiển thị (cột ky_so_lieu)."
+      - name: loai_ky
+        description: "Loại kỳ: thang, quy, 6thang, 9thang, nam."
+      - name: nam
+        description: "Năm của số liệu."
+      - name: loai_so_lieu
+        description: "Loại số liệu: uoc_tinh (ước tính) hoặc chinh_thuc (chính thức)."
+      - name: ke_hoach_nam
+        description: "Kế hoạch cả năm."
+      - name: gia_tri
+        description: "Giá trị thực hiện của kỳ."
+      - name: gia_tri_chu
+        description: "Giá trị thực hiện dạng chữ."
+      - name: ty_le_dat_ke_hoach_pct
+        description: "Tỷ lệ đạt kế hoạch (%) = giá trị / kế hoạch năm x 100; trống nếu chưa có kế hoạch hoặc kế hoạch bằng 0."
+      - name: nguoi_duyet
+        description: "Người duyệt số liệu."
+      - name: duyet_luc
+        description: "Thời điểm duyệt."
   - name: fct_tai_san_cong
     description: "Tài sản công một dòng một tài sản, đủ nguyên giá, giá trị còn lại, hao mòn."
     columns:
       - name: ma_tai_san
+        description: "Mã tài sản công."
         tests: [unique, not_null]
+      - name: ten_tai_san
+        description: "Tên tài sản."
+      - name: ma_loai
+        description: "Mã loại tài sản."
+      - name: ten_loai
+        description: "Tên loại tài sản."
+      - name: ma_nhom
+        description: "Mã nhóm tài sản."
+      - name: ten_nhom
+        description: "Tên nhóm tài sản."
+      - name: ma_don_vi
+        description: "Mã đơn vị quản lý tài sản."
+      - name: ten_don_vi
+        description: "Tên đơn vị quản lý tài sản."
+      - name: nguon_hinh_thanh
+        description: "Nguồn hình thành tài sản."
+      - name: so_luong
+        description: "Số lượng."
+      - name: trang_thai_id
+        description: "Mã trạng thái tài sản."
+      - name: ngay_ghi_tang
+        description: "Ngày ghi tăng tài sản."
+      - name: nguyen_gia
+        description: "Nguyên giá (đồng)."
+      - name: gia_tri_con_lai
+        description: "Giá trị còn lại (đồng)."
+      - name: hao_mon_luy_ke
+        description: "Giá trị hao mòn lũy kế."
+      - name: khau_hao_luy_ke
+        description: "Giá trị khấu hao lũy kế."
+      - name: dien_tich
+        description: "Diện tích (đất, nhà, công trình)."
+      - name: nam_xay_dung
+        description: "Năm xây dựng."
+      - name: nap_luc
+        description: "Thời điểm nạp bản ghi vào kho nguồn."
   - name: fct_nhiem_vu
     description: "Nhiệm vụ điều hành đã tính cờ quá hạn và hoàn thành trễ."
     columns:
       - name: nhiem_vu_id
+        description: "Mã nhiệm vụ."
         tests: [unique, not_null]
+      - name: ma_co_quan
+        description: "Mã cơ quan giao nhiệm vụ."
+      - name: nguon
+        description: "Nguồn phát sinh nhiệm vụ."
+      - name: ma_nguon
+        description: "Mã nhiệm vụ ở hệ thống nguồn."
+      - name: trich_yeu
+        description: "Nội dung tóm tắt của nhiệm vụ."
+      - name: don_vi_chu_tri
+        description: "Đơn vị chủ trì thực hiện."
+      - name: ngay_giao
+        description: "Ngày giao nhiệm vụ."
+      - name: han_hoan_thanh
+        description: "Hạn phải hoàn thành."
+      - name: ngay_hoan_thanh
+        description: "Ngày thực tế hoàn thành; trống nếu chưa xong."
+      - name: trang_thai
+        description: "Trạng thái nhiệm vụ theo nguồn."
+      - name: phan_tram
+        description: "Phần trăm hoàn thành."
+      - name: nhom
+        description: "Nhóm nhiệm vụ."
+      - name: thuong_xuyen
+        description: "Đúng nếu là nhiệm vụ thường xuyên."
+      - name: qua_han
+        description: "Đúng nếu chưa hoàn thành và hạn hoàn thành đã qua so với ngày chạy pipeline."
+      - name: hoan_thanh_tre
+        description: "Đúng nếu đã hoàn thành nhưng sau hạn."
   - name: fct_phan_anh
     description: "Phản ánh hiện trường đã tính giờ xử lý và cờ xử lý trễ."
     columns:
       - name: phan_anh_id
+        description: "Mã phản ánh."
         tests: [unique, not_null]
+      - name: ma_co_quan
+        description: "Mã cơ quan tiếp nhận."
+      - name: nguon
+        description: "Nguồn phản ánh."
+      - name: ma
+        description: "Mã phản ánh."
+      - name: ma_linh_vuc
+        description: "Mã lĩnh vực của phản ánh."
+      - name: linh_vuc
+        description: "Tên lĩnh vực của phản ánh."
+      - name: to_dan_pho
+        description: "Tên tổ dân phố nơi phát sinh phản ánh."
+      - name: khu_vuc
+        description: "Khu vực phát sinh phản ánh."
+      - name: phong_xu_ly
+        description: "Phòng được giao xử lý."
+      - name: trang_thai
+        description: "Trạng thái xử lý phản ánh."
+      - name: thoi_diem_tiep_nhan_utc
+        description: "Thời điểm tiếp nhận phản ánh (UTC)."
+      - name: han_xu_ly_utc
+        description: "Hạn xử lý phản ánh (UTC)."
+      - name: thoi_diem_xu_ly_utc
+        description: "Thời điểm xử lý xong (UTC); trống nếu chưa xử lý."
+      - name: gio_xu_ly
+        description: "Số giờ từ lúc tiếp nhận đến lúc xử lý xong."
+      - name: xu_ly_tre
+        description: "Đúng nếu xử lý xong sau hạn xử lý."
