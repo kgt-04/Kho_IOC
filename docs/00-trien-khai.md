@@ -29,7 +29,7 @@ Yêu cầu: Docker Desktop cấp ≥ 10,5 GB RAM. Máy 16 GB chỉ còn ~1 GB ch
 3. Chạy `scripts/ops/post_restore_sanitize.sql`.
 4. Sửa `infinity` ở `ioc_dieu_hanh.nhiem_vu.han_hoan_thanh` → `9999-12-31` (Iceberg không nhận).
 5. Tạo user chỉ đọc: `infra/postgres/create-source-reader.sql -v pw=<DWH_SRC_READER_PASSWORD>`; cấp quyền schema mở rộng: `infra/postgres/grant-extra-schemas.sql`.
-6. Tạo bucket S3 `lakehouse`, chạy `dbt run-operation gov_setup` (thiếu bước này mọi DAG raw lỗi).
+6. Tạo bucket S3 `lakehouse`, chạy `dbt run-operation gov_setup` (thiếu bước này mọi DAG raw lỗi). `gov_setup` và dbt tự tạo schema `gov`, `dq`, `mart_*`, `audit_*` đúng tầng S3 (macro `schema-location.sql`); xem [08](08-van-hanh.md) mục "Bố cục S3".
 7. Bật CDC: `scripts/tools/setup-cdc-ioc-laocai.sh` (cần `wal_level=logical`).
 8. `scripts/bi/provision-superset.py`; nạp mẫu demo bằng `load_files.py --source demo`.
 

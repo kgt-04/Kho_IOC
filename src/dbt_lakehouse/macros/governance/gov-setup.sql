@@ -1,6 +1,6 @@
 {# Governance: tạo schema `gov` và các bảng nhật ký (idempotent). Gọi ở on-run-start. #}
 {% macro gov_setup() %}
-  {% do run_query("create schema if not exists " ~ target.database ~ ".gov") %}
+  {% do run_query("create schema if not exists " ~ target.database ~ ".gov " ~ schema_location_clause("gov")) %}
   {% do run_query("
     create table if not exists " ~ target.database ~ ".gov.recon_result (
       run_id varchar, checked_at timestamp(6) with time zone, layer varchar,
@@ -12,6 +12,11 @@
       run_id varchar, logged_at timestamp(6) with time zone, command varchar,
       node_id varchar, resource_type varchar, status varchar,
       rows_affected bigint, execution_seconds double, message varchar)") %}
+  {% do run_query("
+    create table if not exists " ~ target.database ~ ".gov.dq_violation (
+      violation_id varchar, found_at timestamp(6) with time zone, run_id varchar, source varchar, entity varchar,
+      file varchar, sha256 varchar, line_no integer, rule varchar, severity varchar, column_name varchar,
+      value varchar, detail varchar, unit_code varchar, unit_name varchar)") %}
 {% endmacro %}
 
 {# on-run-end: ghi mọi node của lần chạy vào gov.run_log #}

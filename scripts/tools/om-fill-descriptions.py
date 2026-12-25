@@ -101,8 +101,11 @@ def main():
     for c in entities("/containers"):
         n = c["name"]
         tail = n.split("/", 1)[-1]
-        text = CFG["containers"].get(n) or (CFG["containers"]["warehouse_audit"] if tail.startswith("audit_mart_")
-                                            else CFG["containers"]["warehouse_schema"].format(s=tail) if n.startswith("warehouse/") else None)
+        # Thư mục tầng (mart/ quality/ tmp/) gom nhiều schema; schema nằm ở warehouse/<tầng>/<schema> hoặc warehouse/<schema>.
+        leaf = n.rsplit("/", 1)[-1]
+        text = CFG["containers"].get(n) or (CFG["containers"].get("tier_" + leaf) if n in ("warehouse/" + leaf, leaf) and leaf in ("mart", "quality", "tmp")
+                                            else CFG["containers"]["warehouse_audit"] if leaf.startswith("audit_mart_") or leaf == "dbt_test__audit"
+                                            else CFG["containers"]["warehouse_schema"].format(s=leaf) if "warehouse/" in n else None)
         fill("containers", "container", c, text)
     for a in entities("/apiCollections"):
         fill("apiCollections", "api collection", a, CFG["api_collections"].get(a["name"]))

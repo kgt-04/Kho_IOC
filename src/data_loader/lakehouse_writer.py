@@ -8,6 +8,8 @@ import uuid
 
 import trino
 
+from lakehouse_layout import create_schema_sql
+
 CATALOG = "iceberg"
 BATCH = int(os.environ.get("LOADER_BATCH", "500"))  # số dòng mỗi lệnh INSERT (mỗi lệnh = 1 file dữ liệu Iceberg)
 
@@ -34,8 +36,8 @@ def q(cur, sql, params=None):
 
 
 def ensure_gov(cur):
-    q(cur, "create schema if not exists iceberg.gov")
-    q(cur, "create schema if not exists iceberg.raw")
+    q(cur, create_schema_sql("gov"))
+    q(cur, create_schema_sql("raw"))
     q(cur, """create table if not exists iceberg.gov.ingest_log (
         run_id varchar, logged_at timestamp(6) with time zone, source varchar, entity varchar, file varchar,
         sha256 varchar, landing_key varchar, row_count bigint, status varchar, message varchar)""")
@@ -44,7 +46,14 @@ def ensure_gov(cur):
         run_id varchar, checked_at timestamp(6) with time zone, layer varchar, target_table varchar,
         source_ref varchar, src_rows bigint, tgt_rows bigint, src_sig varchar, tgt_sig varchar,
         sample_k bigint, sample_match bigint, status varchar, note varchar)""")
-
+    # lỗi chất lượng của file nguồn (bản mới nhất của mỗi nguồn/thực thể; xem quality_rules.py, bao_loi_don_vi.py)
+    q(cur, """create table if not exists iceberg.gov.dq_violation (
+        violation_id varchar, found_at timestamp(6) with time zone, run_id varchar, source varchar, entity varchar,
+        file varchar, sha256 varchar, line_no integer, rule varchar, severity varchar, column_name varchar,
+        value varchar, detail varchar, unit_code varchar, unit_name varchar)""")
+    q(cur, """create table if not exists iceberg.gov.dq_report_log (
+        report_id varchar, created_at timestamp(6) with time zone, source varchar, unit_code varchar, unit_name varchar,
+        file varchar, violations bigint, rejected bigint, sha256 varchar)""")
 
 def write_table(cur, source, entity, columns, rows, file_name, run_id, digest) -> str:
     table = f'iceberg.raw."ext_{source}__{entity}"'
@@ -89,3 +98,25 @@ def reconcile_rows(cur, run_id, table, file_label, n_file) -> bool:
 
 def new_run_id() -> str:
     return "loader-" + uuid.uuid4().hex[:12]
+
+
+def replace_violations(cur, run_id, source, entity, file_name, digest, violations):
+    """Thay lỗi chất lượng của (nguồn, thực thể) bằng lỗi của file vừa kiểm: bảng luôn là trạng thái mới nhất (không giữ lịch sử)."""
+    q(cur, f"delete from iceberg.gov.dq_violation where source = {lit(source)} and entity = {lit(entity)}")
+    if not violations:
+        return 0
+    try:
+        from giam_sat_san_pham import SENSITIVE   # cột cá nhân: không lưu giá trị gốc vào bảng lỗi
+    except Exception:  # noqa: BLE001
+        SENSITIVE = None
+    rows = []
+    for i, v in enumerate(violations):
+        col = v.get("column") or ""
+        val = "***" if (SENSITIVE and col and SENSITIVE.search(col) and v.get("value")) else (v.get("value") or "")[:200]
+        rows.append("(" + ", ".join([
+            lit(f"{run_id}-{i}"), "current_timestamp", lit(run_id), lit(source), lit(entity), lit(file_name), lit(digest),
+            str(int(v.get("line_no") or 0)), lit(v["rule"]), lit(v.get("severity", "warn")), lit(col), lit(val),
+            lit((v.get("detail") or "")[:500]), lit(v.get("unit_code") or ""), lit(v.get("unit_name") or "")]) + ")")
+    for i in range(0, len(rows), BATCH):
+        q(cur, "insert into iceberg.gov.dq_violation values " + ", ".join(rows[i:i + BATCH]))
+    return len(rows)

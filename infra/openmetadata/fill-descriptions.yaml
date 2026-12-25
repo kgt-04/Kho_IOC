@@ -28,9 +28,12 @@ topics:
   cdc_old: "Topic CDC của lần dựng trước (nguồn sandbox), không còn dùng. Chờ duyệt để xóa."
 containers:
   backup: "Bucket sao lưu: bản dump Postgres và bản chép tăng dần của S3 (scripts/ops/backup-lakehouse.sh). Chưa có lịch chạy tự động."
-  lakehouse: "Bucket chính của kho dữ liệu trên SeaweedFS (S3); thư mục warehouse/ chứa dữ liệu Iceberg theo từng schema."
+  lakehouse: "Bucket chính của kho dữ liệu trên SeaweedFS (S3); thư mục warehouse/ chứa dữ liệu Iceberg: raw, silver, crawl_silver, dwh là thư mục riêng; mart/, quality/, tmp/ gom nhiều schema."
   warehouse_audit: "Vùng nháp của Write–Audit–Publish: mart được ghi và kiểm ở đây (audit_mart_*) rồi mới công bố sang bảng chính. Thư mục này là tạm thời."
   warehouse_schema: "Thư mục dữ liệu Iceberg của schema {s} (tệp Parquet và metadata), do Trino ghi."
+  tier_mart: "Tầng mart: dữ liệu công bố cho dashboard, mỗi schema mart_* một thư mục con. Chỉ người dùng bi đọc được mart_*."
+  tier_quality: "Tầng chất lượng và quản trị: dq (kết quả kiểm tra chất lượng) và gov (nhật ký nạp, đối chiếu, vi phạm, đăng ký dữ liệu cá nhân)."
+  tier_tmp: "Vùng tạm của dbt: audit_mart_* (ghi–kiểm–công bố) và dbt_test__audit. Dựng lại được, không phải dữ liệu chính."
 api_collections:
   cong-nguon-ngoai: "Các cổng nhận dữ liệu nguồn ngoài của gateway Nginx (nhận file từ tool thu thập, proxy API trạm quan trắc, video camera)."
   open-v1: "API mở của đối tác trạm quan trắc (phiên bản v1), được gọi qua gateway."

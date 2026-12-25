@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import lakehouse_writer as lake  # noqa: E402
 from crawl_names import slug  # noqa: E402
+from lakehouse_layout import create_schema_sql  # noqa: E402
 
 MAX_CHARS, MAX_ROWS = 600_000, 500
 TECH = ("_row_hash", "_first_seen_at", "_deleted_at")
@@ -111,7 +112,7 @@ def live_hashes(cur, name: str, nguon: str | None = None) -> set:
 
 def log_events(cur, events: list):
     """Ghi sự kiện của một lần chạy vào gov.analytics_sync_log (1 lệnh INSERT = 1 snapshot)."""
-    lake.q(cur, "create schema if not exists iceberg.gov")
+    lake.q(cur, create_schema_sql("gov"))
     lake.q(cur, "create table if not exists iceberg.gov.analytics_sync_log (ts timestamp(6) with time zone, run_id varchar, db_key varchar, "
                 "tbl varchar, kind varchar, msg varchar, detail varchar)")
     if events:

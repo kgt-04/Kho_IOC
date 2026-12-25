@@ -29,7 +29,7 @@ Chỉ chạy khi **mọi** `ingest_raw_*` đã xong, nên một nhóm nạp lỗ
 
 `mart_dia_ban` không có DAG riêng: dựng bởi `dong_bo_analytics` ([04](04-dong-bo-analytics.md)).
 
-**Write–Audit–Publish:** `ghi_va_kiem_tra` (dbt ghi vào `audit_<schema>` và chạy test) → `cong_bo_mart` (chỉ khi test đạt mới `publish_marts` vào bảng `mart_*` mà Superset đọc). Test lỗi thì dashboard giữ bản cũ.
+**Write–Audit–Publish:** `ghi_va_kiem_tra` (dbt ghi vào `audit_<schema>`, nằm ở `warehouse/tmp/`, và chạy test) → `cong_bo_mart` (chỉ khi test đạt mới `publish_marts` vào bảng `mart_*` ở `warehouse/mart/` mà Superset đọc). Test lỗi thì dashboard giữ bản cũ.
 
 ## Cấu trúc dbt (`src/dbt_lakehouse/models`)
 
@@ -37,7 +37,7 @@ Chỉ chạy khi **mọi** `ingest_raw_*` đã xong, nên một nhóm nạp lỗ
 
 ## Bảo trì
 
-`iceberg_maintenance`, 03:30 hằng ngày: `optimize`, `expire_snapshots` (giữ `ICEBERG_RETENTION`, 7 ngày: mức tối thiểu Trino cho phép), `remove_orphan_files`, rồi `gov_compact` dựng lại bảng nhật ký `gov` khi quá 300 snapshot. Bỏ qua thì file nhỏ và snapshot tăng làm truy vấn chậm dần.
+`iceberg_maintenance`, 03:30 hằng ngày: `optimize`, `expire_snapshots` (giữ `ICEBERG_RETENTION`, mặc định 3 ngày; ngưỡng tối thiểu của Trino đã hạ từ 7d xuống 3d trong `infra/trino/etc/catalog/iceberg.properties`, nên mất time travel quá 3 ngày), `remove_orphan_files`, rồi `gov_compact` dựng lại bảng nhật ký `gov` khi quá 300 snapshot. Bỏ qua thì file nhỏ và snapshot tăng làm truy vấn chậm dần.
 
 ## Kiểm tra
 
